@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Trait Workshop: text for the promotions (TXT_KEY_PROMOTION_*, goody hut choice) -->
+<!-- Japanese text is written as decimal character references (ASCII file) -->
+<Civ4GameText xmlns="http://www.firaxis.com">
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_EXPIRE_CHANCE</Tag>
+		<English>[ICON_BULLET]%d1_Chance%% chance to wear off each turn</English>
+		<French>[ICON_BULLET]%d1_Chance%% chance to wear off each turn</French>
+		<German>[ICON_BULLET]%d1_Chance%% chance to wear off each turn</German>
+		<Italian>[ICON_BULLET]%d1_Chance%% chance to wear off each turn</Italian>
+		<Spanish>[ICON_BULLET]%d1_Chance%% chance to wear off each turn</Spanish>
+		<Japanese>[ICON_BULLET]&#27598;&#12479;&#12540;&#12531;%d1_Chance%%&#12398;&#30906;&#29575;&#12391;&#28040;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_REMOVED_BY_COMBAT</Tag>
+		<English>[ICON_BULLET]Wears off after combat</English>
+		<French>[ICON_BULLET]Wears off after combat</French>
+		<German>[ICON_BULLET]Wears off after combat</German>
+		<Italian>[ICON_BULLET]Wears off after combat</Italian>
+		<Spanish>[ICON_BULLET]Wears off after combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12377;&#12427;&#12392;&#28040;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_VICTORY</Tag>
+		<English>[ICON_BULLET]Gains [LINK=literal]%s1_Promotion[\LINK] on winning a combat</English>
+		<French>[ICON_BULLET]Gains [LINK=literal]%s1_Promotion[\LINK] on winning a combat</French>
+		<German>[ICON_BULLET]Gains [LINK=literal]%s1_Promotion[\LINK] on winning a combat</German>
+		<Italian>[ICON_BULLET]Gains [LINK=literal]%s1_Promotion[\LINK] on winning a combat</Italian>
+		<Spanish>[ICON_BULLET]Gains [LINK=literal]%s1_Promotion[\LINK] on winning a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;[LINK=literal]%s1_Promotion[\LINK]&#12434;&#24471;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_VICTORY_CHANCE</Tag>
+		<English>[ICON_BULLET]%d2_Chance%% chance to gain [LINK=literal]%s1_Promotion[\LINK] on winning a combat</English>
+		<French>[ICON_BULLET]%d2_Chance%% chance to gain [LINK=literal]%s1_Promotion[\LINK] on winning a combat</French>
+		<German>[ICON_BULLET]%d2_Chance%% chance to gain [LINK=literal]%s1_Promotion[\LINK] on winning a combat</German>
+		<Italian>[ICON_BULLET]%d2_Chance%% chance to gain [LINK=literal]%s1_Promotion[\LINK] on winning a combat</Italian>
+		<Spanish>[ICON_BULLET]%d2_Chance%% chance to gain [LINK=literal]%s1_Promotion[\LINK] on winning a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d2_Chance%%&#12398;&#30906;&#29575;&#12391;[LINK=literal]%s1_Promotion[\LINK]&#12434;&#24471;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_REMOVED_WHEN_HEALED</Tag>
+		<English>[ICON_BULLET]Wears off when fully healed</English>
+		<French>[ICON_BULLET]Wears off when fully healed</French>
+		<German>[ICON_BULLET]Wears off when fully healed</German>
+		<Italian>[ICON_BULLET]Wears off when fully healed</Italian>
+		<Spanish>[ICON_BULLET]Wears off when fully healed</Spanish>
+		<Japanese>[ICON_BULLET]&#23436;&#20840;&#12395;&#22238;&#24489;&#12377;&#12427;&#12392;&#28040;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FREE_XP_PER_TURN</Tag>
+		<English>[ICON_BULLET]+%d1_XP experience each turn (up to %d2_Cap)</English>
+		<French>[ICON_BULLET]+%d1_XP experience each turn (up to %d2_Cap)</French>
+		<German>[ICON_BULLET]+%d1_XP experience each turn (up to %d2_Cap)</German>
+		<Italian>[ICON_BULLET]+%d1_XP experience each turn (up to %d2_Cap)</Italian>
+		<Spanish>[ICON_BULLET]+%d1_XP experience each turn (up to %d2_Cap)</Spanish>
+		<Japanese>[ICON_BULLET]&#27598;&#12479;&#12540;&#12531;&#32076;&#39443;&#20516;+%d1_XP&#65288;%d2_Cap&#12414;&#12391;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_APPLY</Tag>
+		<English>[ICON_BULLET]Gives [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</English>
+		<French>[ICON_BULLET]Gives [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</French>
+		<German>[ICON_BULLET]Gives [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</German>
+		<Italian>[ICON_BULLET]Gives [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</Italian>
+		<Spanish>[ICON_BULLET]Gives [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</Spanish>
+		<Japanese>[ICON_BULLET]&#29983;&#12365;&#27531;&#12387;&#12383;&#25126;&#38360;&#30456;&#25163;&#12395;[LINK=literal]%s1_Promotion[\LINK]&#12434;&#19982;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_APPLY_CHANCE</Tag>
+		<English>[ICON_BULLET]%d2_Chance%% chance to give [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</English>
+		<French>[ICON_BULLET]%d2_Chance%% chance to give [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</French>
+		<German>[ICON_BULLET]%d2_Chance%% chance to give [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</German>
+		<Italian>[ICON_BULLET]%d2_Chance%% chance to give [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</Italian>
+		<Spanish>[ICON_BULLET]%d2_Chance%% chance to give [LINK=literal]%s1_Promotion[\LINK] to a combat opponent that survives</Spanish>
+		<Japanese>[ICON_BULLET]&#29983;&#12365;&#27531;&#12387;&#12383;&#25126;&#38360;&#30456;&#25163;&#12395;%d2_Chance%%&#12398;&#30906;&#29575;&#12391;[LINK=literal]%s1_Promotion[\LINK]&#12434;&#19982;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_GOLD_FROM_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Gold[ICON_GOLD] on winning a combat</English>
+		<French>[ICON_BULLET]%D1_Gold[ICON_GOLD] on winning a combat</French>
+		<German>[ICON_BULLET]%D1_Gold[ICON_GOLD] on winning a combat</German>
+		<Italian>[ICON_BULLET]%D1_Gold[ICON_GOLD] on winning a combat</Italian>
+		<Spanish>[ICON_BULLET]%D1_Gold[ICON_GOLD] on winning a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%D1_Gold[ICON_GOLD]</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_CAPTURE</Tag>
+		<English>[ICON_BULLET]%d1_Chance%% chance to capture the defeated unit on winning a combat</English>
+		<French>[ICON_BULLET]%d1_Chance%% chance to capture the defeated unit on winning a combat</French>
+		<German>[ICON_BULLET]%d1_Chance%% chance to capture the defeated unit on winning a combat</German>
+		<Italian>[ICON_BULLET]%d1_Chance%% chance to capture the defeated unit on winning a combat</Italian>
+		<Spanish>[ICON_BULLET]%d1_Chance%% chance to capture the defeated unit on winning a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d1_Chance%%&#12398;&#30906;&#29575;&#12391;&#20498;&#12375;&#12383;&#12518;&#12491;&#12483;&#12488;&#12434;&#25429;&#29554;&#12377;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_HEAL_PERCENT</Tag>
+		<English>[ICON_BULLET]Heals %d1_Heal%% when it wins a combat</English>
+		<French>[ICON_BULLET]Heals %d1_Heal%% when it wins a combat</French>
+		<German>[ICON_BULLET]Heals %d1_Heal%% when it wins a combat</German>
+		<Italian>[ICON_BULLET]Heals %d1_Heal%% when it wins a combat</Italian>
+		<Spanish>[ICON_BULLET]Heals %d1_Heal%% when it wins a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d1_Heal%%&#22238;&#24489;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ENSLAVEMENT</Tag>
+		<English>[ICON_BULLET]%d1_Chance%% chance to capture a defeated unit as [LINK=literal]%s2_Unit[\LINK]</English>
+		<French>[ICON_BULLET]%d1_Chance%% chance to capture a defeated unit as [LINK=literal]%s2_Unit[\LINK]</French>
+		<German>[ICON_BULLET]%d1_Chance%% chance to capture a defeated unit as [LINK=literal]%s2_Unit[\LINK]</German>
+		<Italian>[ICON_BULLET]%d1_Chance%% chance to capture a defeated unit as [LINK=literal]%s2_Unit[\LINK]</Italian>
+		<Spanish>[ICON_BULLET]%d1_Chance%% chance to capture a defeated unit as [LINK=literal]%s2_Unit[\LINK]</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d1_Chance%%&#12391;&#12289;&#20498;&#12375;&#12383;&#30456;&#25163;&#12434;[LINK=literal]%s2_Unit[\LINK]&#12392;&#12375;&#12390;&#25429;&#12425;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ENSLAVEMENT_UNITCLASS</Tag>
+		<English>[ICON_BULLET]%d1_Chance%% chance to capture a defeated [LINK=literal]%s2_Loser[\LINK] as [LINK=literal]%s3_Unit[\LINK]</English>
+		<French>[ICON_BULLET]%d1_Chance%% chance to capture a defeated [LINK=literal]%s2_Loser[\LINK] as [LINK=literal]%s3_Unit[\LINK]</French>
+		<German>[ICON_BULLET]%d1_Chance%% chance to capture a defeated [LINK=literal]%s2_Loser[\LINK] as [LINK=literal]%s3_Unit[\LINK]</German>
+		<Italian>[ICON_BULLET]%d1_Chance%% chance to capture a defeated [LINK=literal]%s2_Loser[\LINK] as [LINK=literal]%s3_Unit[\LINK]</Italian>
+		<Spanish>[ICON_BULLET]%d1_Chance%% chance to capture a defeated [LINK=literal]%s2_Loser[\LINK] as [LINK=literal]%s3_Unit[\LINK]</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d1_Chance%%&#12391;&#12289;&#20498;&#12375;&#12383;[LINK=literal]%s2_Loser[\LINK]&#12434;[LINK=literal]%s3_Unit[\LINK]&#12392;&#12375;&#12390;&#25429;&#12425;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ENSLAVEMENT_NOT</Tag>
+		<English>[ICON_BULLET]Does not capture a defeated [LINK=literal]%s1_Loser[\LINK]</English>
+		<French>[ICON_BULLET]Does not capture a defeated [LINK=literal]%s1_Loser[\LINK]</French>
+		<German>[ICON_BULLET]Does not capture a defeated [LINK=literal]%s1_Loser[\LINK]</German>
+		<Italian>[ICON_BULLET]Does not capture a defeated [LINK=literal]%s1_Loser[\LINK]</Italian>
+		<Spanish>[ICON_BULLET]Does not capture a defeated [LINK=literal]%s1_Loser[\LINK]</Spanish>
+		<Japanese>[ICON_BULLET]&#20498;&#12375;&#12383;[LINK=literal]%s1_Loser[\LINK]&#12399;&#25429;&#12425;&#12360;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_GOLD_STEAL</Tag>
+		<English>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat</English>
+		<French>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat</French>
+		<German>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat</German>
+		<Italian>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat</Italian>
+		<Spanish>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;&#12289;&#30456;&#25163;&#12398;&#22269;&#24235;&#12398;%d1_Percent%%&#12434;&#22890;&#12358;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_GOLD_STEAL_MAX</Tag>
+		<English>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat (up to %d2_Max[ICON_GOLD])</English>
+		<French>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat (up to %d2_Max[ICON_GOLD])</French>
+		<German>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat (up to %d2_Max[ICON_GOLD])</German>
+		<Italian>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat (up to %d2_Max[ICON_GOLD])</Italian>
+		<Spanish>[ICON_BULLET]Takes %d1_Percent%% of the enemy treasury when it wins a combat (up to %d2_Max[ICON_GOLD])</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;&#12289;&#30456;&#25163;&#12398;&#22269;&#24235;&#12398;%d1_Percent%%&#12434;&#22890;&#12358;&#65288;&#26368;&#22823;%d2_Max[ICON_GOLD]&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_PROMOTION_STEAL</Tag>
+		<English>[ICON_BULLET]%d1_Chance%% chance to take a promotion of the defeated unit (not those of great generals or status promotions)</English>
+		<French>[ICON_BULLET]%d1_Chance%% chance to take a promotion of the defeated unit (not those of great generals or status promotions)</French>
+		<German>[ICON_BULLET]%d1_Chance%% chance to take a promotion of the defeated unit (not those of great generals or status promotions)</German>
+		<Italian>[ICON_BULLET]%d1_Chance%% chance to take a promotion of the defeated unit (not those of great generals or status promotions)</Italian>
+		<Spanish>[ICON_BULLET]%d1_Chance%% chance to take a promotion of the defeated unit (not those of great generals or status promotions)</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#38360;&#12395;&#21213;&#21033;&#12377;&#12427;&#12392;%d1_Chance%%&#12391;&#12289;&#20498;&#12375;&#12383;&#30456;&#25163;&#12398;&#26119;&#36914;&#12434;1&#12388;&#24471;&#12427;&#65288;&#22823;&#23558;&#36557;&#12398;&#26119;&#36914;&#12392;&#29366;&#24907;&#12398;&#26119;&#36914;&#12434;&#38500;&#12367;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% Strength in own territory</English>
+		<French>[ICON_BULLET]%D1_Bonus%% Strength in own territory</French>
+		<German>[ICON_BULLET]%D1_Bonus%% Strength in own territory</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% Strength in own territory</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% Strength in own territory</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;&#38936;&#22303;&#12391;&#25126;&#38360;&#21147;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_NO_DAMAGE_PENALTY</Tag>
+		<English>[ICON_BULLET]Keeps full Strength when damaged</English>
+		<French>[ICON_BULLET]Keeps full Strength when damaged</French>
+		<German>[ICON_BULLET]Keeps full Strength when damaged</German>
+		<Italian>[ICON_BULLET]Keeps full Strength when damaged</Italian>
+		<Spanish>[ICON_BULLET]Keeps full Strength when damaged</Spanish>
+		<Japanese>[ICON_BULLET]&#20663;&#12434;&#36000;&#12387;&#12390;&#12418;&#25126;&#38360;&#21147;&#12364;&#19979;&#12364;&#12425;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_CHOOSE_GOODY</Tag>
+		<English>[ICON_BULLET]Chooses the reward of goody huts</English>
+		<French>[ICON_BULLET]Chooses the reward of goody huts</French>
+		<German>[ICON_BULLET]Chooses the reward of goody huts</German>
+		<Italian>[ICON_BULLET]Chooses the reward of goody huts</Italian>
+		<Spanish>[ICON_BULLET]Chooses the reward of goody huts</Spanish>
+		<Japanese>[ICON_BULLET]&#37096;&#26063;&#38598;&#33853;&#12398;&#22577;&#37228;&#12434;&#36984;&#12409;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_POPUP_CHOOSE_GOODY</Tag>
+		<English>The villagers offer you a gift. What will you take?</English>
+		<French>The villagers offer you a gift. What will you take?</French>
+		<German>The villagers offer you a gift. What will you take?</German>
+		<Italian>The villagers offer you a gift. What will you take?</Italian>
+		<Spanish>The villagers offer you a gift. What will you take?</Spanish>
+		<Japanese>&#26449;&#20154;&#12364;&#36104;&#12426;&#29289;&#12434;&#12367;&#12428;&#12427;&#12381;&#12358;&#12391;&#12377;&#12290;&#20309;&#12434;&#21463;&#12369;&#21462;&#12426;&#12414;&#12377;&#12363;&#65311;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CHOOSE_GOODY_GOLD</Tag>
+		<English>%d1_Min-%d2_Max gold</English>
+		<French>%d1_Min-%d2_Max gold</French>
+		<German>%d1_Min-%d2_Max gold</German>
+		<Italian>%d1_Min-%d2_Max gold</Italian>
+		<Spanish>%d1_Min-%d2_Max gold</Spanish>
+		<Japanese>%d1_Min&#65374;%d2_Max&#12468;&#12540;&#12523;&#12489;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CHOOSE_GOODY_TECH</Tag>
+		<English>A new technology</English>
+		<French>A new technology</French>
+		<German>A new technology</German>
+		<Italian>A new technology</Italian>
+		<Spanish>A new technology</Spanish>
+		<Japanese>&#26032;&#12375;&#12356;&#12486;&#12463;&#12494;&#12525;&#12472;&#12540;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CHOOSE_GOODY_MAP</Tag>
+		<English>A map of the area</English>
+		<French>A map of the area</French>
+		<German>A map of the area</German>
+		<Italian>A map of the area</Italian>
+		<Spanish>A map of the area</Spanish>
+		<Japanese>&#21608;&#36794;&#12398;&#22320;&#22259;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CHOOSE_GOODY_EXPERIENCE</Tag>
+		<English>%d1_Num experience for the unit</English>
+		<French>%d1_Num experience for the unit</French>
+		<German>%d1_Num experience for the unit</German>
+		<Italian>%d1_Num experience for the unit</Italian>
+		<Spanish>%d1_Num experience for the unit</Spanish>
+		<Japanese>&#12518;&#12491;&#12483;&#12488;&#12395;&#32076;&#39443;&#20516;%d1_Num</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CHOOSE_GOODY_HEALING</Tag>
+		<English>Healing of the unit</English>
+		<French>Healing of the unit</French>
+		<German>Healing of the unit</German>
+		<Italian>Healing of the unit</Italian>
+		<Spanish>Healing of the unit</Spanish>
+		<Japanese>&#12518;&#12491;&#12483;&#12488;&#12398;&#22238;&#24489;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FEATURE_SPREAD_PLOT</Tag>
+		<English>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot</English>
+		<French>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot</French>
+		<German>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot</German>
+		<Italian>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot</Italian>
+		<Spanish>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot</Spanish>
+		<Japanese>[ICON_BULLET]&#12479;&#12540;&#12531;&#32066;&#20102;&#26178;&#12289;%d1_Num%%&#12398;&#30906;&#29575;&#12391;&#12356;&#12427;&#12479;&#12452;&#12523;&#12395;%s2_Feature&#12434;&#32622;&#12367;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FEATURE_SPREAD_AROUND</Tag>
+		<English>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on each plot within %d3_Range [NUM3:tile:tiles] (not its own)</English>
+		<French>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on each plot within %d3_Range [NUM3:tile:tiles] (not its own)</French>
+		<German>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on each plot within %d3_Range [NUM3:tile:tiles] (not its own)</German>
+		<Italian>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on each plot within %d3_Range [NUM3:tile:tiles] (not its own)</Italian>
+		<Spanish>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on each plot within %d3_Range [NUM3:tile:tiles] (not its own)</Spanish>
+		<Japanese>[ICON_BULLET]&#12479;&#12540;&#12531;&#32066;&#20102;&#26178;&#12289;&#21608;&#22258;%d3_Range&#12510;&#12473;&#12398;&#21508;&#12479;&#12452;&#12523;&#12395;%d1_Num%%&#12398;&#30906;&#29575;&#12391;%s2_Feature&#12434;&#32622;&#12367;&#65288;&#12356;&#12427;&#12479;&#12452;&#12523;&#12399;&#38500;&#12367;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FEATURE_SPREAD_AREA</Tag>
+		<English>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot and each plot within %d3_Range [NUM3:tile:tiles]</English>
+		<French>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot and each plot within %d3_Range [NUM3:tile:tiles]</French>
+		<German>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot and each plot within %d3_Range [NUM3:tile:tiles]</German>
+		<Italian>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot and each plot within %d3_Range [NUM3:tile:tiles]</Italian>
+		<Spanish>[ICON_BULLET]At the end of the turn: %d1_Num%% chance of %s2_Feature on its plot and each plot within %d3_Range [NUM3:tile:tiles]</Spanish>
+		<Japanese>[ICON_BULLET]&#12479;&#12540;&#12531;&#32066;&#20102;&#26178;&#12289;&#12356;&#12427;&#12479;&#12452;&#12523;&#12392;&#21608;&#22258;%d3_Range&#12510;&#12473;&#12398;&#21508;&#12479;&#12452;&#12523;&#12395;%d1_Num%%&#12398;&#30906;&#29575;&#12391;%s2_Feature&#12434;&#32622;&#12367;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FEATURE_SPREAD_FORCE</Tag>
+		<English> (replaces features and improvements)</English>
+		<French> (replaces features and improvements)</French>
+		<German> (replaces features and improvements)</German>
+		<Italian> (replaces features and improvements)</Italian>
+		<Spanish> (replaces features and improvements)</Spanish>
+		<Japanese>&#65288;&#22320;&#24418;&#12398;&#29305;&#24500;&#12392;&#26045;&#35373;&#12434;&#32622;&#12365;&#25563;&#12360;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_HIDDEN_NATIONALITY</Tag>
+		<English>[ICON_BULLET]Hidden nationality: looks like a barbarian, attacks and is attacked without war, enters every territory, captures nothing</English>
+		<French>[ICON_BULLET]Hidden nationality: looks like a barbarian, attacks and is attacked without war, enters every territory, captures nothing</French>
+		<German>[ICON_BULLET]Hidden nationality: looks like a barbarian, attacks and is attacked without war, enters every territory, captures nothing</German>
+		<Italian>[ICON_BULLET]Hidden nationality: looks like a barbarian, attacks and is attacked without war, enters every territory, captures nothing</Italian>
+		<Spanish>[ICON_BULLET]Hidden nationality: looks like a barbarian, attacks and is attacked without war, enters every territory, captures nothing</Spanish>
+		<Japanese>[ICON_BULLET]&#22269;&#31821;&#31192;&#21311;: &#34542;&#26063;&#12395;&#35211;&#12360;&#12289;&#23459;&#25126;&#12379;&#12378;&#12395;&#25915;&#25731;&#12391;&#12365;&#12427;&#65288;&#25915;&#25731;&#12418;&#12373;&#12428;&#12427;&#65289;&#12290;&#12393;&#12398;&#22269;&#12398;&#38936;&#22303;&#12395;&#12418;&#20837;&#12428;&#12427;&#12290;&#12518;&#12491;&#12483;&#12488;&#12418;&#37117;&#24066;&#12418;&#25429;&#29554;&#12375;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_IMPASSABLE_PASSAGE</Tag>
+		<English>[ICON_BULLET]Can enter %s1_Plot</English>
+		<French>[ICON_BULLET]Can enter %s1_Plot</French>
+		<German>[ICON_BULLET]Can enter %s1_Plot</German>
+		<Italian>[ICON_BULLET]Can enter %s1_Plot</Italian>
+		<Spanish>[ICON_BULLET]Can enter %s1_Plot</Spanish>
+		<Japanese>[ICON_BULLET]&#36890;&#34892;&#12391;&#12365;&#12427;: %s1_Plot</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_IMPASSABLE_PASSAGE_MOVE_COST</Tag>
+		<English> (+%d1 [NUM1:move:moves] to enter)</English>
+		<French> (+%d1 [NUM1:move:moves] to enter)</French>
+		<German> (+%d1 [NUM1:move:moves] to enter)</German>
+		<Italian> (+%d1 [NUM1:move:moves] to enter)</Italian>
+		<Spanish> (+%d1 [NUM1:move:moves] to enter)</Spanish>
+		<Japanese>&#65288;&#31227;&#21205;&#12467;&#12473;&#12488;+%d1&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_IMPASSABLE_PASSAGE_REMOVE</Tag>
+		<English> (removed when entered)</English>
+		<French> (removed when entered)</French>
+		<German> (removed when entered)</German>
+		<Italian> (removed when entered)</Italian>
+		<Spanish> (removed when entered)</Spanish>
+		<Japanese>&#65288;&#20837;&#12427;&#12392;&#28040;&#12360;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_RIVER_CROSSING_DAMAGE</Tag>
+		<English>[ICON_BULLET]%d1_Percent%% damage each time it crosses a river (does not die)</English>
+		<French>[ICON_BULLET]%d1_Percent%% damage each time it crosses a river (does not die)</French>
+		<German>[ICON_BULLET]%d1_Percent%% damage each time it crosses a river (does not die)</German>
+		<Italian>[ICON_BULLET]%d1_Percent%% damage each time it crosses a river (does not die)</Italian>
+		<Spanish>[ICON_BULLET]%d1_Percent%% damage each time it crosses a river (does not die)</Spanish>
+		<Japanese>[ICON_BULLET]&#24029;&#12434;&#28193;&#12427;&#12383;&#12403;&#12395;&#26368;&#22823;HP&#12398;%d1_Percent%%&#12398;&#12480;&#12513;&#12540;&#12472;&#65288;&#27515;&#12394;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_IMPASSABLE_PASSAGE_DAMAGE</Tag>
+		<English>[ICON_BULLET]Can enter %s1_Plot (%d2_Damage%% damage each turn there)</English>
+		<French>[ICON_BULLET]Can enter %s1_Plot (%d2_Damage%% damage each turn there)</French>
+		<German>[ICON_BULLET]Can enter %s1_Plot (%d2_Damage%% damage each turn there)</German>
+		<Italian>[ICON_BULLET]Can enter %s1_Plot (%d2_Damage%% damage each turn there)</Italian>
+		<Spanish>[ICON_BULLET]Can enter %s1_Plot (%d2_Damage%% damage each turn there)</Spanish>
+		<Japanese>[ICON_BULLET]&#36890;&#34892;&#12391;&#12365;&#12427;: %s1_Plot&#65288;&#12381;&#12371;&#12391;&#12479;&#12540;&#12531;&#12434;&#36814;&#12360;&#12427;&#12392;&#26368;&#22823;HP&#12398;%d2_Damage%%&#12398;&#12480;&#12513;&#12540;&#12472;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_PERCENT_OVERSEAS</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% Strength overseas</English>
+		<French>[ICON_BULLET]%D1_Bonus%% Strength overseas</French>
+		<German>[ICON_BULLET]%D1_Bonus%% Strength overseas</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% Strength overseas</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% Strength overseas</Spanish>
+		<Japanese>[ICON_BULLET]&#28023;&#22806;&#12391;&#25126;&#38360;&#21147;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_OTHER_RELIGION_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% Strength against civilizations without your state religion</English>
+		<French>[ICON_BULLET]%D1_Bonus%% Strength against civilizations without your state religion</French>
+		<German>[ICON_BULLET]%D1_Bonus%% Strength against civilizations without your state religion</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% Strength against civilizations without your state religion</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% Strength against civilizations without your state religion</Spanish>
+		<Japanese>[ICON_BULLET]&#22269;&#25945;&#12364;&#36949;&#12358;&#25991;&#26126;&#12392;&#12398;&#25126;&#38360;&#12391;&#25126;&#38360;&#21147;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_GOLDEN_AGE_ADVANTAGE_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% Strength during your golden age against civilizations not in a golden age</English>
+		<French>[ICON_BULLET]%D1_Bonus%% Strength during your golden age against civilizations not in a golden age</French>
+		<German>[ICON_BULLET]%D1_Bonus%% Strength during your golden age against civilizations not in a golden age</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% Strength during your golden age against civilizations not in a golden age</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% Strength during your golden age against civilizations not in a golden age</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;&#40644;&#37329;&#26399;&#12395;&#12289;&#40644;&#37329;&#26399;&#12391;&#12394;&#12356;&#25991;&#26126;&#12392;&#12398;&#25126;&#38360;&#12391;&#25126;&#38360;&#21147;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_STATE_RELIGION_CITY_ATTACK</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% City Attack against cities with your state religion</English>
+		<French>[ICON_BULLET]%D1_Bonus%% City Attack against cities with your state religion</French>
+		<German>[ICON_BULLET]%D1_Bonus%% City Attack against cities with your state religion</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% City Attack against cities with your state religion</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% City Attack against cities with your state religion</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;&#22269;&#25945;&#12364;&#24195;&#12414;&#12387;&#12383;&#37117;&#24066;&#12408;&#12398;&#25915;&#25731;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_RIVAL_TERRITORY</Tag>
+		<English>[ICON_BULLET]Can enter rival territory</English>
+		<French>[ICON_BULLET]Can enter rival territory</French>
+		<German>[ICON_BULLET]Can enter rival territory</German>
+		<Italian>[ICON_BULLET]Can enter rival territory</Italian>
+		<Spanish>[ICON_BULLET]Can enter rival territory</Spanish>
+		<Japanese>[ICON_BULLET]&#22269;&#22659;&#12434;&#38283;&#12356;&#12390;&#12356;&#12394;&#12356;&#20182;&#22269;&#12398;&#38936;&#22303;&#12395;&#12418;&#20837;&#12428;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_RIVER_NAVIGATION</Tag>
+		<English>[ICON_BULLET]Can sail up rivers (in from the river mouth, then along the river or across it)</English>
+		<French>[ICON_BULLET]Can sail up rivers (in from the river mouth, then along the river or across it)</French>
+		<German>[ICON_BULLET]Can sail up rivers (in from the river mouth, then along the river or across it)</German>
+		<Italian>[ICON_BULLET]Can sail up rivers (in from the river mouth, then along the river or across it)</Italian>
+		<Spanish>[ICON_BULLET]Can sail up rivers (in from the river mouth, then along the river or across it)</Spanish>
+		<Japanese>[ICON_BULLET]&#24029;&#12434;&#36914;&#12417;&#12427;&#65288;&#27827;&#21475;&#12363;&#12425;&#20837;&#12426;&#12289;&#24029;&#12395;&#27839;&#12387;&#12390;&#12289;&#12414;&#12383;&#12399;&#24029;&#12434;&#12399;&#12373;&#12435;&#12384;&#21521;&#12363;&#12356;&#12408;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FREE_EMBARK</Tag>
+		<English>[ICON_BULLET]Boards ships at sea without spending moves, and leaves them with an ordinary move</English>
+		<French>[ICON_BULLET]Boards ships at sea without spending moves, and leaves them with an ordinary move</French>
+		<German>[ICON_BULLET]Boards ships at sea without spending moves, and leaves them with an ordinary move</German>
+		<Italian>[ICON_BULLET]Boards ships at sea without spending moves, and leaves them with an ordinary move</Italian>
+		<Spanish>[ICON_BULLET]Boards ships at sea without spending moves, and leaves them with an ordinary move</Spanish>
+		<Japanese>[ICON_BULLET]&#28023;&#19978;&#12398;&#33337;&#12395;&#20055;&#12427;&#12392;&#12365;&#12395;&#31227;&#21205;&#21147;&#12434;&#20351;&#12431;&#12378;&#12289;&#38477;&#12426;&#12427;&#12392;&#12365;&#12418;&#26222;&#36890;&#12398;&#31227;&#21205;&#12392;&#21516;&#12376;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_PILLAGE_NO_MOVE_COST</Tag>
+		<English>[ICON_BULLET]Pillaging spends no moves</English>
+		<French>[ICON_BULLET]Pillaging spends no moves</French>
+		<German>[ICON_BULLET]Pillaging spends no moves</German>
+		<Italian>[ICON_BULLET]Pillaging spends no moves</Italian>
+		<Spanish>[ICON_BULLET]Pillaging spends no moves</Spanish>
+		<Japanese>[ICON_BULLET]&#30053;&#22890;&#12391;&#31227;&#21205;&#21147;&#12434;&#20351;&#12431;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_PILLAGE_HEAL</Tag>
+		<English>[ICON_BULLET]Heals %d1%% of its hit points with each pillage</English>
+		<French>[ICON_BULLET]Heals %d1%% of its hit points with each pillage</French>
+		<German>[ICON_BULLET]Heals %d1%% of its hit points with each pillage</German>
+		<Italian>[ICON_BULLET]Heals %d1%% of its hit points with each pillage</Italian>
+		<Spanish>[ICON_BULLET]Heals %d1%% of its hit points with each pillage</Spanish>
+		<Japanese>[ICON_BULLET]&#30053;&#22890;&#12377;&#12427;&#12383;&#12403;&#12395;HP&#12364;%d1%%&#22238;&#24489;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_PILLAGE_EXPERIENCE</Tag>
+		<English>[ICON_BULLET]+%d1 experience with each pillage of an improvement</English>
+		<French>[ICON_BULLET]+%d1 experience with each pillage of an improvement</French>
+		<German>[ICON_BULLET]+%d1 experience with each pillage of an improvement</German>
+		<Italian>[ICON_BULLET]+%d1 experience with each pillage of an improvement</Italian>
+		<Spanish>[ICON_BULLET]+%d1 experience with each pillage of an improvement</Spanish>
+		<Japanese>[ICON_BULLET]&#26045;&#35373;&#12434;&#30053;&#22890;&#12377;&#12427;&#12383;&#12403;&#12395;&#32076;&#39443;&#20516;+%d1</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_BUILDING_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%% Strength for each %s2 in your cities</English>
+		<French>[ICON_BULLET]%D1%% Strength for each %s2 in your cities</French>
+		<German>[ICON_BULLET]%D1%% Strength for each %s2 in your cities</German>
+		<Italian>[ICON_BULLET]%D1%% Strength for each %s2 in your cities</Italian>
+		<Spanish>[ICON_BULLET]%D1%% Strength for each %s2 in your cities</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;%s2 1&#12388;&#12395;&#12388;&#12365;&#25126;&#38360;&#21147;%D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_BUILDING_COMBAT_STATE_RELIGION</Tag>
+		<English> (of your state religion)</English>
+		<French> (of your state religion)</French>
+		<German> (of your state religion)</German>
+		<Italian> (of your state religion)</Italian>
+		<Spanish> (of your state religion)</Spanish>
+		<Japanese>&#65288;&#22269;&#25945;&#12398;&#12418;&#12398;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_BUILDING_COMBAT_MAX</Tag>
+		<English>[ICON_BULLET]Strength from your buildings: up to +%d1%%</English>
+		<French>[ICON_BULLET]Strength from your buildings: up to +%d1%%</French>
+		<German>[ICON_BULLET]Strength from your buildings: up to +%d1%%</German>
+		<Italian>[ICON_BULLET]Strength from your buildings: up to +%d1%%</Italian>
+		<Spanish>[ICON_BULLET]Strength from your buildings: up to +%d1%%</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;&#24314;&#36896;&#29289;&#12395;&#12424;&#12427;&#25126;&#38360;&#21147;&#12399;&#26368;&#22823;+%d1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ENCIRCLEMENT</Tag>
+		<English>[ICON_BULLET]Encirclement: +%d1%% Strength for each unit of your team around the enemy unit when attacking (around this unit when defending), +%d2%% on the 3 plots opposite the attacker (units with strength, land or sea as this unit; the plot of the attacker is not counted)</English>
+		<French>[ICON_BULLET]Encirclement: +%d1%% Strength for each unit of your team around the enemy unit when attacking (around this unit when defending), +%d2%% on the 3 plots opposite the attacker (units with strength, land or sea as this unit; the plot of the attacker is not counted)</French>
+		<German>[ICON_BULLET]Encirclement: +%d1%% Strength for each unit of your team around the enemy unit when attacking (around this unit when defending), +%d2%% on the 3 plots opposite the attacker (units with strength, land or sea as this unit; the plot of the attacker is not counted)</German>
+		<Italian>[ICON_BULLET]Encirclement: +%d1%% Strength for each unit of your team around the enemy unit when attacking (around this unit when defending), +%d2%% on the 3 plots opposite the attacker (units with strength, land or sea as this unit; the plot of the attacker is not counted)</Italian>
+		<Spanish>[ICON_BULLET]Encirclement: +%d1%% Strength for each unit of your team around the enemy unit when attacking (around this unit when defending), +%d2%% on the 3 plots opposite the attacker (units with strength, land or sea as this unit; the plot of the attacker is not counted)</Spanish>
+		<Japanese>[ICON_BULLET]&#21253;&#22258;: &#25915;&#25731;&#12377;&#12427;&#30456;&#25163;&#12398;&#21608;&#22258;&#65288;&#23432;&#12427;&#12392;&#12365;&#12399;&#33258;&#20998;&#12398;&#21608;&#22258;&#65289;&#12395;&#12356;&#12427;&#33258;&#36557;&#12398;&#12518;&#12491;&#12483;&#12488; 1 &#20307;&#12395;&#12388;&#12365;&#25126;&#38360;&#21147; +%d1%%&#12289;&#25915;&#25731;&#20596;&#12398;&#21453;&#23550;&#20596;&#12398; 3 &#12479;&#12452;&#12523;&#12391;&#12399; +%d2%%&#65288;&#25126;&#38360;&#21147;&#12364;&#12354;&#12426;&#12289;&#38520;&#12539;&#28023;&#12364;&#21516;&#12376;&#12518;&#12491;&#12483;&#12488;&#12290;&#25915;&#25731;&#20596;&#12398;&#12479;&#12452;&#12523;&#12399;&#25968;&#12360;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ENCIRCLEMENT_MAX</Tag>
+		<English>[ICON_BULLET]Encirclement: up to %d1 [NUM1:unit:units] on each plot</English>
+		<French>[ICON_BULLET]Encirclement: up to %d1 [NUM1:unit:units] on each plot</French>
+		<German>[ICON_BULLET]Encirclement: up to %d1 [NUM1:unit:units] on each plot</German>
+		<Italian>[ICON_BULLET]Encirclement: up to %d1 [NUM1:unit:units] on each plot</Italian>
+		<Spanish>[ICON_BULLET]Encirclement: up to %d1 [NUM1:unit:units] on each plot</Spanish>
+		<Japanese>[ICON_BULLET]&#21253;&#22258;&#12391;&#25968;&#12360;&#12427;&#12398;&#12399; 1 &#12479;&#12452;&#12523;&#12395;&#12388;&#12365; %d1 &#20307;&#12414;&#12391;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_BUILDING_COMBAT_NOW</Tag>
+		<English> (%D1%% from your buildings)</English>
+		<French> (%D1%% from your buildings)</French>
+		<German> (%D1%% from your buildings)</German>
+		<Italian> (%D1%% from your buildings)</Italian>
+		<Spanish> (%D1%% from your buildings)</Spanish>
+		<Japanese>&#65288;&#12358;&#12385;&#24314;&#36896;&#29289;&#12363;&#12425;%D1%%&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_BONUS_COMBAT_NOW</Tag>
+		<English> (%D1%% from your resources)</English>
+		<French> (%D1%% from your resources)</French>
+		<German> (%D1%% from your resources)</German>
+		<Italian> (%D1%% from your resources)</Italian>
+		<Spanish> (%D1%% from your resources)</Spanish>
+		<Japanese>&#65288;&#12358;&#12385;&#36039;&#28304;&#12363;&#12425;%D1%%&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_BONUS_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each %s2_Bonus you have</English>
+		<French>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each %s2_Bonus you have</French>
+		<German>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each %s2_Bonus you have</German>
+		<Italian>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each %s2_Bonus you have</Italian>
+		<Spanish>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each %s2_Bonus you have</Spanish>
+		<Japanese>[ICON_BULLET]&#25345;&#12387;&#12390;&#12356;&#12427;%s2_Bonus 1&#12388;&#12395;&#12388;&#12365;[ICON_STRENGTH]%D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_BONUS_COMBAT_MAX</Tag>
+		<English>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from resources</English>
+		<French>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from resources</French>
+		<German>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from resources</German>
+		<Italian>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from resources</Italian>
+		<Spanish>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from resources</Spanish>
+		<Japanese>[ICON_BULLET]&#36039;&#28304;&#12395;&#12424;&#12427;[ICON_STRENGTH]&#12399;&#26368;&#22823;+%d1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ATTACK_FROM</Tag>
+		<English>[ICON_BULLET]%D1%% Attack from %s2</English>
+		<French>[ICON_BULLET]%D1%% Attack from %s2</French>
+		<German>[ICON_BULLET]%D1%% Attack from %s2</German>
+		<Italian>[ICON_BULLET]%D1%% Attack from %s2</Italian>
+		<Spanish>[ICON_BULLET]%D1%% Attack from %s2</Spanish>
+		<Japanese>[ICON_BULLET]%s2&#12363;&#12425;&#25915;&#25731;&#12377;&#12427;&#12392;&#12365;%D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_WAR_WEARINESS_COMBAT</Tag>
+		<English>[ICON_BULLET]Against a civilization, [ICON_STRENGTH] %d1%% of the percent of unhappiness the war weariness with it would cause (even when there is no unhappiness)</English>
+		<French>[ICON_BULLET]Against a civilization, [ICON_STRENGTH] %d1%% of the percent of unhappiness the war weariness with it would cause (even when there is no unhappiness)</French>
+		<German>[ICON_BULLET]Against a civilization, [ICON_STRENGTH] %d1%% of the percent of unhappiness the war weariness with it would cause (even when there is no unhappiness)</German>
+		<Italian>[ICON_BULLET]Against a civilization, [ICON_STRENGTH] %d1%% of the percent of unhappiness the war weariness with it would cause (even when there is no unhappiness)</Italian>
+		<Spanish>[ICON_BULLET]Against a civilization, [ICON_STRENGTH] %d1%% of the percent of unhappiness the war weariness with it would cause (even when there is no unhappiness)</Spanish>
+		<Japanese>[ICON_BULLET]&#30456;&#25163;&#12392;&#12398;&#25126;&#38360;&#12391;&#12289;&#12381;&#12398;&#30456;&#25163;&#12392;&#12398;&#21421;&#25126;&#24863;&#24773;&#12364;&#29983;&#12416;&#12399;&#12378;&#12398;&#19981;&#28288;&#12398;&#21106;&#21512;&#12398; %d1%% &#12434;[ICON_STRENGTH]&#12395;&#21152;&#12360;&#12427;&#65288;&#19981;&#28288;&#12364;&#20986;&#12394;&#12356;&#12392;&#12365;&#12418;&#25968;&#12360;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_WAR_WEARINESS_COMBAT_MAX</Tag>
+		<English>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the war weariness</English>
+		<French>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the war weariness</French>
+		<German>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the war weariness</German>
+		<Italian>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the war weariness</Italian>
+		<Spanish>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the war weariness</Spanish>
+		<Japanese>[ICON_BULLET]&#21421;&#25126;&#24863;&#24773;&#12395;&#12424;&#12427;[ICON_STRENGTH]&#12399;&#26368;&#22823;+%d1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_STRONGER_ENEMY_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%%[ICON_STRENGTH] against civilizations with more military power</English>
+		<French>[ICON_BULLET]%D1%%[ICON_STRENGTH] against civilizations with more military power</French>
+		<German>[ICON_BULLET]%D1%%[ICON_STRENGTH] against civilizations with more military power</German>
+		<Italian>[ICON_BULLET]%D1%%[ICON_STRENGTH] against civilizations with more military power</Italian>
+		<Spanish>[ICON_BULLET]%D1%%[ICON_STRENGTH] against civilizations with more military power</Spanish>
+		<Japanese>[ICON_BULLET]&#36557;&#20107;&#21147;&#12364;&#33258;&#22269;&#12424;&#12426;&#19978;&#12398;&#25991;&#26126;&#12392;&#12398;&#25126;&#38360;&#12391;[ICON_STRENGTH] %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FORMER_MASTER_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%%[ICON_STRENGTH] against the current and former masters</English>
+		<French>[ICON_BULLET]%D1%%[ICON_STRENGTH] against the current and former masters</French>
+		<German>[ICON_BULLET]%D1%%[ICON_STRENGTH] against the current and former masters</German>
+		<Italian>[ICON_BULLET]%D1%%[ICON_STRENGTH] against the current and former masters</Italian>
+		<Spanish>[ICON_BULLET]%D1%%[ICON_STRENGTH] against the current and former masters</Spanish>
+		<Japanese>[ICON_BULLET]&#29694;&#22312;&#12539;&#12363;&#12388;&#12390;&#12398;&#23447;&#20027;&#22269;&#12392;&#12398;&#25126;&#38360;&#12391;[ICON_STRENGTH] %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_REVENGE_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</English>
+		<French>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</French>
+		<German>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</German>
+		<Italian>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</Italian>
+		<Spanish>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#22269;&#12398;&#37117;&#24066;&#12434;&#24449;&#26381;&#12375;&#12383;&#12371;&#12392;&#12398;&#12354;&#12427;&#25991;&#26126;&#12392;&#12398;&#25126;&#38360;&#12391;[ICON_STRENGTH] %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_DEFENSE_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Percent%% Strength when defending</English>
+		<French>[ICON_BULLET]%D1_Percent%% Strength when defending</French>
+		<German>[ICON_BULLET]%D1_Percent%% Strength when defending</German>
+		<Italian>[ICON_BULLET]%D1_Percent%% Strength when defending</Italian>
+		<Spanish>[ICON_BULLET]%D1_Percent%% Strength when defending</Spanish>
+		<Japanese>[ICON_BULLET]&#38450;&#34907;&#26178;&#12398;&#25126;&#38360;&#21147;%D1_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ATTITUDE_COMBAT</Tag>
+		<English>[ICON_BULLET]%D2_Percent%% Strength for each AI civ that is %s1 toward you</English>
+		<French>[ICON_BULLET]%D2_Percent%% Strength for each AI civ that is %s1 toward you</French>
+		<German>[ICON_BULLET]%D2_Percent%% Strength for each AI civ that is %s1 toward you</German>
+		<Italian>[ICON_BULLET]%D2_Percent%% Strength for each AI civ that is %s1 toward you</Italian>
+		<Spanish>[ICON_BULLET]%D2_Percent%% Strength for each AI civ that is %s1 toward you</Spanish>
+		<Japanese>[ICON_BULLET]%s1 AI &#12398;&#25991;&#26126; 1 &#12388;&#12395;&#12388;&#12365;&#25126;&#38360;&#21147;%D2_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ATTITUDE_COMBAT_MAX</Tag>
+		<English>[ICON_BULLET]Strength from the attitudes of AI civs: up to %D1_Percent%%</English>
+		<French>[ICON_BULLET]Strength from the attitudes of AI civs: up to %D1_Percent%%</French>
+		<German>[ICON_BULLET]Strength from the attitudes of AI civs: up to %D1_Percent%%</German>
+		<Italian>[ICON_BULLET]Strength from the attitudes of AI civs: up to %D1_Percent%%</Italian>
+		<Spanish>[ICON_BULLET]Strength from the attitudes of AI civs: up to %D1_Percent%%</Spanish>
+		<Japanese>[ICON_BULLET]AI &#12398;&#24907;&#24230;&#12395;&#12424;&#12427;&#25126;&#38360;&#21147;&#12399;&#26368;&#22823;%D1_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_ANARCHY_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Percent%% Strength during anarchy</English>
+		<French>[ICON_BULLET]%D1_Percent%% Strength during anarchy</French>
+		<German>[ICON_BULLET]%D1_Percent%% Strength during anarchy</German>
+		<Italian>[ICON_BULLET]%D1_Percent%% Strength during anarchy</Italian>
+		<Spanish>[ICON_BULLET]%D1_Percent%% Strength during anarchy</Spanish>
+		<Japanese>[ICON_BULLET]&#28961;&#25919;&#24220;&#26399;&#38291;&#20013;&#12398;&#25126;&#38360;&#21147;%D1_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_GOLDEN_AGE_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1_Percent%% Strength during a golden age</English>
+		<French>[ICON_BULLET]%D1_Percent%% Strength during a golden age</French>
+		<German>[ICON_BULLET]%D1_Percent%% Strength during a golden age</German>
+		<Italian>[ICON_BULLET]%D1_Percent%% Strength during a golden age</Italian>
+		<Spanish>[ICON_BULLET]%D1_Percent%% Strength during a golden age</Spanish>
+		<Japanese>[ICON_BULLET]&#40644;&#37329;&#26399;&#20013;&#12398;&#25126;&#38360;&#21147;%D1_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_COMBAT_PLOT_ANARCHY_MOD</Tag>
+		<English>[ICON_BULLET]%D1%% Anarchy</English>
+		<French>[ICON_BULLET]%D1%% Anarchy</French>
+		<German>[ICON_BULLET]%D1%% Anarchy</German>
+		<Italian>[ICON_BULLET]%D1%% Anarchy</Italian>
+		<Spanish>[ICON_BULLET]%D1%% Anarchy</Spanish>
+		<Japanese>[ICON_BULLET]&#28961;&#25919;&#24220;&#29366;&#24907;: %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_COMBAT_PLOT_GOLDEN_AGE_MOD</Tag>
+		<English>[ICON_BULLET]%D1%% Golden Age</English>
+		<French>[ICON_BULLET]%D1%% Golden Age</French>
+		<German>[ICON_BULLET]%D1%% Golden Age</German>
+		<Italian>[ICON_BULLET]%D1%% Golden Age</Italian>
+		<Spanish>[ICON_BULLET]%D1%% Golden Age</Spanish>
+		<Japanese>[ICON_BULLET]&#40644;&#37329;&#26399;: %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_COMBAT_PLOT_ATTITUDE_STRENGTH</Tag>
+		<English>[ICON_BULLET]From %s1 civs: %D2%%</English>
+		<French>[ICON_BULLET]From %s1 civs: %D2%%</French>
+		<German>[ICON_BULLET]From %s1 civs: %D2%%</German>
+		<Italian>[ICON_BULLET]From %s1 civs: %D2%%</Italian>
+		<Spanish>[ICON_BULLET]From %s1 civs: %D2%%</Spanish>
+		<Japanese>[ICON_BULLET]&#12300;%s1&#12301;&#12398;&#25991;&#26126;&#12424;&#12426;: %D2%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_COMBAT_PLOT_ATTITUDE_CAP</Tag>
+		<English>[ICON_BULLET]Over the cap: %D1%%</English>
+		<French>[ICON_BULLET]Over the cap: %D1%%</French>
+		<German>[ICON_BULLET]Over the cap: %D1%%</German>
+		<Italian>[ICON_BULLET]Over the cap: %D1%%</Italian>
+		<Spanish>[ICON_BULLET]Over the cap: %D1%%</Spanish>
+		<Japanese>[ICON_BULLET]&#19978;&#38480;&#12434;&#36229;&#12360;&#12383;&#20998;: %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_ATTITUDE_COMBAT_NOW</Tag>
+		<English> (%D1%% from the attitudes of AI civs)</English>
+		<French> (%D1%% from the attitudes of AI civs)</French>
+		<German> (%D1%% from the attitudes of AI civs)</German>
+		<Italian> (%D1%% from the attitudes of AI civs)</Italian>
+		<Spanish> (%D1%% from the attitudes of AI civs)</Spanish>
+		<Japanese>&#65288;&#12358;&#12385; AI &#12398;&#24907;&#24230;&#12363;&#12425;%D1%%&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_RIVER_ATTACK</Tag>
+		<English>[ICON_BULLET]Can attack and capture land units on river plots</English>
+		<French>[ICON_BULLET]Can attack and capture land units on river plots</French>
+		<German>[ICON_BULLET]Can attack and capture land units on river plots</German>
+		<Italian>[ICON_BULLET]Can attack and capture land units on river plots</Italian>
+		<Spanish>[ICON_BULLET]Can attack and capture land units on river plots</Spanish>
+		<Japanese>[ICON_BULLET]&#24029;&#12398;&#38520;&#12398;&#12479;&#12452;&#12523;&#12395;&#12356;&#12427;&#38520;&#12398;&#12518;&#12491;&#12483;&#12488;&#12434;&#25915;&#25731;&#12539;&#25429;&#29554;&#12391;&#12365;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_FORCED_LABOR</Tag>
+		<English>[ICON_BULLET]Builds finish at once, and the workers cannot move for the turns the build would have taken</English>
+		<French>[ICON_BULLET]Builds finish at once, and the workers cannot move for the turns the build would have taken</French>
+		<German>[ICON_BULLET]Builds finish at once, and the workers cannot move for the turns the build would have taken</German>
+		<Italian>[ICON_BULLET]Builds finish at once, and the workers cannot move for the turns the build would have taken</Italian>
+		<Spanish>[ICON_BULLET]Builds finish at once, and the workers cannot move for the turns the build would have taken</Spanish>
+		<Japanese>[ICON_BULLET]&#20316;&#26989;&#12364;&#12377;&#12368;&#12395;&#32066;&#12431;&#12426;&#12289;&#26412;&#26469;&#12363;&#12363;&#12387;&#12383;&#12479;&#12540;&#12531;&#25968;&#12384;&#12369;&#21205;&#12369;&#12394;&#12367;&#12394;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_COMBAT_GOLD_PER_STRENGTH</Tag>
+		<English>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</English>
+		<French>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</French>
+		<German>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</German>
+		<Italian>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</Italian>
+		<Spanish>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</Spanish>
+		<Japanese>[ICON_BULLET]&#21213;&#12388;&#12383;&#12403;&#12395;&#12289;&#20498;&#12375;&#12383;&#12518;&#12491;&#12483;&#12488;&#12398;&#22522;&#26412;&#12398;[ICON_STRENGTH]&#12398; %d1%% &#12398;[ICON_GOLD]&#65288;&#12466;&#12540;&#12512;&#12398;&#36895;&#24230;&#12391;&#22793;&#12431;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_CONQUERED_CITY_ATTACK</Tag>
+		<English>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</English>
+		<French>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</French>
+		<German>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</German>
+		<Italian>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</Italian>
+		<Spanish>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</Spanish>
+		<Japanese>[ICON_BULLET]&#20803;&#12398;&#25345;&#12385;&#20027;&#12363;&#12425;&#22890;&#12431;&#12428;&#12383;&#37117;&#24066;&#12408;&#12398;&#25915;&#25731;%D1_Bonus%%</Japanese>
+	</TEXT>
+</Civ4GameText>

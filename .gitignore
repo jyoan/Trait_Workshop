@@ -1,0 +1,17 @@
+# Build intermediates (CvGameCoreDLL\Makefile)
+/CvGameCoreDLL/Release/
+/CvGameCoreDLL/Release_en/
+
+# Output directories and files if CvGameCoreDLL.vcproj is opened in Visual Studio
+/CvGameCoreDLL/Debug/
+/CvGameCoreDLL/Final Release/
+/CvGameCoreDLL/Final Debug/
+*.ncb
+*.suo
+*.user
+
+# Python bytecode
+__pycache__/
+
+# DLL and .pdb of every build, for tools/crashdump.py (tools/save_symbols.ps1)
+/symbols/

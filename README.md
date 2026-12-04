@@ -1,0 +1,56 @@
+# Trait Workshop
+
+Mods for **Civilization IV: Beyond the Sword 3.19** that make traits much more powerful to mod.
+
+| Mod | What it is |
+|---|---|
+| **Trait Workshop** | A framework for modders: hundreds of new XML tags and Python hooks for traits (and for promotions, civics, buildings and more), with a manual. |
+| **Trait Workshop: Civilizations** | An example mod built on it: every one of the 34 civilizations gets a civilization trait, and every one of the 52 leaders a third, unique trait. |
+
+## Download
+
+Get the zip files from [Releases](../../releases). Each mod comes in two editions:
+
+- `_en.zip`: the English edition (Steam or disc, BtS 3.19)
+- `_ja.zip`: the Japanese edition (CyberFront, BtS 3.19)
+
+Extract the zip into the `Mods` folder of Beyond the Sword and load the mod from Advanced > Load a Mod. The `README.txt` and the `Manual` folder in the zip tell the rest.
+
+## Source
+
+This repository holds the source of Trait Workshop:
+
+- `CvGameCoreDLL/`: the DLL source (the BtS SDK with the Unofficial 3.19 Patch 1.6, and the changes of this mod)
+- `Assets/`: the XML and Python of the mod. It also holds test entries (`*_TEST*`), which `tools/package.py` removes from the release.
+- `docs/manual/`: the manual for modders (English and Japanese)
+- `tools/`: `build.bat` is the entry point of the build; `tools/package.py` makes the release zip
+
+The DLL builds with the Visual C++ Toolkit 2003 and the Platform SDK for Windows Server 2003 SP1, like other BtS DLL mods. Set their folders and the game folder at the top of `build.bat`. The default build is the Japanese edition; `build.bat en` builds the English one.
+
+## License
+
+You are free to use, change and redistribute the work of this mod (the changes to the DLL source, the XML, the Python and the manual), also as a part of your own mods. Please give credit to Trait Workshop.
+
+This does not apply to the parts made by others: the DLL source is based on the SDK of Civilization IV: Beyond the Sword by Firaxis Games and is subject to its terms; the Unofficial 3.19 Patch belongs to its authors (jdog5000, denev and the other contributors); the files of the game copied into the mod belong to Firaxis Games, 2K Games and CyberFront.
+
+## Credits
+
+- Firaxis Games: Civilization IV: Beyond the Sword and its SDK
+- jdog5000, denev and the contributors: the Unofficial 3.19 Patch
+- denev: the rules of Multiple Production come from the Multiple Production Mod
+- Kael and the team of Fall from Heaven 2: the spell system, and the names of several tags
+- The team of Caveman2Cosmos: the names of several tags
+- Most of the new images of Trait Workshop: Civilizations were made with OpenAI Codex
+
+Contact: [jyoan on civfanatics](https://forums.civfanatics.com/members/jyoan.292259/)
+
+---
+
+## 日本語
+
+Civilization IV: Beyond the Sword（3.19）用の Mod です。
+
+- **Trait Workshop（トレイトワークショップ）**: 志向などに使える XML のタグと Python のフックを大きく増やす、Mod 作者向けの枠組みです。マニュアル付き。
+- **Trait Workshop: Civilizations**: その上に作った Mod です。34 の文明に文明の志向、52 人の指導者に 3 つ目の固有の志向が付きます。
+
+[Releases](../../releases) から zip をダウンロードしてください。日本語版（サイバーフロント版）は `_ja.zip`、英語版は `_en.zip` です。Beyond the Sword(J) の Mods フォルダに展開し、「アドバンス」→「MODをロード」で選びます。詳しいことは zip 内の README.txt と Manual フォルダにあります。
