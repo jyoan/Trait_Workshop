@@ -1,3 +1,5 @@
+![Trait Workshop](images/banner.png)
+
 # Trait Workshop
 
 Mods for **Civilization IV: Beyond the Sword 3.19** that make traits much more powerful to mod.
