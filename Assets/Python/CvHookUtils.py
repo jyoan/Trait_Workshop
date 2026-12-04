@@ -1,0 +1,478 @@
+## Sid Meier's Civilization 4
+## CvHookUtils.py (added by this mod)
+##
+## Common functions for the Python expressions of the XML: the hooks of the traits (EntryPoints/CvTraitInterface.py),
+## of buildings, promotions, techs, civics and units and PyCondition (EntryPoints/CvHookInterface.py), and the spells
+## (EntryPoints/CvSpellInterface.py). Those modules import everything here, so an expression can call these functions
+## directly, e.g. <PyOnBuilt>gainGold(pPlayer, 30)</PyOnBuilt>. Add new common functions here.
+## Names are given as strings ('UNITCLASS_WARRIOR'), so the XML stays readable; tools\check_refs.ps1 checks them.
+## The functions that change the game are called on every computer of a multiplayer game: use CyGame().getSorenRandNum
+## for random numbers.
+## The game options (CvHookGameOptions.py), the calendar great people (CvHookCalendar.py) and the treaty zones (CvHookTreaty.py)
+## are in their own files, imported at the end of this one.
+
+from CvPythonExtensions import *
+import heapq
+
+gc = CyGlobalContext()
+
+## Values
+
+def scaleBySpeed(iValue, szPercent):
+	"iValue scaled by a percent of the game speed (CIV4GameSpeedInfo.xml). szPercent is the tag without i and Percent: 'Train' (iTrainPercent: 100 at normal speed, 150 at epic), 'Construct', 'Research', 'Growth', 'GreatPeople', 'GoldenAge', etc."
+	kSpeed = gc.getGameSpeedInfo(CyGame().getGameSpeedType())
+	return iValue * getattr(kSpeed, 'get' + szPercent + 'Percent')() / 100
+
+def startEra():
+	"The era the game started in (0: ancient)"
+	return CyGame().getStartEra()
+
+def isEveryTurns(iTurns):
+	"True on every iTurns-th game turn"
+	return CyGame().getGameTurn() % iTurns == 0
+
+def capitalPlot(pPlayer):
+	"The plot of the capital (None without a capital)"
+	pCity = pPlayer.getCapitalCity()
+	if pCity.isNone():
+		return None
+	return pCity.plot()
+
+def isCoastalCity(pCity):
+	"The city touches the sea (an ocean, not a lake)"
+	return pCity.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())
+
+def isOverseasCity(pCity):
+	"The city is in another region than the capital of its owner (the regions of this mod: CyPlot.isOverseas)"
+	return pCity.plot().isOverseas(pCity.getOwner())
+
+def isNewWorldCity(pCity):
+	"The city is in a region where no player started (CyPlot.isNewWorld)"
+	return pCity.plot().isNewWorld()
+
+def isBuildingClassIn(eBuilding, lszBuildingClasses):
+	"True if the building is of one of the building classes (['BUILDINGCLASS_GRANARY', 'BUILDINGCLASS_AQUEDUCT']), unique buildings too"
+	iBuildingClass = gc.getBuildingInfo(eBuilding).getBuildingClassType()
+	for szBuildingClass in lszBuildingClasses:
+		if iBuildingClass == gc.getInfoTypeForString(szBuildingClass):
+			return True
+	return False
+
+def isSpecialBuildingIn(eBuilding, lszSpecialBuildings):
+	"True if the building is of one of the special buildings (['SPECIALBUILDING_MONASTERY', 'SPECIALBUILDING_CATHEDRAL']): the monasteries of all religions, etc."
+	iSpecialBuilding = gc.getBuildingInfo(eBuilding).getSpecialBuildingType()
+	for szSpecialBuilding in lszSpecialBuildings:
+		if iSpecialBuilding == gc.getInfoTypeForString(szSpecialBuilding):
+			return True
+	return False
+
+def countCityReligions(pCity, eExceptReligion = -1):
+	"The number of religions in the city, without eExceptReligion (e.g. pPlayer.getStateReligion(): -1 without a state religion, then all count)"
+	iNum = 0
+	for eReligion in range(gc.getNumReligionInfos()):
+		if eReligion != eExceptReligion and pCity.isHasReligion(eReligion):
+			iNum += 1
+	return iNum
+
+def isUnitClassIn(pUnit, lszUnitClasses):
+	"True if the unit is of one of the unit classes (['UNITCLASS_GREAT_GENERAL', 'UNITCLASS_ENGINEER']), unique units too"
+	iUnitClass = pUnit.getUnitClassType()
+	for szUnitClass in lszUnitClasses:
+		if iUnitClass == gc.getInfoTypeForString(szUnitClass):
+			return True
+	return False
+
+def isTechIn(eTech, lszTechs):
+	"True if the tech is one of the techs (['TECH_WRITING', 'TECH_ALPHABET'])"
+	for szTech in lszTechs:
+		if eTech == gc.getInfoTypeForString(szTech):
+			return True
+	return False
+
+def isCivicIn(eCivic, lszCivics):
+	"True if the civic is one of the civics (['CIVIC_REPRESENTATION', 'CIVIC_UNIVERSAL_SUFFRAGE'])"
+	for szCivic in lszCivics:
+		if eCivic == gc.getInfoTypeForString(szCivic):
+			return True
+	return False
+
+def isOnFeature(pUnit, szFeature):
+	"True if the unit is on a plot with the feature ('FEATURE_FOREST')"
+	return pUnit.plot().getFeatureType() == gc.getInfoTypeForString(szFeature)
+
+def infoDescription(szInfo, eType):
+	"The name of an info for messages: szInfo is the class without Cv and Info ('Tech', 'Civic', 'Era', 'Religion', 'Project'), '-' for -1"
+	if eType < 0:
+		return '-'
+	return getattr(gc, 'get' + szInfo + 'Info')(eType).getDescription()
+
+def cityName(pCity):
+	"The name of the city for messages, '-' without a city"
+	if pCity.isNone():
+		return '-'
+	return pCity.getName()
+
+## Effects
+
+def showMessage(pPlayer, szKey, tArgs = ()):
+	"Shows the text (a key of the text XML with the arguments %s1, %s2... in the tuple tArgs) in the event log of the player"
+	szText = CyTranslator().getText(szKey, tArgs)
+	CyInterface().addMessage(pPlayer.getID(), True, gc.getEVENT_MESSAGE_TIME(), szText, "", InterfaceMessageTypes.MESSAGE_TYPE_INFO, None, gc.getInfoTypeForString("COLOR_WHITE"), -1, -1, False, False)
+
+def gainGold(pPlayer, iGold):
+	"The player gains gold (loses it when iGold is negative)"
+	pPlayer.changeGold(iGold)
+
+def gainProduction(pCity, iProduction):
+	"The city adds the production (hammers) to what it builds now: a unit, a building or a project (nothing for a process or nothing to build, or when pCity.isNone(), e.g. pPlot.getWorkingCity() of a plot no city can work)"
+	if not pCity.isNone() and iProduction != 0:
+		pCity.changeProduction(iProduction)
+
+def gainImprovementProduction(pCity, iProduction):
+	"Like gainProduction, but as the production from chopping a forest: added to the next production of the city with its production modifiers, kept while it runs a process, and shown in the production help as from replacing improvements (CyCity.changeImprovementProduction). For PyOnImprovementChanged, e.g. a farm replaced by a workshop. Nothing when pCity.isNone()"
+	if not pCity.isNone() and iProduction > 0:
+		pCity.changeImprovementProduction(iProduction)
+
+def greatMerchantTradeGold(iTradeProfit):
+	"The gold of a trade mission of the great merchant (the default unit of UNITCLASS_MERCHANT: iBaseTrade + iTradeMultiplier * iTradeProfit, times iUnitTradePercent of the game speed, as CvUnit::getTradeGold). iTradeProfit stands for the trade route profit of the target city, e.g. 5 (about a foreign city of size 12). For gold that follows the game speed, e.g. greatMerchantTradeGold(5) / 4"
+	kUnit = gc.getUnitInfo(gc.getUnitClassInfo(gc.getInfoTypeForString('UNITCLASS_MERCHANT')).getDefaultUnitIndex())
+	return scaleBySpeed(kUnit.getBaseTrade() + kUnit.getTradeMultiplier() * iTradeProfit, 'UnitTrade')
+
+def improvementReplacedValue(eOldImprovement, eNewImprovement, szNewImprovement, dValues):
+	"For PyOnImprovementChanged: when the new improvement is szNewImprovement, the value in dValues (improvement types to numbers) of the old improvement, else 0, e.g. improvementReplacedValue(eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_FARM': 30})"
+	if eOldImprovement < 0 or eNewImprovement < 0 or eNewImprovement != gc.getInfoTypeForString(szNewImprovement):
+		return 0
+	return dValues.get(gc.getImprovementInfo(eOldImprovement).getType(), 0)
+
+def startGoldenAge(pPlayer, iPercent = 100):
+	"The player starts a golden age of iPercent % of the usual length (at least 1 turn; like a free golden age: longer if one is going on, and the great people needed for the next one stay the same)"
+	pPlayer.changeGoldenAgeTurns(max(1, pPlayer.getGoldenAgeLength() * iPercent / 100))
+
+def extendGoldenAge(pPlayer, eTrait, iTurns):
+	"""During a golden age of the player, makes it iTurns turns longer, up to the usual length of a golden age in all
+	(CyPlayer.getGoldenAgeLength) for one golden age. The turns already added are kept in the counter of the trait: reset
+	it when a golden age starts, <PyOnGoldenAgeStart>pPlayer.setTraitCounter(eTrait, 0)</PyOnGoldenAgeStart>.
+	The player gets a message with the turns added (not the turns left: a great person is born before the turn of the golden age is counted down). Returns the number of turns added"""
+	if isinstance(eTrait, str):
+		eTrait = gc.getInfoTypeForString(eTrait)
+	if not pPlayer.isGoldenAge():
+		return 0
+	iTurns = min(iTurns, pPlayer.getGoldenAgeLength() - pPlayer.getTraitCounter(eTrait))
+	if iTurns <= 0:
+		return 0
+	pPlayer.changeGoldenAgeTurns(iTurns)
+	pPlayer.changeTraitCounter(eTrait, iTurns)
+	showMessage(pPlayer, 'TXT_KEY_MISC_GOLDEN_AGE_EXTENDED', (iTurns, ))
+	return iTurns
+
+def gainCircumnavigationMoves(pPlayer):
+	"The team of the player gets the bonus moves of the ships of the first circumnavigation (CIRCUMNAVIGATE_FREE_MOVES), with its message. For PyOnCircumnavigated when iOrder > 1 (the first team gets them anyway). Once per player: a team of two players with the trait gets them twice"
+	iMoves = gc.getDefineINT("CIRCUMNAVIGATE_FREE_MOVES")
+	gc.getTeam(pPlayer.getTeam()).changeExtraMoves(DomainTypes.DOMAIN_SEA, iMoves)
+	showMessage(pPlayer, 'TXT_KEY_MISC_YOU_CIRC_GLOBE', (iMoves,))
+
+def createUnits(pPlayer, szUnitClass, iNum, pPlot):
+	"Creates iNum units of the unit class (the unit of the player's civilization) on the plot. Nothing without a plot."
+	eUnit = pPlayer.getCivilizationUnit(gc.getInfoTypeForString(szUnitClass))
+	if eUnit == -1 or pPlot is None or pPlot.isNone():
+		return
+	for i in range(iNum):
+		pPlayer.initUnit(eUnit, pPlot.getX(), pPlot.getY(), UnitAITypes.NO_UNITAI, DirectionTypes.DIRECTION_SOUTH)
+
+def createExecutives(pPlayer, eCorporation, iNum, pCity):
+	"Creates iNum units that spread the corporation (the executive of the player's civilization) in the city"
+	for iUnitClass in range(gc.getNumUnitClassInfos()):
+		eUnit = pPlayer.getCivilizationUnit(iUnitClass)
+		if eUnit != -1 and gc.getUnitInfo(eUnit).getCorporationSpreads(eCorporation) > 0:
+			createUnits(pPlayer, gc.getUnitClassInfo(iUnitClass).getType(), iNum, pCity.plot())
+			return
+
+def createMissionaries(pPlayer, eReligion, iNum, pCity):
+	"Creates iNum units that spread the religion (the missionary of the player's civilization) in the city"
+	for iUnitClass in range(gc.getNumUnitClassInfos()):
+		eUnit = pPlayer.getCivilizationUnit(iUnitClass)
+		if eUnit != -1 and gc.getUnitInfo(eUnit).getReligionSpreads(eReligion) > 0:
+			createUnits(pPlayer, gc.getUnitClassInfo(iUnitClass).getType(), iNum, pCity.plot())
+			return
+
+def addBuilding(pCity, szBuildingClass):
+	"The city gets the building of the building class (the building of the owner's civilization)"
+	pOwner = gc.getPlayer(pCity.getOwner())
+	eBuilding = pOwner.getCivilizationBuilding(gc.getInfoTypeForString(szBuildingClass))
+	if eBuilding != -1:
+		pCity.setNumRealBuilding(eBuilding, 1)
+
+def addCulture(pCity, iCulture):
+	"The city gains culture for its owner (the plots of its culture range too)"
+	pCity.changeCulture(pCity.getOwner(), iCulture, True)
+
+def addPromotion(pUnit, szPromotion):
+	"The unit gains the promotion"
+	pUnit.setHasPromotion(gc.getInfoTypeForString(szPromotion), True)
+
+def createConscripts(pPlayer, pCity, iNum):
+	"Creates iNum units of what the city can conscript now (CyCity.getConscriptUnit) in the city. Returns the number of units"
+	eUnit = pCity.getConscriptUnit()
+	if eUnit == -1:
+		return 0
+	for i in range(iNum):
+		pPlayer.initUnit(eUnit, pCity.getX(), pCity.getY(), UnitAITypes.NO_UNITAI, DirectionTypes.DIRECTION_SOUTH)
+	return iNum
+
+def createCityConscripts(pPlayer, iMinPopulation):
+	"""In the capital and in each city of at least iMinPopulation, one unit of what that city can conscript now
+	(CyCity.getConscriptUnit). The player gets a message with the number. Returns the number of units"""
+	iNum = 0
+	(pCity, iter) = pPlayer.firstCity(False)
+	while pCity is not None and not pCity.isNone():
+		if pCity.isCapital() or pCity.getPopulation() >= iMinPopulation:
+			eUnit = pCity.getConscriptUnit()
+			if eUnit != -1:
+				pPlayer.initUnit(eUnit, pCity.getX(), pCity.getY(), UnitAITypes.UNITAI_CITY_DEFENSE, DirectionTypes.DIRECTION_SOUTH)
+				iNum += 1
+		(pCity, iter) = pPlayer.nextCity(iter, False)
+	if iNum > 0:
+		szText = CyTranslator().getText("TXT_KEY_MISC_CITY_CONSCRIPTS_CREATED", (iNum, ))
+		CyInterface().addMessage(pPlayer.getID(), True, gc.getEVENT_MESSAGE_TIME(), szText, "AS2D_UNIT_BUILD_UNIT", InterfaceMessageTypes.MESSAGE_TYPE_MAJOR_EVENT, None, gc.getInfoTypeForString("COLOR_GREEN"), -1, -1, False, False)
+	return iNum
+
+def makeCityPlotHills(pCity, szTerrain):
+	"The plot of the city becomes a hill of the terrain ('TERRAIN_PLAINS'), e.g. from PyOnCityFounded. A feature that cannot stay on it is removed"
+	pPlot = pCity.plot()
+	if not pPlot.isHills():
+		pPlot.setPlotType(PlotTypes.PLOT_HILLS, True, True)
+	eTerrain = gc.getInfoTypeForString(szTerrain)
+	if eTerrain != -1 and pPlot.getTerrainType() != eTerrain:
+		pPlot.setTerrainType(eTerrain, True, True)
+	eFeature = pPlot.getFeatureType()
+	if eFeature != -1 and not pPlot.canHaveFeature(eFeature):
+		pPlot.setFeatureType(FeatureTypes.NO_FEATURE, -1)
+
+ROUTE_COST_EXISTING = 1		# a plot with a route at least as good
+ROUTE_COST_PER_MOVE = 10	# a plot without it, per movement point of its terrain, feature and hills
+ROUTE_COST_RIVER = 30		# crossing a river (a unit without a bridge uses all its moves there)
+ROUTE_COST_RIVER_DIAGONAL = 30	# more for crossing a river diagonally, at a corner of the river
+
+def hasRouteAtLeast(pPlot, iRouteValue):
+	"The plot has a route at least as good as the value (CvRouteInfo value: road 1, railroad 2)"
+	eOldRoute = pPlot.getRouteType()
+	return eOldRoute != -1 and gc.getRouteInfo(eOldRoute).getValue() >= iRouteValue
+
+def routeStepCost(pFromPlot, pPlot, iDX, iDY, iRouteValue):
+	"The cost of the step to the plot for buildRouteToCapital (see the ROUTE_COST_ constants)"
+	if hasRouteAtLeast(pPlot, iRouteValue):
+		iCost = ROUTE_COST_EXISTING
+	else:
+		eFeature = pPlot.getFeatureType()
+		if eFeature != -1:
+			iMoves = gc.getFeatureInfo(eFeature).getMovementCost()
+		else:
+			iMoves = gc.getTerrainInfo(pPlot.getTerrainType()).getMovementCost()
+		if pPlot.isHills():
+			iMoves += gc.getDefineINT("HILLS_EXTRA_MOVEMENT")
+		iCost = ROUTE_COST_PER_MOVE * iMoves
+	if pFromPlot.isRiverCrossing(directionXY(iDX, iDY)):
+		iCost += ROUTE_COST_RIVER
+		if iDX != 0 and iDY != 0:
+			iCost += ROUTE_COST_RIVER_DIAGONAL
+	return iCost
+
+def buildRouteToCapital(pCity, szRoute, iMaxDistance):
+	"""Builds the route ('ROUTE_ROAD') from the city to the capital of its owner, e.g. from PyOnCityFounded, when a land
+	path of at most iMaxDistance plots joins them. The techs do not matter. The path goes over land of the same area,
+	not over impassable plots, and only over plots without owner or of the team of the owner. Of those paths it takes
+	the cheapest one, like the path of a worker: rough terrain and river crossings (diagonal ones most) cost more,
+	existing routes almost nothing (the ROUTE_COST_ constants). A plot keeps a route at least as good (CvRouteInfo
+	value: a railroad stays a railroad). Returns the number of plots that got the route, -1 without a path"""
+	pPlayer = gc.getPlayer(pCity.getOwner())
+	pCapital = pPlayer.getCapitalCity()
+	eRoute = gc.getInfoTypeForString(szRoute)
+	if pCapital.isNone() or eRoute == -1:
+		return -1
+	iRouteValue = gc.getRouteInfo(eRoute).getValue()
+	iTeam = pPlayer.getTeam()
+	pStart = pCity.plot()
+	iStartX = pStart.getX()
+	iStartY = pStart.getY()
+	iGoalX = pCapital.getX()
+	iGoalY = pCapital.getY()
+	iArea = pStart.getArea()
+	if iStartX == iGoalX and iStartY == iGoalY:
+		return 0
+	if stepDistance(iStartX, iStartY, iGoalX, iGoalY) > iMaxDistance or pCapital.plot().getArea() != iArea:
+		return -1
+	# Dijkstra by cost over the states (x, y, number of plots), so that the cheapest path within iMaxDistance plots wins.
+	# dCosts[(x, y)] is the list of (number of plots, cost) reached so far; a state is dropped if one with fewer or
+	# as many plots costs as little
+	dCosts = {(iStartX, iStartY): [(0, 0)]}
+	dParent = {}
+	lHeap = [(0, 0, iStartX, iStartY)]
+	tGoal = None
+	while lHeap:
+		iCost, iSteps, iX, iY = heapq.heappop(lHeap)
+		if iX == iGoalX and iY == iGoalY:
+			tGoal = (iX, iY, iSteps)
+			break
+		pFromPlot = CyMap().plot(iX, iY)
+		for iDX in (-1, 0, 1):
+			for iDY in (-1, 0, 1):
+				if iDX == 0 and iDY == 0:
+					continue
+				pPlot = plotXY(iX, iY, iDX, iDY)
+				if pPlot.isNone() or pPlot.isWater() or pPlot.isImpassable() or pPlot.getArea() != iArea:
+					continue
+				if pPlot.getOwner() != -1 and pPlot.getTeam() != iTeam:
+					continue
+				iNewX = pPlot.getX()
+				iNewY = pPlot.getY()
+				iNewSteps = iSteps + 1
+				if iNewSteps + stepDistance(iNewX, iNewY, iGoalX, iGoalY) > iMaxDistance:
+					continue
+				iNewCost = iCost + routeStepCost(pFromPlot, pPlot, iDX, iDY, iRouteValue)
+				lReached = dCosts.setdefault((iNewX, iNewY), [])
+				bDominated = False
+				for (iOldSteps, iOldCost) in lReached:
+					if iOldSteps <= iNewSteps and iOldCost <= iNewCost:
+						bDominated = True
+						break
+				if bDominated:
+					continue
+				lReached.append((iNewSteps, iNewCost))
+				dParent[(iNewX, iNewY, iNewSteps)] = (iX, iY, iSteps)
+				heapq.heappush(lHeap, (iNewCost, iNewSteps, iNewX, iNewY))
+	if tGoal is None:
+		return -1
+	iNum = 0
+	tNode = tGoal
+	while tNode[2] > 0:
+		pPlot = CyMap().plot(tNode[0], tNode[1])
+		if not pPlot.isCity() and not hasRouteAtLeast(pPlot, iRouteValue):
+			pPlot.setRouteType(eRoute)
+			iNum += 1
+		tNode = dParent[tNode]
+	return iNum
+
+def gainTraitForTurns(pPlayer, szTrait, iTurns):
+	"The player has the trait for iTurns turns (CyPlayer.setTraitTurns). If it is already temporary, the longer of the two counts (no stacking). Scale by game speed with scaleBySpeed(iTurns, 'GoldenAge') if wanted"
+	eTrait = gc.getInfoTypeForString(szTrait)
+	if eTrait == -1 or iTurns <= 0:
+		return
+	pPlayer.setTraitTurns(eTrait, max(pPlayer.getTraitTurns(eTrait), iTurns))
+
+def gainTrait(pPlayer, szTrait):
+	"The player gets the trait for good (CyPlayer.changeFreeTraitCount), unless the player already has it. Returns True when it was given now (also used by chooseGreatPeopleByCalendar)"
+	eTrait = gc.getInfoTypeForString(szTrait)
+	if eTrait == -1 or pPlayer.hasTrait(eTrait):
+		return False
+	pPlayer.changeFreeTraitCount(eTrait, 1)
+	return True
+
+def addTraitCounter(pPlayer, eTrait, iChange):
+	"Adds iChange to the counter of the trait (CyPlayer.changeTraitCounter; eTrait of the hook, or the name of a trait as a string) and returns the new value"
+	if isinstance(eTrait, str):
+		eTrait = gc.getInfoTypeForString(eTrait)
+	pPlayer.changeTraitCounter(eTrait, iChange)
+	return pPlayer.getTraitCounter(eTrait)
+
+def countEvery(pPlayer, eTrait, iEvery):
+	"Adds 1 to the counter of the trait and returns True every iEvery-th time (the counter is then 0 again)"
+	if isinstance(eTrait, str):
+		eTrait = gc.getInfoTypeForString(eTrait)
+	if addTraitCounter(pPlayer, eTrait, 1) >= iEvery:
+		pPlayer.setTraitCounter(eTrait, 0)
+		return True
+	return False
+
+def healUnit(pUnit, iPercent):
+	"The unit heals iPercent of its max hit points"
+	pUnit.changeDamage(-(pUnit.maxHitPoints() * iPercent / 100), PlayerTypes.NO_PLAYER)
+
+def gainExperience(pUnit, iExperience):
+	"""The unit gains iExperience experience. Not from combat: no experience modifiers, no great general points and
+	no cap (promotions with iFreeXPCap only stop iFreeXPPerTurn)"""
+	pUnit.changeExperience(iExperience, -1, False, False, False)
+
+def keepExperienceOnUpgrade(pUnit):
+	"""The unit counts as led by a great general of its own type (CyUnit.setLeaderUnitType), the same status as a unit
+	a great general joined: an upgrade keeps all its experience instead of cutting it to MAX_EXPERIENCE_AFTER_UPGRADE,
+	the upgraded unit keeps the status, and all players get the general killed message when it is killed"""
+	pUnit.setLeaderUnitType(pUnit.getUnitType())
+
+# The promotions of createPartisans: the first one at the culture level poor, all six at legendary
+PARTISAN_PROMOTIONS = ['PROMOTION_COMBAT1', 'PROMOTION_COMBAT2', 'PROMOTION_COMBAT3', 'PROMOTION_COMBAT4', 'PROMOTION_COMBAT5', 'PROMOTION_COMBAT6']
+
+def isPartisanPlot(pPlot, pPlayer):
+	"A land plot where createPartisans can place a unit of the player: not impassable, no city, no unit at war with the player"
+	if pPlot is None or pPlot.isNone():
+		return False
+	if pPlot.isWater() or pPlot.isImpassable() or pPlot.isCity():
+		return False
+	pTeam = gc.getTeam(pPlayer.getTeam())
+	for i in range(pPlot.getNumUnits()):
+		if pTeam.isAtWar(pPlot.getUnit(i).getTeam()):
+			return False
+	return True
+
+def createPartisans(pPlayer, pCity, iNum, iCultureLevel):
+	"""Creates iNum units of what the capital of the player can conscript now (CyCity.getConscriptUnit) on random plots next to
+	the city (2 plots away if none of them is free, see isPartisanPlot). Each unit gains the Combat promotions up to the culture
+	level (PARTISAN_PROMOTIONS: Combat I at poor ... Combat VI at legendary). The player gets a message. Nothing without a capital,
+	a unit to conscript or a free plot. For PyOnCityLost (pCity is no longer the player's)"""
+	pCapital = pPlayer.getCapitalCity()
+	if pCapital is None or pCapital.isNone():
+		return
+	eUnit = pCapital.getConscriptUnit()
+	if eUnit == -1 or iNum <= 0:
+		return
+	listPlots = []
+	for iRange in (1, 2):
+		for iDX in range(-iRange, iRange + 1):
+			for iDY in range(-iRange, iRange + 1):
+				if max(abs(iDX), abs(iDY)) == iRange:
+					pPlot = plotXY(pCity.getX(), pCity.getY(), iDX, iDY)
+					if isPartisanPlot(pPlot, pPlayer):
+						listPlots.append(pPlot)
+		if len(listPlots) > 0:
+			break
+	if len(listPlots) == 0:
+		return
+	listPromotions = []
+	for i in range(min(iCultureLevel, len(PARTISAN_PROMOTIONS))):
+		listPromotions.append(gc.getInfoTypeForString(PARTISAN_PROMOTIONS[i]))
+	for i in range(iNum):
+		pPlot = listPlots[CyGame().getSorenRandNum(len(listPlots), "Partisan placement")]
+		pUnit = pPlayer.initUnit(eUnit, pPlot.getX(), pPlot.getY(), UnitAITypes.UNITAI_ATTACK, DirectionTypes.DIRECTION_SOUTH)
+		for ePromotion in listPromotions:
+			pUnit.setHasPromotion(ePromotion, True)
+	szText = CyTranslator().getText("TXT_KEY_MISC_PARTISANS_CREATED", (pCity.getNameKey(), iNum))
+	CyInterface().addMessage(pPlayer.getID(), True, gc.getEVENT_MESSAGE_TIME(), szText, "AS2D_UNIT_BUILD_UNIT", InterfaceMessageTypes.MESSAGE_TYPE_MAJOR_EVENT, gc.getUnitInfo(eUnit).getButton(), gc.getInfoTypeForString("COLOR_GREEN"), pCity.getX(), pCity.getY(), True, True)
+
+def receiveModNetMessage(iData1, iData2, iData3, iData4, iData5):
+	"The messages of this file from CvEventManager.onModNetMessage (on every computer). Returns True if the message was one of them"
+	if iData1 == MOD_NET_MESSAGE_CHOOSE_GREAT_PERSON:
+		# iData2: player, iData3: trait, iData4: bit of greatPeopleUnitClasses
+		if iData2 >= 0 and iData2 < gc.getMAX_PLAYERS() and iData3 >= 0 and iData3 < gc.getNumTraitInfos():
+			pPlayer = gc.getPlayer(iData2)
+			if applyGreatPersonChoice(pPlayer, iData3, iData4):
+				if greatPersonChoiceState(pPlayer, iData3)[1] > 0:
+					offerGreatPersonChoice(pPlayer, iData3)
+		return True
+	if iData1 == MOD_NET_MESSAGE_CHOOSE_TREATY_ZONE:
+		# iData2: player, iData3: trait, iData4: side
+		if iData2 >= 0 and iData2 < gc.getMAX_PLAYERS() and iData3 >= 0 and iData3 < gc.getNumTraitInfos():
+			applyTreatyZoneChoice(gc.getPlayer(iData2), iData3, iData4)
+		return True
+	if iData1 == MOD_NET_MESSAGE_CHOOSE_TREATY_TERMS:
+		# iData2: founder, iData3: player of the zone, iData4: city of the founder, iData5: the terms + NUM_TREATY_TERMS *
+		# (the gold + TREATY_TERMS_GOLD_LIMIT * (the building + 1))
+		if iData2 >= 0 and iData2 < gc.getMAX_PLAYERS() and iData3 >= 0 and iData3 < gc.getMAX_PLAYERS() and iData5 >= 0:
+			pCity = gc.getPlayer(iData2).getCity(iData4)
+			iGoldAndBuilding = iData5 / NUM_TREATY_TERMS
+			applyTreatyTerms(gc.getPlayer(iData3), pCity, iData5 % NUM_TREATY_TERMS, iGoldAndBuilding % TREATY_TERMS_GOLD_LIMIT, iGoldAndBuilding / TREATY_TERMS_GOLD_LIMIT - 1)
+		return True
+	return False
+
+## The parts split into their own files (they import this file, so these imports stay at the end)
+from CvHookGameOptions import *
+from CvHookCalendar import *
+from CvHookTreaty import *

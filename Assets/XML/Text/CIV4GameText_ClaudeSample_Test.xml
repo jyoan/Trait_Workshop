@@ -1,0 +1,1482 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- Trait Workshop: text for the dedicated test entries -->
+<!-- Japanese text is written as decimal character references (ASCII file) -->
+<Civ4GameText xmlns="http://www.firaxis.com">
+	<!-- Dedicated test entries (CIVILIZATION_TEST, LEADER_TEST, TRAIT_TEST, CIVIC_TEST, BUILDING_TEST, BUILDING_TEST_RADIUS, BUILDING_TEST_CITY, BUILDING_TEST_GREAT_PEOPLE, UNIT_TEST_A/B, PROMOTION_TEST, PROMOTION_TEST_STATE1/2, PROMOTION_TEST_POISON, PROMOTION_TEST_COMBAT, SPELL_TEST_GOLD, SPELL_TEST_PROMOTION, SPELL_TEST_CONVERT, SPELL_TEST_CITY, SPELL_TEST_FOREST, SPELL_TEST_FORT, SPELL_TEST_REFRESH, SPELL_TEST_BLESS, SPELL_TEST_FIREBALL, SPELL_TEST_SNARE, SPELL_TEST_SUMMON, SPELL_TEST_PERMANENT, SPELL_TEST_WORLD, SPELL_TEST_TRAIT, TECH_TEST, IMPROVEMENT_TEST_TERRACE, PROMOTION_TEST_ICEBREAKER) -->
+	<TEXT>
+		<Tag>TXT_KEY_CLAUDE_TEST_PEDIA</Tag>
+		<English>Test data for checking the mod's features.</English>
+		<French>Test data for checking the mod's features.</French>
+		<German>Test data for checking the mod's features.</German>
+		<Italian>Test data for checking the mod's features.</Italian>
+		<Spanish>Test data for checking the mod's features.</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12487;&#12540;&#12479;&#12290;&#21205;&#20316;&#30906;&#35469;&#12398;&#12383;&#12417;&#12398;&#12418;&#12398;&#12290;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_DESC</Tag>
+		<English>Test Civilization</English>
+		<French>Test Civilization</French>
+		<German>Test Civilization</German>
+		<Italian>Test Civilization</Italian>
+		<Spanish>Test Civilization</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25991;&#26126;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_SHORT_DESC</Tag>
+		<English>Test</English>
+		<French>Test</French>
+		<German>Test</German>
+		<Italian>Test</Italian>
+		<Spanish>Test</Spanish>
+		<Japanese>&#26908;&#35388;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_ADJECTIVE</Tag>
+		<English>Test</English>
+		<French>Test</French>
+		<German>Test</German>
+		<Italian>Test</Italian>
+		<Spanish>Test</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST</Tag>
+		<English>Test Leader</English>
+		<French>Test Leader</French>
+		<German>Test Leader</German>
+		<Italian>Test Leader</Italian>
+		<Spanish>Test Leader</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST</Tag>
+		<English>Test Trait</English>
+		<French>Test Trait</French>
+		<German>Test Trait</German>
+		<Italian>Test Trait</Italian>
+		<Spanish>Test Trait</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_SHORT</Tag>
+		<English>Tst</English>
+		<French>Tst</French>
+		<German>Tst</German>
+		<Italian>Tst</Italian>
+		<Spanish>Tst</Spanish>
+		<Japanese>&#26908;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_HELP</Tag>
+		<English>[NEWLINE][SPACE][SPACE][ICON_BULLET]Starting gold +100, +50 for each later starting era (scaled by game speed)[NEWLINE][SPACE][SPACE][ICON_BULLET]A Warrior in the capital every 5 turns[NEWLINE][SPACE][SPACE][ICON_BULLET]Walls in the cities it founds, and Test Trait (Temporary) for 3 turns, and a road to the capital from a founded city if a land path of 6 plots or less joins them[NEWLINE][SPACE][SPACE][ICON_BULLET]Barracks in the cities it acquires[NEWLINE][SPACE][SPACE][ICON_BULLET]When a city is conquered, (population + 2) partisans near it (the unit the capital conscripts, with Combat promotions by the culture level of the city)[NEWLINE][SPACE][SPACE][ICON_BULLET]Population +1 in a city that completes a Granary or a Test Building[NEWLINE][SPACE][SPACE][ICON_BULLET]2 more missionaries in the holy city when it founds a religion[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +25 when it is the first to get a tech, and a Scout in the capital for every 3rd tech it gets[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 5 turns when a great person is born, and culture +100 in the city of birth[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a golden age starts, and Test Trait (Temporary) for 3 turns when it ends[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +50 when it declares war; when war is declared on it, a conscript in the capital and in each city of size 3 or more[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +30 when it makes peace[NEWLINE][SPACE][SPACE][ICON_BULLET]A Great Engineer in the capital when it enters a new era[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +20 when it meets another civilization[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a city completes a project[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when it gains a vassal (+200 if the vassal surrendered)[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +10 when a religion spreads to one of its cities[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 2 turns when it changes a civic[NEWLINE][SPACE][SPACE][ICON_BULLET]At the start of the game, turns on the game option Flipping After Conquest for the whole game (not while No City Flipping is on), and tries No Tribal Villages (refused, as it does nothing after the start: only a message)</English>
+		<French>[NEWLINE][SPACE][SPACE][ICON_BULLET]Starting gold +100, +50 for each later starting era (scaled by game speed)[NEWLINE][SPACE][SPACE][ICON_BULLET]A Warrior in the capital every 5 turns[NEWLINE][SPACE][SPACE][ICON_BULLET]Walls in the cities it founds, and Test Trait (Temporary) for 3 turns, and a road to the capital from a founded city if a land path of 6 plots or less joins them[NEWLINE][SPACE][SPACE][ICON_BULLET]Barracks in the cities it acquires[NEWLINE][SPACE][SPACE][ICON_BULLET]When a city is conquered, (population + 2) partisans near it (the unit the capital conscripts, with Combat promotions by the culture level of the city)[NEWLINE][SPACE][SPACE][ICON_BULLET]Population +1 in a city that completes a Granary or a Test Building[NEWLINE][SPACE][SPACE][ICON_BULLET]2 more missionaries in the holy city when it founds a religion[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +25 when it is the first to get a tech, and a Scout in the capital for every 3rd tech it gets[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 5 turns when a great person is born, and culture +100 in the city of birth[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a golden age starts, and Test Trait (Temporary) for 3 turns when it ends[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +50 when it declares war; when war is declared on it, a conscript in the capital and in each city of size 3 or more[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +30 when it makes peace[NEWLINE][SPACE][SPACE][ICON_BULLET]A Great Engineer in the capital when it enters a new era[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +20 when it meets another civilization[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a city completes a project[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when it gains a vassal (+200 if the vassal surrendered)[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +10 when a religion spreads to one of its cities[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 2 turns when it changes a civic[NEWLINE][SPACE][SPACE][ICON_BULLET]At the start of the game, turns on the game option Flipping After Conquest for the whole game (not while No City Flipping is on), and tries No Tribal Villages (refused, as it does nothing after the start: only a message)</French>
+		<German>[NEWLINE][SPACE][SPACE][ICON_BULLET]Starting gold +100, +50 for each later starting era (scaled by game speed)[NEWLINE][SPACE][SPACE][ICON_BULLET]A Warrior in the capital every 5 turns[NEWLINE][SPACE][SPACE][ICON_BULLET]Walls in the cities it founds, and Test Trait (Temporary) for 3 turns, and a road to the capital from a founded city if a land path of 6 plots or less joins them[NEWLINE][SPACE][SPACE][ICON_BULLET]Barracks in the cities it acquires[NEWLINE][SPACE][SPACE][ICON_BULLET]When a city is conquered, (population + 2) partisans near it (the unit the capital conscripts, with Combat promotions by the culture level of the city)[NEWLINE][SPACE][SPACE][ICON_BULLET]Population +1 in a city that completes a Granary or a Test Building[NEWLINE][SPACE][SPACE][ICON_BULLET]2 more missionaries in the holy city when it founds a religion[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +25 when it is the first to get a tech, and a Scout in the capital for every 3rd tech it gets[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 5 turns when a great person is born, and culture +100 in the city of birth[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a golden age starts, and Test Trait (Temporary) for 3 turns when it ends[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +50 when it declares war; when war is declared on it, a conscript in the capital and in each city of size 3 or more[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +30 when it makes peace[NEWLINE][SPACE][SPACE][ICON_BULLET]A Great Engineer in the capital when it enters a new era[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +20 when it meets another civilization[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a city completes a project[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when it gains a vassal (+200 if the vassal surrendered)[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +10 when a religion spreads to one of its cities[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 2 turns when it changes a civic[NEWLINE][SPACE][SPACE][ICON_BULLET]At the start of the game, turns on the game option Flipping After Conquest for the whole game (not while No City Flipping is on), and tries No Tribal Villages (refused, as it does nothing after the start: only a message)</German>
+		<Italian>[NEWLINE][SPACE][SPACE][ICON_BULLET]Starting gold +100, +50 for each later starting era (scaled by game speed)[NEWLINE][SPACE][SPACE][ICON_BULLET]A Warrior in the capital every 5 turns[NEWLINE][SPACE][SPACE][ICON_BULLET]Walls in the cities it founds, and Test Trait (Temporary) for 3 turns, and a road to the capital from a founded city if a land path of 6 plots or less joins them[NEWLINE][SPACE][SPACE][ICON_BULLET]Barracks in the cities it acquires[NEWLINE][SPACE][SPACE][ICON_BULLET]When a city is conquered, (population + 2) partisans near it (the unit the capital conscripts, with Combat promotions by the culture level of the city)[NEWLINE][SPACE][SPACE][ICON_BULLET]Population +1 in a city that completes a Granary or a Test Building[NEWLINE][SPACE][SPACE][ICON_BULLET]2 more missionaries in the holy city when it founds a religion[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +25 when it is the first to get a tech, and a Scout in the capital for every 3rd tech it gets[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 5 turns when a great person is born, and culture +100 in the city of birth[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a golden age starts, and Test Trait (Temporary) for 3 turns when it ends[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +50 when it declares war; when war is declared on it, a conscript in the capital and in each city of size 3 or more[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +30 when it makes peace[NEWLINE][SPACE][SPACE][ICON_BULLET]A Great Engineer in the capital when it enters a new era[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +20 when it meets another civilization[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a city completes a project[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when it gains a vassal (+200 if the vassal surrendered)[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +10 when a religion spreads to one of its cities[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 2 turns when it changes a civic[NEWLINE][SPACE][SPACE][ICON_BULLET]At the start of the game, turns on the game option Flipping After Conquest for the whole game (not while No City Flipping is on), and tries No Tribal Villages (refused, as it does nothing after the start: only a message)</Italian>
+		<Spanish>[NEWLINE][SPACE][SPACE][ICON_BULLET]Starting gold +100, +50 for each later starting era (scaled by game speed)[NEWLINE][SPACE][SPACE][ICON_BULLET]A Warrior in the capital every 5 turns[NEWLINE][SPACE][SPACE][ICON_BULLET]Walls in the cities it founds, and Test Trait (Temporary) for 3 turns, and a road to the capital from a founded city if a land path of 6 plots or less joins them[NEWLINE][SPACE][SPACE][ICON_BULLET]Barracks in the cities it acquires[NEWLINE][SPACE][SPACE][ICON_BULLET]When a city is conquered, (population + 2) partisans near it (the unit the capital conscripts, with Combat promotions by the culture level of the city)[NEWLINE][SPACE][SPACE][ICON_BULLET]Population +1 in a city that completes a Granary or a Test Building[NEWLINE][SPACE][SPACE][ICON_BULLET]2 more missionaries in the holy city when it founds a religion[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +25 when it is the first to get a tech, and a Scout in the capital for every 3rd tech it gets[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 5 turns when a great person is born, and culture +100 in the city of birth[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a golden age starts, and Test Trait (Temporary) for 3 turns when it ends[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +50 when it declares war; when war is declared on it, a conscript in the capital and in each city of size 3 or more[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +30 when it makes peace[NEWLINE][SPACE][SPACE][ICON_BULLET]A Great Engineer in the capital when it enters a new era[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +20 when it meets another civilization[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when a city completes a project[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +100 when it gains a vassal (+200 if the vassal surrendered)[NEWLINE][SPACE][SPACE][ICON_BULLET]Gold +10 when a religion spreads to one of its cities[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Trait (Temporary) for 2 turns when it changes a civic[NEWLINE][SPACE][SPACE][ICON_BULLET]At the start of the game, turns on the game option Flipping After Conquest for the whole game (not while No City Flipping is on), and tries No Tribal Villages (refused, as it does nothing after the start: only a message)</Spanish>
+		<Japanese>[NEWLINE][SPACE][SPACE][ICON_BULLET]&#38283;&#22987;&#26178;&#12398;&#36039;&#37329; +100&#65288;&#38283;&#22987;&#26178;&#20195;&#12364; 1 &#12388;&#24460;&#12395;&#12394;&#12427;&#12372;&#12392;&#12395; +50&#12290;&#12466;&#12540;&#12512;&#36895;&#24230;&#12391;&#22793;&#12431;&#12427;&#65289;[NEWLINE][SPACE][SPACE][ICON_BULLET]5 &#12479;&#12540;&#12531;&#12372;&#12392;&#12395;&#39318;&#37117;&#12395;&#25126;&#22763;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#24314;&#35373;&#12375;&#12383;&#37117;&#24066;&#12395;&#22478;&#22721;&#12289;&#37117;&#24066;&#12434;&#24314;&#35373;&#12377;&#12427;&#12392; 3 &#12479;&#12540;&#12531;&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26399;&#38291;&#65289;&#12289;&#38520;&#36335; 6 &#12479;&#12452;&#12523;&#20197;&#20869;&#12391;&#39318;&#37117;&#12392;&#12388;&#12394;&#12364;&#12428;&#12400;&#39318;&#37117;&#12408;&#12398;&#36947;&#36335;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#29554;&#24471;&#12375;&#12383;&#37117;&#24066;&#12395;&#20853;&#33294;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#37117;&#24066;&#12434;&#21344;&#38936;&#12373;&#12428;&#12427;&#12392;&#12289;&#12381;&#12398;&#36817;&#12367;&#12395;&#12497;&#12523;&#12481;&#12470;&#12531;&#65288;&#20154;&#21475; + 2&#65289;&#20307;&#65288;&#39318;&#37117;&#12391;&#24500;&#20853;&#12391;&#12365;&#12427;&#12518;&#12491;&#12483;&#12488;&#12290;&#37117;&#24066;&#12398;&#25991;&#21270;&#12524;&#12505;&#12523;&#12395;&#24540;&#12376;&#12390;&#25126;&#38360;&#34899;&#8544;&#65374;&#8549;&#65289;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#31296;&#29289;&#24235;&#12363;&#26908;&#35388;&#29992;&#24314;&#29289;&#12434;&#24314;&#12390;&#12383;&#37117;&#24066;&#12398;&#20154;&#21475; +1[NEWLINE][SPACE][SPACE][ICON_BULLET]&#23447;&#25945;&#12434;&#21109;&#22987;&#12377;&#12427;&#12392;&#12289;&#32854;&#37117;&#12395;&#23459;&#25945;&#24107; +2[NEWLINE][SPACE][SPACE][ICON_BULLET]&#25216;&#34899;&#12434;&#26368;&#21021;&#12395;&#24471;&#12427;&#12392;&#36039;&#37329; +25&#12290;&#25216;&#34899;&#12434; 3 &#12388;&#24471;&#12427;&#12372;&#12392;&#12395;&#39318;&#37117;&#12395;&#26021;&#20505;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#20553;&#20154;&#12364;&#29983;&#12414;&#12428;&#12427;&#12392;&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26399;&#38291;&#65289;&#12434; 5 &#12479;&#12540;&#12531;&#12289;&#29983;&#12414;&#12428;&#12383;&#37117;&#24066;&#12398;&#25991;&#21270; +100[NEWLINE][SPACE][SPACE][ICON_BULLET]&#40644;&#37329;&#26178;&#20195;&#12364;&#22987;&#12414;&#12427;&#12392;&#36039;&#37329; +100&#12289;&#32066;&#12431;&#12427;&#12392;&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26399;&#38291;&#65289;&#12434; 3 &#12479;&#12540;&#12531;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#23459;&#25126;&#12377;&#12427;&#12392;&#36039;&#37329; +50&#12290;&#23459;&#25126;&#12373;&#12428;&#12427;&#12392;&#39318;&#37117;&#12392;&#20154;&#21475; 3 &#20197;&#19978;&#12398;&#37117;&#24066;&#12395;&#24500;&#20853;&#12518;&#12491;&#12483;&#12488;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#35611;&#21644;&#12377;&#12427;&#12392;&#36039;&#37329; +30[NEWLINE][SPACE][SPACE][ICON_BULLET]&#26032;&#12375;&#12356;&#26178;&#20195;&#12395;&#20837;&#12427;&#12392;&#39318;&#37117;&#12395;&#22823;&#25216;&#34899;&#32773;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#20182;&#12398;&#25991;&#26126;&#12392;&#20986;&#20250;&#12358;&#12392;&#36039;&#37329; +20[NEWLINE][SPACE][SPACE][ICON_BULLET]&#37117;&#24066;&#12364;&#12503;&#12525;&#12472;&#12455;&#12463;&#12488;&#12434;&#23436;&#25104;&#12377;&#12427;&#12392;&#36039;&#37329; +100[NEWLINE][SPACE][SPACE][ICON_BULLET]&#23646;&#22269;&#12434;&#24471;&#12427;&#12392;&#36039;&#37329; +100&#65288;&#38477;&#20239;&#12395;&#12424;&#12427;&#23646;&#22269;&#12394;&#12425; +200&#65289;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#33258;&#22269;&#12398;&#37117;&#24066;&#12395;&#23447;&#25945;&#12364;&#24195;&#12414;&#12427;&#12392;&#36039;&#37329; +10[NEWLINE][SPACE][SPACE][ICON_BULLET]&#31038;&#20250;&#21046;&#24230;&#12434;&#22793;&#12360;&#12427;&#12392;&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26399;&#38291;&#65289;&#12434; 2 &#12479;&#12540;&#12531;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#12466;&#12540;&#12512;&#38283;&#22987;&#26178;&#12395;&#12289;&#12466;&#12540;&#12512;&#20840;&#20307;&#12398;&#12466;&#12540;&#12512;&#12458;&#12503;&#12471;&#12519;&#12531;&#12300;&#24449;&#26381;&#24460;&#12398;&#37117;&#24066;&#12398;&#23517;&#36820;&#12426;&#12301;&#12434;&#26377;&#21177;&#12395;&#12377;&#12427;&#65288;&#12300;&#37117;&#24066;&#12398;&#23517;&#36820;&#12426;&#12394;&#12375;&#12301;&#12364;&#26377;&#21177;&#12394;&#12425;&#20309;&#12418;&#12375;&#12394;&#12356;&#65289;&#12290;&#12300;&#37096;&#26063;&#12398;&#26449;&#12394;&#12375;&#12301;&#12418;&#35430;&#12377;&#65288;&#38283;&#22987;&#24460;&#12399;&#21177;&#12363;&#12394;&#12356;&#12398;&#12391;&#36890;&#30693;&#12384;&#12369;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST</Tag>
+		<English>Test Civic</English>
+		<French>Test Civic</French>
+		<German>Test Civic</German>
+		<Italian>Test Civic</Italian>
+		<Spanish>Test Civic</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31038;&#20250;&#21046;&#24230;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST</Tag>
+		<English>Test Building</English>
+		<French>Test Building</French>
+		<German>Test Building</German>
+		<Italian>Test Building</Italian>
+		<Spanish>Test Building</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_A</Tag>
+		<English>Test Unit A</English>
+		<French>Test Unit A</French>
+		<German>Test Unit A</German>
+		<Italian>Test Unit A</Italian>
+		<Spanish>Test Unit A</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12518;&#12491;&#12483;&#12488;A</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_B</Tag>
+		<English>Test Unit B</English>
+		<French>Test Unit B</French>
+		<German>Test Unit B</German>
+		<Italian>Test Unit B</Italian>
+		<Spanish>Test Unit B</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12518;&#12491;&#12483;&#12488;B</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST</Tag>
+		<English>Test Promotion</English>
+		<French>Test Promotion</French>
+		<German>Test Promotion</German>
+		<Italian>Test Promotion</Italian>
+		<Spanish>Test Promotion</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_STATE1</Tag>
+		<English>Test State I</English>
+		<French>Test State I</French>
+		<German>Test State I</German>
+		<Italian>Test State I</Italian>
+		<Spanish>Test State I</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#29366;&#24907;&#8544;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_STATE2</Tag>
+		<English>Test State II</English>
+		<French>Test State II</French>
+		<German>Test State II</German>
+		<Italian>Test State II</Italian>
+		<Spanish>Test State II</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#29366;&#24907;&#8545;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_POISON</Tag>
+		<English>Test Poison</English>
+		<French>Test Poison</French>
+		<German>Test Poison</German>
+		<Italian>Test Poison</Italian>
+		<Spanish>Test Poison</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#27602;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_RADIUS</Tag>
+		<English>Test Building (City Radius)</English>
+		<French>Test Building (City Radius)</French>
+		<German>Test Building (City Radius)</German>
+		<Italian>Test Building (City Radius)</Italian>
+		<Spanish>Test Building (City Radius)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#37117;&#24066;&#22287;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_GOLD</Tag>
+		<English>Test Spell (Gold)</English>
+		<French>Test Spell (Gold)</French>
+		<German>Test Spell (Gold)</German>
+		<Italian>Test Spell (Gold)</Italian>
+		<Spanish>Test Spell (Gold)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#36039;&#37329;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_GOLD_HELP</Tag>
+		<English>[ICON_BULLET]+25[ICON_GOLD]</English>
+		<French>[ICON_BULLET]+25[ICON_GOLD]</French>
+		<German>[ICON_BULLET]+25[ICON_GOLD]</German>
+		<Italian>[ICON_BULLET]+25[ICON_GOLD]</Italian>
+		<Spanish>[ICON_BULLET]+25[ICON_GOLD]</Spanish>
+		<Japanese>[ICON_BULLET]+25[ICON_GOLD]</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_PEACE</Tag>
+		<English>Test Spell (Peace)</English>
+		<French>Test Spell (Peace)</French>
+		<German>Test Spell (Peace)</German>
+		<Italian>Test Spell (Peace)</Italian>
+		<Spanish>Test Spell (Peace)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#21644;&#24179;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_PEACE_HELP</Tag>
+		<English>[ICON_BULLET]In a city of a civilization at war with us: peace with it, the caster is sacrificed</English>
+		<French>[ICON_BULLET]In a city of a civilization at war with us: peace with it, the caster is sacrificed</French>
+		<German>[ICON_BULLET]In a city of a civilization at war with us: peace with it, the caster is sacrificed</German>
+		<Italian>[ICON_BULLET]In a city of a civilization at war with us: peace with it, the caster is sacrificed</Italian>
+		<Spanish>[ICON_BULLET]In a city of a civilization at war with us: peace with it, the caster is sacrificed</Spanish>
+		<Japanese>[ICON_BULLET]&#25126;&#20105;&#20013;&#12398;&#25991;&#26126;&#12398;&#37117;&#24066;&#12391;&#20351;&#12358;: &#12381;&#12398;&#25991;&#26126;&#12392;&#21644;&#24179;&#12375;&#12289;&#34899;&#32773;&#12399;&#28040;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_PROMOTION</Tag>
+		<English>Test Spell (Promotion)</English>
+		<French>Test Spell (Promotion)</French>
+		<German>Test Spell (Promotion)</German>
+		<Italian>Test Spell (Promotion)</Italian>
+		<Spanish>Test Spell (Promotion)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#26119;&#36914;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_PROMOTION_HELP</Tag>
+		<English>[ICON_BULLET]Gains Test State I (only without it)</English>
+		<French>[ICON_BULLET]Gains Test State I (only without it)</French>
+		<German>[ICON_BULLET]Gains Test State I (only without it)</German>
+		<Italian>[ICON_BULLET]Gains Test State I (only without it)</Italian>
+		<Spanish>[ICON_BULLET]Gains Test State I (only without it)</Spanish>
+		<Japanese>[ICON_BULLET]&#26908;&#35388;&#29992;&#29366;&#24907;&#8544;&#12434;&#24471;&#12427;&#65288;&#25345;&#12387;&#12390;&#12356;&#12394;&#12356;&#12392;&#12365;&#12384;&#12369;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_CONVERT</Tag>
+		<English>Test Spell (Convert)</English>
+		<French>Test Spell (Convert)</French>
+		<German>Test Spell (Convert)</German>
+		<Italian>Test Spell (Convert)</Italian>
+		<Spanish>Test Spell (Convert)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#22793;&#36523;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_CITY</Tag>
+		<English>Test Spell (City)</English>
+		<French>Test Spell (City)</French>
+		<German>Test Spell (City)</German>
+		<Italian>Test Spell (City)</Italian>
+		<Spanish>Test Spell (City)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#37117;&#24066;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_FOREST</Tag>
+		<English>Test Spell (Forest)</English>
+		<French>Test Spell (Forest)</French>
+		<German>Test Spell (Forest)</German>
+		<Italian>Test Spell (Forest)</Italian>
+		<Spanish>Test Spell (Forest)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#26862;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_FORT</Tag>
+		<English>Test Spell (Fort)</English>
+		<French>Test Spell (Fort)</French>
+		<German>Test Spell (Fort)</German>
+		<Italian>Test Spell (Fort)</Italian>
+		<Spanish>Test Spell (Fort)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#30758;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_REFRESH</Tag>
+		<English>Test Spell (Refresh)</English>
+		<French>Test Spell (Refresh)</French>
+		<German>Test Spell (Refresh)</German>
+		<Italian>Test Spell (Refresh)</Italian>
+		<Spanish>Test Spell (Refresh)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#20877;&#23455;&#34892;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_BLESS</Tag>
+		<English>Test Spell (Bless)</English>
+		<French>Test Spell (Bless)</French>
+		<German>Test Spell (Bless)</German>
+		<Italian>Test Spell (Bless)</Italian>
+		<Spanish>Test Spell (Bless)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#31069;&#31119;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_FIREBALL</Tag>
+		<English>Test Spell (Fireball)</English>
+		<French>Test Spell (Fireball)</French>
+		<German>Test Spell (Fireball)</German>
+		<Italian>Test Spell (Fireball)</Italian>
+		<Spanish>Test Spell (Fireball)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#28779;&#29699;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_SNARE</Tag>
+		<English>Test Spell (Snare)</English>
+		<French>Test Spell (Snare)</French>
+		<German>Test Spell (Snare)</German>
+		<Italian>Test Spell (Snare)</Italian>
+		<Spanish>Test Spell (Snare)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#36275;&#27490;&#12417;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_SUMMON</Tag>
+		<English>Test Spell (Summon)</English>
+		<French>Test Spell (Summon)</French>
+		<German>Test Spell (Summon)</German>
+		<Italian>Test Spell (Summon)</Italian>
+		<Spanish>Test Spell (Summon)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#21484;&#21914;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_PERMANENT</Tag>
+		<English>Test Spell (Permanent Summon)</English>
+		<French>Test Spell (Permanent Summon)</French>
+		<German>Test Spell (Permanent Summon)</German>
+		<Italian>Test Spell (Permanent Summon)</Italian>
+		<Spanish>Test Spell (Permanent Summon)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#27704;&#32154;&#21484;&#21914;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_WORLD</Tag>
+		<English>Test Spell (World)</English>
+		<French>Test Spell (World)</French>
+		<German>Test Spell (World)</German>
+		<Italian>Test Spell (World)</Italian>
+		<Spanish>Test Spell (World)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#19990;&#30028;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_TRAIT</Tag>
+		<English>Test Spell (Trait)</English>
+		<French>Test Spell (Trait)</French>
+		<German>Test Spell (Trait)</German>
+		<Italian>Test Spell (Trait)</Italian>
+		<Spanish>Test Spell (Trait)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#24535;&#21521;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_TRAIT_HELP</Tag>
+		<English>[ICON_BULLET]The owner of the unit gains the Test Trait (or loses it, if this spell gave it)</English>
+		<French>[ICON_BULLET]The owner of the unit gains the Test Trait (or loses it, if this spell gave it)</French>
+		<German>[ICON_BULLET]The owner of the unit gains the Test Trait (or loses it, if this spell gave it)</German>
+		<Italian>[ICON_BULLET]The owner of the unit gains the Test Trait (or loses it, if this spell gave it)</Italian>
+		<Spanish>[ICON_BULLET]The owner of the unit gains the Test Trait (or loses it, if this spell gave it)</Spanish>
+		<Japanese>[ICON_BULLET]&#20351;&#12387;&#12383;&#12518;&#12491;&#12483;&#12488;&#12398;&#25345;&#12385;&#20027;&#12395;&#26908;&#35388;&#29992;&#24535;&#21521;&#12434;&#19982;&#12360;&#12427;&#65288;&#19982;&#12360;&#12390;&#12354;&#12428;&#12400;&#21462;&#12426;&#19978;&#12370;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TECH_TEST</Tag>
+		<English>Test Tech</English>
+		<French>Test Tech</French>
+		<German>Test Tech</German>
+		<Italian>Test Tech</Italian>
+		<Spanish>Test Tech</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25216;&#34899;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_CITY</Tag>
+		<English>Test Building (New City)</English>
+		<French>Test Building (New City)</French>
+		<German>Test Building (New City)</German>
+		<Italian>Test Building (New City)</Italian>
+		<Spanish>Test Building (New City)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#26032;&#12375;&#12356;&#37117;&#24066;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GREAT_PEOPLE</Tag>
+		<English>Test Building (Great People)</English>
+		<French>Test Building (Great People)</French>
+		<German>Test Building (Great People)</German>
+		<Italian>Test Building (Great People)</Italian>
+		<Spanish>Test Building (Great People)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#20553;&#20154;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_COMBAT</Tag>
+		<English>Test Promotion (Combat Results)</English>
+		<French>Test Promotion (Combat Results)</French>
+		<German>Test Promotion (Combat Results)</German>
+		<Italian>Test Promotion (Combat Results)</Italian>
+		<Spanish>Test Promotion (Combat Results)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#25126;&#38360;&#32080;&#26524;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_PREREQ</Tag>
+		<English>Test Building (Prerequisites)</English>
+		<French>Test Building (Prerequisites)</French>
+		<German>Test Building (Prerequisites)</German>
+		<Italian>Test Building (Prerequisites)</Italian>
+		<Spanish>Test Building (Prerequisites)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#21069;&#25552;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_PREREQ_PLOT</Tag>
+		<English>Test Building (City Radius Prerequisites)</English>
+		<French>Test Building (City Radius Prerequisites)</French>
+		<German>Test Building (City Radius Prerequisites)</German>
+		<Italian>Test Building (City Radius Prerequisites)</Italian>
+		<Spanish>Test Building (City Radius Prerequisites)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#37117;&#24066;&#22287;&#12398;&#21069;&#25552;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_PREREQ_CIVIC</Tag>
+		<English>Test Building (Civic Prerequisites)</English>
+		<French>Test Building (Civic Prerequisites)</French>
+		<German>Test Building (Civic Prerequisites)</German>
+		<Italian>Test Building (Civic Prerequisites)</Italian>
+		<Spanish>Test Building (Civic Prerequisites)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#31038;&#20250;&#21046;&#24230;&#12398;&#21069;&#25552;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GROWTH</Tag>
+		<English>Test Building (Growth)</English>
+		<French>Test Building (Growth)</French>
+		<German>Test Building (Growth)</German>
+		<Italian>Test Building (Growth)</Italian>
+		<Spanish>Test Building (Growth)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#25104;&#38263;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GROWTH_BONUS</Tag>
+		<English>Test Building (Growth by Resources)</English>
+		<French>Test Building (Growth by Resources)</French>
+		<German>Test Building (Growth by Resources)</German>
+		<Italian>Test Building (Growth by Resources)</Italian>
+		<Spanish>Test Building (Growth by Resources)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#36039;&#28304;&#12391;&#25104;&#38263;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GROWTH_POP</Tag>
+		<English>Test Building (Growth by Population)</English>
+		<French>Test Building (Growth by Population)</French>
+		<German>Test Building (Growth by Population)</German>
+		<Italian>Test Building (Growth by Population)</Italian>
+		<Spanish>Test Building (Growth by Population)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#20154;&#21475;&#12391;&#25104;&#38263;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GROWTH_GLOBAL</Tag>
+		<English>Test Building (Global Commerce)</English>
+		<French>Test Building (Global Commerce)</French>
+		<German>Test Building (Global Commerce)</German>
+		<Italian>Test Building (Global Commerce)</Italian>
+		<Spanish>Test Building (Global Commerce)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#20840;&#37117;&#24066;&#12398;&#21830;&#26989;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_ICEBREAKER</Tag>
+		<English>Test Promotion (Icebreaker)</English>
+		<French>Test Promotion (Icebreaker)</French>
+		<German>Test Promotion (Icebreaker)</German>
+		<Italian>Test Promotion (Icebreaker)</Italian>
+		<Spanish>Test Promotion (Icebreaker)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#30741;&#27703;&#33337;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_PASSAGE</Tag>
+		<English>Test Promotion (Impassable Plots)</English>
+		<French>Test Promotion (Impassable Plots)</French>
+		<German>Test Promotion (Impassable Plots)</German>
+		<Italian>Test Promotion (Impassable Plots)</Italian>
+		<Spanish>Test Promotion (Impassable Plots)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#36890;&#34892;&#19981;&#21487;&#12479;&#12452;&#12523;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_FARM</Tag>
+		<English>Test Improvement (Strong Farm)</English>
+		<French>Test Improvement (Strong Farm)</French>
+		<German>Test Improvement (Strong Farm)</German>
+		<Italian>Test Improvement (Strong Farm)</Italian>
+		<Spanish>Test Improvement (Strong Farm)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#24375;&#21270;&#36786;&#22580;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_FARM</Tag>
+		<English>Build [LINK=IMPROVEMENT_TEST_FARM]Test Improvement (Strong Farm)[\LINK]</English>
+		<French>Build [LINK=IMPROVEMENT_TEST_FARM]Test Improvement (Strong Farm)[\LINK]</French>
+		<German>Build [LINK=IMPROVEMENT_TEST_FARM]Test Improvement (Strong Farm)[\LINK]</German>
+		<Italian>Build [LINK=IMPROVEMENT_TEST_FARM]Test Improvement (Strong Farm)[\LINK]</Italian>
+		<Spanish>Build [LINK=IMPROVEMENT_TEST_FARM]Test Improvement (Strong Farm)[\LINK]</Spanish>
+		<Japanese>[LINK=IMPROVEMENT_TEST_FARM]&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#24375;&#21270;&#36786;&#22580;&#65289;[\LINK]&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_TERRACE</Tag>
+		<English>Build [LINK=IMPROVEMENT_TEST_TERRACE]Test Improvement (Terrace)[\LINK]</English>
+		<French>Build [LINK=IMPROVEMENT_TEST_TERRACE]Test Improvement (Terrace)[\LINK]</French>
+		<German>Build [LINK=IMPROVEMENT_TEST_TERRACE]Test Improvement (Terrace)[\LINK]</German>
+		<Italian>Build [LINK=IMPROVEMENT_TEST_TERRACE]Test Improvement (Terrace)[\LINK]</Italian>
+		<Spanish>Build [LINK=IMPROVEMENT_TEST_TERRACE]Test Improvement (Terrace)[\LINK]</Spanish>
+		<Japanese>[LINK=IMPROVEMENT_TEST_TERRACE]&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#26842;&#30000;&#65289;[\LINK]&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CANAL_NORTH</Tag>
+		<English>Test Canal (North Edge)</English>
+		<French>Test Canal (North Edge)</French>
+		<German>Test Canal (North Edge)</German>
+		<Italian>Test Canal (North Edge)</Italian>
+		<Spanish>Test Canal (North Edge)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36939;&#27827;&#65288;&#21271;&#12398;&#36794;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CANAL_EAST</Tag>
+		<English>Test Canal (East Edge)</English>
+		<French>Test Canal (East Edge)</French>
+		<German>Test Canal (East Edge)</German>
+		<Italian>Test Canal (East Edge)</Italian>
+		<Spanish>Test Canal (East Edge)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36939;&#27827;&#65288;&#26481;&#12398;&#36794;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CANAL_SOUTH</Tag>
+		<English>Test Canal (South Edge)</English>
+		<French>Test Canal (South Edge)</French>
+		<German>Test Canal (South Edge)</German>
+		<Italian>Test Canal (South Edge)</Italian>
+		<Spanish>Test Canal (South Edge)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36939;&#27827;&#65288;&#21335;&#12398;&#36794;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CANAL_WEST</Tag>
+		<English>Test Canal (West Edge)</English>
+		<French>Test Canal (West Edge)</French>
+		<German>Test Canal (West Edge)</German>
+		<Italian>Test Canal (West Edge)</Italian>
+		<Spanish>Test Canal (West Edge)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36939;&#27827;&#65288;&#35199;&#12398;&#36794;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_EVENT_TRIGGER_TEST_TRAIT</Tag>
+		<English>A test event of the test trait.</English>
+		<French>A test event of the test trait.</French>
+		<German>A test event of the test trait.</German>
+		<Italian>A test event of the test trait.</Italian>
+		<Spanish>A test event of the test trait.</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#12398;&#22266;&#26377;&#12452;&#12505;&#12531;&#12488;&#12391;&#12377;&#12290;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_EVENT_TEST_TRAIT</Tag>
+		<English>Take the gold.</English>
+		<French>Take the gold.</French>
+		<German>Take the gold.</German>
+		<Italian>Take the gold.</Italian>
+		<Spanish>Take the gold.</Spanish>
+		<Japanese>&#36039;&#37329;&#12434;&#21463;&#12369;&#21462;&#12427;&#12290;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_MISERY</Tag>
+		<English>Test Building (Misery)</English>
+		<French>Test Building (Misery)</French>
+		<German>Test Building (Misery)</German>
+		<Italian>Test Building (Misery)</Italian>
+		<Spanish>Test Building (Misery)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24314;&#29289;&#65288;&#24594;&#12426;&#12398;&#24681;&#24693;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_TUNNEL</Tag>
+		<English>Test Improvement (Tunnel)</English>
+		<French>Test Improvement (Tunnel)</French>
+		<German>Test Improvement (Tunnel)</German>
+		<Italian>Test Improvement (Tunnel)</Italian>
+		<Spanish>Test Improvement (Tunnel)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#12488;&#12531;&#12493;&#12523;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_TUNNEL</Tag>
+		<English>Build Test Improvement (Tunnel)</English>
+		<French>Build Test Improvement (Tunnel)</French>
+		<German>Build Test Improvement (Tunnel)</German>
+		<Italian>Build Test Improvement (Tunnel)</Italian>
+		<Spanish>Build Test Improvement (Tunnel)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#12488;&#12531;&#12493;&#12523;&#65289;&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_WARRIOR</Tag>
+		<English>Test Warrior</English>
+		<French>Test Warrior</French>
+		<German>Test Warrior</German>
+		<Italian>Test Warrior</Italian>
+		<Spanish>Test Warrior</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25126;&#22763;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_GENERAL</Tag>
+		<English>Test Great General</English>
+		<French>Test Great General</French>
+		<German>Test Great General</German>
+		<Italian>Test Great General</Italian>
+		<Spanish>Test Great General</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#22823;&#23558;&#36557;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_SCIENTIST</Tag>
+		<English>Test Great Scientist</English>
+		<French>Test Great Scientist</French>
+		<German>Test Great Scientist</German>
+		<Italian>Test Great Scientist</Italian>
+		<Spanish>Test Great Scientist</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#22823;&#31185;&#23398;&#32773;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILDING_TEST_GRANARY</Tag>
+		<English>Test Granary</English>
+		<French>Test Granary</French>
+		<German>Test Granary</German>
+		<Italian>Test Granary</Italian>
+		<Spanish>Test Granary</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31296;&#29289;&#24235;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_DESPOTISM</Tag>
+		<English>Test Despotism</English>
+		<French>Test Despotism</French>
+		<German>Test Despotism</German>
+		<Italian>Test Despotism</Italian>
+		<Spanish>Test Despotism</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23554;&#21046;&#25919;&#27835;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_HEREDITARY_RULE</Tag>
+		<English>Test Hereditary Rule</English>
+		<French>Test Hereditary Rule</French>
+		<German>Test Hereditary Rule</German>
+		<Italian>Test Hereditary Rule</Italian>
+		<Spanish>Test Hereditary Rule</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#19990;&#35186;&#32113;&#27835;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BONUS_TEST</Tag>
+		<English>Test Resource</English>
+		<French>Test Resource</French>
+		<German>Test Resource</German>
+		<Italian>Test Resource</Italian>
+		<Spanish>Test Resource</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36039;&#28304;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BONUS_TEST_WANDER</Tag>
+		<English>Test Resource (Wandering)</English>
+		<French>Test Resource (Wandering)</French>
+		<German>Test Resource (Wandering)</German>
+		<Italian>Test Resource (Wandering)</Italian>
+		<Spanish>Test Resource (Wandering)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#36039;&#28304;&#65288;&#31227;&#21205;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_LANDMARK</Tag>
+		<English>Test Landmark</English>
+		<French>Test Landmark</French>
+		<German>Test Landmark</German>
+		<Italian>Test Landmark</Italian>
+		<Spanish>Test Landmark</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21517;&#25152;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_WONDER</Tag>
+		<English>Test Natural Wonder</English>
+		<French>Test Natural Wonder</French>
+		<German>Test Natural Wonder</German>
+		<Italian>Test Natural Wonder</Italian>
+		<Spanish>Test Natural Wonder</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#33258;&#28982;&#36986;&#29987;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_PEAK_WONDER</Tag>
+		<English>Test Peak Wonder</English>
+		<French>Test Peak Wonder</French>
+		<German>Test Peak Wonder</German>
+		<Italian>Test Peak Wonder</Italian>
+		<Spanish>Test Peak Wonder</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21517;&#23792;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_POLDER</Tag>
+		<English>Test Improvement (Polder)</English>
+		<French>Test Improvement (Polder)</French>
+		<German>Test Improvement (Polder)</German>
+		<Italian>Test Improvement (Polder)</Italian>
+		<Spanish>Test Improvement (Polder)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#12509;&#12523;&#12480;&#12540;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_POLDER</Tag>
+		<English>Build Test Improvement (Polder)</English>
+		<French>Build Test Improvement (Polder)</French>
+		<German>Build Test Improvement (Polder)</German>
+		<Italian>Build Test Improvement (Polder)</Italian>
+		<Spanish>Build Test Improvement (Polder)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#12509;&#12523;&#12480;&#12540;&#65289;&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_NO_PENALTY</Tag>
+		<English>Test Promotion (No Damage Penalty)</English>
+		<French>Test Promotion (No Damage Penalty)</French>
+		<German>Test Promotion (No Damage Penalty)</German>
+		<Italian>Test Promotion (No Damage Penalty)</Italian>
+		<Spanish>Test Promotion (No Damage Penalty)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#20663;&#12398;&#24433;&#38911;&#12394;&#12375;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_CIV</Tag>
+		<English>Test Improvement (Civilization)</English>
+		<French>Test Improvement (Civilization)</French>
+		<German>Test Improvement (Civilization)</German>
+		<Italian>Test Improvement (Civilization)</Italian>
+		<Spanish>Test Improvement (Civilization)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#25991;&#26126;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CIV</Tag>
+		<English>Build Test Improvement (Civilization)</English>
+		<French>Build Test Improvement (Civilization)</French>
+		<German>Build Test Improvement (Civilization)</German>
+		<Italian>Build Test Improvement (Civilization)</Italian>
+		<Spanish>Build Test Improvement (Civilization)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26045;&#35373;&#65288;&#25991;&#26126;&#65289;&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_TEST_FORT</Tag>
+		<English>Test Fort</English>
+		<French>Test Fort</French>
+		<German>Test Fort</German>
+		<Italian>Test Fort</Italian>
+		<Spanish>Test Fort</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#30758;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_BUILD_TEST_CIV_FORT</Tag>
+		<English>Build Test Fort</English>
+		<French>Build Test Fort</French>
+		<German>Build Test Fort</German>
+		<Italian>Build Test Fort</Italian>
+		<Spanish>Build Test Fort</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#30758;&#12398;&#24314;&#35373;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_CHOOSE_GOODY</Tag>
+		<English>Test Promotion (Goody Huts)</English>
+		<French>Test Promotion (Goody Huts)</French>
+		<German>Test Promotion (Goody Huts)</German>
+		<Italian>Test Promotion (Goody Huts)</Italian>
+		<Spanish>Test Promotion (Goody Huts)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#37096;&#26063;&#38598;&#33853;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_FEATURE</Tag>
+		<English>Test Promotion (Features)</English>
+		<French>Test Promotion (Features)</French>
+		<German>Test Promotion (Features)</German>
+		<Italian>Test Promotion (Features)</Italian>
+		<Spanish>Test Promotion (Features)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#22320;&#24418;&#12398;&#29305;&#24500;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_HIDDEN</Tag>
+		<English>Test Promotion (Hidden Nationality)</English>
+		<French>Test Promotion (Hidden Nationality)</French>
+		<German>Test Promotion (Hidden Nationality)</German>
+		<Italian>Test Promotion (Hidden Nationality)</Italian>
+		<Spanish>Test Promotion (Hidden Nationality)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#22269;&#31821;&#31192;&#21311;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_BARBARIAN</Tag>
+		<English>Test Trait (Barbarians)</English>
+		<French>Test Trait (Barbarians)</French>
+		<German>Test Trait (Barbarians)</German>
+		<Italian>Test Trait (Barbarians)</Italian>
+		<Spanish>Test Trait (Barbarians)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#34542;&#26063;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_BARBARIAN_SHORT</Tag>
+		<English>TBa</English>
+		<French>TBa</French>
+		<German>TBa</German>
+		<Italian>TBa</Italian>
+		<Spanish>TBa</Spanish>
+		<Japanese>&#34542;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_PREREQ</Tag>
+		<English>Test unit (prerequisites)</English>
+		<French>Test unit (prerequisites)</French>
+		<German>Test unit (prerequisites)</German>
+		<Italian>Test unit (prerequisites)</Italian>
+		<Spanish>Test unit (prerequisites)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12518;&#12491;&#12483;&#12488;&#65288;&#21069;&#25552;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_PREREQ_PLOT</Tag>
+		<English>Test unit (city radius prerequisites)</English>
+		<French>Test unit (city radius prerequisites)</French>
+		<German>Test unit (city radius prerequisites)</German>
+		<Italian>Test unit (city radius prerequisites)</Italian>
+		<Spanish>Test unit (city radius prerequisites)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12518;&#12491;&#12483;&#12488;&#65288;&#37117;&#24066;&#22287;&#12398;&#21069;&#25552;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPECIALIST_TEST</Tag>
+		<English>Test Settled Great Person</English>
+		<French>Test Settled Great Person</French>
+		<German>Test Settled Great Person</German>
+		<Italian>Test Settled Great Person</Italian>
+		<Spanish>Test Settled Great Person</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23450;&#20303;&#20553;&#20154;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPECIALIST_TEST_SCHOOL_A</Tag>
+		<English>Test School A (Settled)</English>
+		<French>Test School A (Settled)</French>
+		<German>Test School A (Settled)</German>
+		<Italian>Test School A (Settled)</Italian>
+		<Spanish>Test School A (Settled)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23398;&#27966;A&#65288;&#23450;&#20303;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPECIALIST_TEST_SCHOOL_B</Tag>
+		<English>Test School B (Settled)</English>
+		<French>Test School B (Settled)</French>
+		<German>Test School B (Settled)</German>
+		<Italian>Test School B (Settled)</Italian>
+		<Spanish>Test School B (Settled)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23398;&#27966;B&#65288;&#23450;&#20303;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_SCHOOL_A</Tag>
+		<English>Test School A</English>
+		<French>Test School A</French>
+		<German>Test School A</German>
+		<Italian>Test School A</Italian>
+		<Spanish>Test School A</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23398;&#27966;A</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_SCHOOL_B</Tag>
+		<English>Test School B</English>
+		<French>Test School B</French>
+		<German>Test School B</German>
+		<Italian>Test School B</Italian>
+		<Spanish>Test School B</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#23398;&#27966;B</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_STACK</Tag>
+		<English>Test Companion</English>
+		<French>Test Companion</French>
+		<German>Test Companion</German>
+		<Italian>Test Companion</Italian>
+		<Spanish>Test Companion</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#38543;&#34892;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_SPY</Tag>
+		<English>Test Spy</English>
+		<French>Test Spy</French>
+		<German>Test Spy</German>
+		<Italian>Test Spy</Italian>
+		<Spanish>Test Spy</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12473;&#12497;&#12452;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UNIT_TEST_WORKER</Tag>
+		<English>Test Worker</English>
+		<French>Test Worker</French>
+		<German>Test Worker</German>
+		<Italian>Test Worker</Italian>
+		<Spanish>Test Worker</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21172;&#20685;&#32773;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_GOLDEN_AGE</Tag>
+		<English>Test Condition (golden age)</English>
+		<French>Test Condition (golden age)</French>
+		<German>Test Condition (golden age)</German>
+		<Italian>Test Condition (golden age)</Italian>
+		<Spanish>Test Condition (golden age)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#40644;&#37329;&#26178;&#20195;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_ANARCHY</Tag>
+		<English>Test Condition (anarchy)</English>
+		<French>Test Condition (anarchy)</French>
+		<German>Test Condition (anarchy)</German>
+		<Italian>Test Condition (anarchy)</Italian>
+		<Spanish>Test Condition (anarchy)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#28961;&#25919;&#24220;&#29366;&#24907;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_NORMAL</Tag>
+		<English>Test Condition (no golden age, no anarchy)</English>
+		<French>Test Condition (no golden age, no anarchy)</French>
+		<German>Test Condition (no golden age, no anarchy)</German>
+		<Italian>Test Condition (no golden age, no anarchy)</Italian>
+		<Spanish>Test Condition (no golden age, no anarchy)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#40644;&#37329;&#26178;&#20195;&#12391;&#12418;&#28961;&#25919;&#24220;&#29366;&#24907;&#12391;&#12418;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_CITIES</Tag>
+		<English>Test Condition (3 to 4 cities)</English>
+		<French>Test Condition (3 to 4 cities)</French>
+		<German>Test Condition (3 to 4 cities)</German>
+		<Italian>Test Condition (3 to 4 cities)</Italian>
+		<Spanish>Test Condition (3 to 4 cities)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#37117;&#24066;3&#65374;4&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_BONUS</Tag>
+		<English>Test Condition (horse)</English>
+		<French>Test Condition (horse)</French>
+		<German>Test Condition (horse)</German>
+		<Italian>Test Condition (horse)</Italian>
+		<Spanish>Test Condition (horse)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#39340;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_BUILDING</Tag>
+		<English>Test Condition (barracks)</English>
+		<French>Test Condition (barracks)</French>
+		<German>Test Condition (barracks)</German>
+		<Italian>Test Condition (barracks)</Italian>
+		<Spanish>Test Condition (barracks)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#20853;&#33294;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_VASSAL</Tag>
+		<English>Test Condition (vassal)</English>
+		<French>Test Condition (vassal)</French>
+		<German>Test Condition (vassal)</German>
+		<Italian>Test Condition (vassal)</Italian>
+		<Spanish>Test Condition (vassal)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#23646;&#22269;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_MASTER</Tag>
+		<English>Test Condition (has a vassal)</English>
+		<French>Test Condition (has a vassal)</French>
+		<German>Test Condition (has a vassal)</German>
+		<Italian>Test Condition (has a vassal)</Italian>
+		<Spanish>Test Condition (has a vassal)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#23646;&#22269;&#12434;&#25345;&#12388;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_DEFENSIVE_WAR</Tag>
+		<English>Test Condition (defensive war)</English>
+		<French>Test Condition (defensive war)</French>
+		<German>Test Condition (defensive war)</German>
+		<Italian>Test Condition (defensive war)</Italian>
+		<Spanish>Test Condition (defensive war)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#38450;&#34907;&#25126;&#20105;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_RANK</Tag>
+		<English>Test Condition (score rank 2 or lower)</English>
+		<French>Test Condition (score rank 2 or lower)</French>
+		<German>Test Condition (score rank 2 or lower)</German>
+		<Italian>Test Condition (score rank 2 or lower)</Italian>
+		<Spanish>Test Condition (score rank 2 or lower)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;&#12473;&#12467;&#12450;2&#20301;&#20197;&#19979;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_SHORT</Tag>
+		<English>TC</English>
+		<French>TC</French>
+		<German>TC</German>
+		<Italian>TC</Italian>
+		<Spanish>TC</Spanish>
+		<Japanese>TC</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_COND_PYTHON</Tag>
+		<English>Test Condition (Python)</English>
+		<French>Test Condition (Python)</French>
+		<German>Test Condition (Python)</German>
+		<Italian>Test Condition (Python)</Italian>
+		<Spanish>Test Condition (Python)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26465;&#20214;&#65288;Python&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CONDITION_TEST_GOLD</Tag>
+		<English>200 gold or more</English>
+		<French>200 gold or more</French>
+		<German>200 gold or more</German>
+		<Italian>200 gold or more</Italian>
+		<Spanish>200 gold or more</Spanish>
+		<Japanese>&#36039;&#37329;&#12364;200&#20197;&#19978;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_RIVER</Tag>
+		<English>Test Promotion (River)</English>
+		<French>Test Promotion (River)</French>
+		<German>Test Promotion (River)</German>
+		<Italian>Test Promotion (River)</Italian>
+		<Spanish>Test Promotion (River)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#24029;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_RAIDER</Tag>
+		<English>Test Promotion (Raider)</English>
+		<French>Test Promotion (Raider)</French>
+		<German>Test Promotion (Raider)</German>
+		<Italian>Test Promotion (Raider)</Italian>
+		<Spanish>Test Promotion (Raider)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#30053;&#22890;&#32773;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST_RAZER</Tag>
+		<English>Test Leader (Razer)</English>
+		<French>Test Leader (Razer)</French>
+		<German>Test Leader (Razer)</German>
+		<Italian>Test Leader (Razer)</Italian>
+		<Spanish>Test Leader (Razer)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;&#65288;&#30772;&#22730;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_INSANE</Tag>
+		<English>Test Trait (Insane)</English>
+		<French>Test Trait (Insane)</French>
+		<German>Test Trait (Insane)</German>
+		<Italian>Test Trait (Insane)</Italian>
+		<Spanish>Test Trait (Insane)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#29378;&#27671;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_INSANE_SHORT</Tag>
+		<English>Ins</English>
+		<French>Ins</French>
+		<German>Ins</German>
+		<Italian>Ins</Italian>
+		<Spanish>Ins</Spanish>
+		<Japanese>&#29378;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TEMPORARY</Tag>
+		<English>Test Trait (Temporary)</English>
+		<French>Test Trait (Temporary)</French>
+		<German>Test Trait (Temporary)</German>
+		<Italian>Test Trait (Temporary)</Italian>
+		<Spanish>Test Trait (Temporary)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26399;&#38291;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TEMPORARY_SHORT</Tag>
+		<English>Tmp</English>
+		<French>Tmp</French>
+		<German>Tmp</German>
+		<Italian>Tmp</Italian>
+		<Spanish>Tmp</Spanish>
+		<Japanese>&#26399;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TEMPORARY_HELP</Tag>
+		<English>[NEWLINE][SPACE][SPACE][ICON_BULLET]+10 gold when gained, +20 gold when lost</English>
+		<French>[NEWLINE][SPACE][SPACE][ICON_BULLET]+10 gold when gained, +20 gold when lost</French>
+		<German>[NEWLINE][SPACE][SPACE][ICON_BULLET]+10 gold when gained, +20 gold when lost</German>
+		<Italian>[NEWLINE][SPACE][SPACE][ICON_BULLET]+10 gold when gained, +20 gold when lost</Italian>
+		<Spanish>[NEWLINE][SPACE][SPACE][ICON_BULLET]+10 gold when gained, +20 gold when lost</Spanish>
+		<Japanese>[NEWLINE][SPACE][SPACE][ICON_BULLET]&#24471;&#12427;&#12392;&#36039;&#37329; +10&#12289;&#22833;&#12358;&#12392;&#36039;&#37329; +20</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_AI_DESC</Tag>
+		<English>Test AI Civilization</English>
+		<French>Test AI Civilization</French>
+		<German>Test AI Civilization</German>
+		<Italian>Test AI Civilization</Italian>
+		<Spanish>Test AI Civilization</Spanish>
+		<Japanese>&#26908;&#35388;&#29992; AI &#25991;&#26126;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_AI_SHORT_DESC</Tag>
+		<English>Test AI</English>
+		<French>Test AI</French>
+		<German>Test AI</German>
+		<Italian>Test AI</Italian>
+		<Spanish>Test AI</Spanish>
+		<Japanese>&#26908;&#35388; AI</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIV_TEST_AI_ADJECTIVE</Tag>
+		<English>Test AI</English>
+		<French>Test AI</French>
+		<German>Test AI</German>
+		<Italian>Test AI</Italian>
+		<Spanish>Test AI</Spanish>
+		<Japanese>&#26908;&#35388;&#29992; AI</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST_DEMANDER</Tag>
+		<English>Test Leader (Demands)</English>
+		<French>Test Leader (Demands)</French>
+		<German>Test Leader (Demands)</German>
+		<Italian>Test Leader (Demands)</Italian>
+		<Spanish>Test Leader (Demands)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;&#65288;&#35201;&#27714;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_AI</Tag>
+		<English>Test Trait (AI)</English>
+		<French>Test Trait (AI)</French>
+		<German>Test Trait (AI)</German>
+		<Italian>Test Trait (AI)</Italian>
+		<Spanish>Test Trait (AI)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;AI&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_AI_SHORT</Tag>
+		<English>TAI</English>
+		<French>TAI</French>
+		<German>TAI</German>
+		<Italian>TAI</Italian>
+		<Spanish>TAI</Spanish>
+		<Japanese>&#26908; AI</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TECH_TEST_DIPLOMACY</Tag>
+		<English>Test Diplomacy</English>
+		<French>Test Diplomacy</French>
+		<German>Test Diplomacy</German>
+		<Italian>Test Diplomacy</Italian>
+		<Spanish>Test Diplomacy</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25216;&#34899;&#65288;&#22806;&#20132;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_SEA</Tag>
+		<English>Test Trait (Sea)</English>
+		<French>Test Trait (Sea)</French>
+		<German>Test Trait (Sea)</German>
+		<Italian>Test Trait (Sea)</Italian>
+		<Spanish>Test Trait (Sea)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#28023;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_SEA_SHORT</Tag>
+		<English>TSea</English>
+		<French>TSea</French>
+		<German>TSea</German>
+		<Italian>TSea</Italian>
+		<Spanish>TSea</Spanish>
+		<Japanese>&#26908; &#28023;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST_SEA</Tag>
+		<English>Test Leader (Sea)</English>
+		<French>Test Leader (Sea)</French>
+		<German>Test Leader (Sea)</German>
+		<Italian>Test Leader (Sea)</Italian>
+		<Spanish>Test Leader (Sea)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;&#65288;&#28023;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_FOUNDING_VASSAL</Tag>
+		<English>Test Trait (Vassal)</English>
+		<French>Test Trait (Vassal)</French>
+		<German>Test Trait (Vassal)</German>
+		<Italian>Test Trait (Vassal)</Italian>
+		<Spanish>Test Trait (Vassal)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#23646;&#22269;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_FOUNDING_VASSAL_SHORT</Tag>
+		<English>TVsl</English>
+		<French>TVsl</French>
+		<German>TVsl</German>
+		<Italian>TVsl</Italian>
+		<Spanish>TVsl</Spanish>
+		<Japanese>&#26908; &#23646;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_OVERLORD</Tag>
+		<English>Test Trait (Overlord)</English>
+		<French>Test Trait (Overlord)</French>
+		<German>Test Trait (Overlord)</German>
+		<Italian>Test Trait (Overlord)</Italian>
+		<Spanish>Test Trait (Overlord)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#23447;&#20027;&#22269;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_OVERLORD_SHORT</Tag>
+		<English>TOvl</English>
+		<French>TOvl</French>
+		<German>TOvl</German>
+		<Italian>TOvl</Italian>
+		<Spanish>TOvl</Spanish>
+		<Japanese>&#26908; &#23447;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST_VASSAL</Tag>
+		<English>Test Leader (Vassal)</English>
+		<French>Test Leader (Vassal)</French>
+		<German>Test Leader (Vassal)</German>
+		<Italian>Test Leader (Vassal)</Italian>
+		<Spanish>Test Leader (Vassal)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;&#65288;&#23646;&#22269;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_LEADER_TEST_COLONY</Tag>
+		<English>Test Leader (Colony)</English>
+		<French>Test Leader (Colony)</French>
+		<German>Test Leader (Colony)</German>
+		<Italian>Test Leader (Colony)</Italian>
+		<Spanish>Test Leader (Colony)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#25351;&#23566;&#32773;&#65288;&#26893;&#27665;&#22320;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_ESPIONAGE_TEST_CITY_POISON_WATER</Tag>
+		<English>Poison Water (Test)</English>
+		<French>Poison Water (Test)</French>
+		<German>Poison Water (Test)</German>
+		<Italian>Poison Water (Test)</Italian>
+		<Spanish>Poison Water (Test)</Spanish>
+		<Japanese>&#27700;&#28304;&#12408;&#12398;&#27602;&#28151;&#20837;&#65288;&#26908;&#35388;&#29992;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_ESPIONAGE_TEST_CITY_UNHAPPINESS</Tag>
+		<English>Foment Unhappiness (Test)</English>
+		<French>Foment Unhappiness (Test)</French>
+		<German>Foment Unhappiness (Test)</German>
+		<Italian>Foment Unhappiness (Test)</Italian>
+		<Spanish>Foment Unhappiness (Test)</Spanish>
+		<Japanese>&#19981;&#28288;&#12434;&#29053;&#12427;&#65288;&#26908;&#35388;&#29992;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROCESS_TEST_ESPIONAGE</Tag>
+		<English>Espionage (Test)</English>
+		<French>Espionage (Test)</French>
+		<German>Espionage (Test)</German>
+		<Italian>Espionage (Test)</Italian>
+		<Spanish>Espionage (Test)</Spanish>
+		<Japanese>&#35548;&#22577;&#65288;&#26908;&#35388;&#29992;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_BUILDING</Tag>
+		<English>Test Promotion (Buildings)</English>
+		<French>Test Promotion (Buildings)</French>
+		<German>Test Promotion (Buildings)</German>
+		<Italian>Test Promotion (Buildings)</Italian>
+		<Spanish>Test Promotion (Buildings)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#24314;&#36896;&#29289;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_ENCIRCLE</Tag>
+		<English>Test Promotion (Encirclement)</English>
+		<French>Test Promotion (Encirclement)</French>
+		<German>Test Promotion (Encirclement)</German>
+		<Italian>Test Promotion (Encirclement)</Italian>
+		<Spanish>Test Promotion (Encirclement)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#21253;&#22258;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TEST_FORCED_LABOR</Tag>
+		<English>Test Promotion (Forced Labor)</English>
+		<French>Test Promotion (Forced Labor)</French>
+		<German>Test Promotion (Forced Labor)</German>
+		<Italian>Test Promotion (Forced Labor)</Italian>
+		<Spanish>Test Promotion (Forced Labor)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#26119;&#36914;&#65288;&#24375;&#21046;&#21172;&#20685;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CLAUDE_TEST_HOOK_LOG</Tag>
+		<English>[Test] %s1: %s2</English>
+		<French>[Test] %s1: %s2</French>
+		<German>[Test] %s1: %s2</German>
+		<Italian>[Test] %s1: %s2</Italian>
+		<Spanish>[Test] %s1: %s2</Spanish>
+		<Japanese>[&#26908;&#35388;] %s1: %s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_CALENDAR</Tag>
+		<English>Test Trait (Calendar)</English>
+		<French>Test Trait (Calendar)</French>
+		<German>Test Trait (Calendar)</German>
+		<Italian>Test Trait (Calendar)</Italian>
+		<Spanish>Test Trait (Calendar)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26278;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_CALENDAR_SHORT</Tag>
+		<English>Cal</English>
+		<French>Cal</French>
+		<German>Cal</German>
+		<Italian>Cal</Italian>
+		<Spanish>Cal</Spanish>
+		<Japanese>&#26278;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_CALENDAR_HELP</Tag>
+		<English>[NEWLINE][SPACE][SPACE][ICON_BULLET]After Mysticism, each time a cycle of 394 years ends (one ends in AD 2012), choose a great person who appears in the capital (one chosen cannot be chosen again until all of them have been chosen). With Mysticism, also gains Test Trait (Long Count)</English>
+		<French>[NEWLINE][SPACE][SPACE][ICON_BULLET]After Mysticism, each time a cycle of 394 years ends (one ends in AD 2012), choose a great person who appears in the capital (one chosen cannot be chosen again until all of them have been chosen). With Mysticism, also gains Test Trait (Long Count)</French>
+		<German>[NEWLINE][SPACE][SPACE][ICON_BULLET]After Mysticism, each time a cycle of 394 years ends (one ends in AD 2012), choose a great person who appears in the capital (one chosen cannot be chosen again until all of them have been chosen). With Mysticism, also gains Test Trait (Long Count)</German>
+		<Italian>[NEWLINE][SPACE][SPACE][ICON_BULLET]After Mysticism, each time a cycle of 394 years ends (one ends in AD 2012), choose a great person who appears in the capital (one chosen cannot be chosen again until all of them have been chosen). With Mysticism, also gains Test Trait (Long Count)</Italian>
+		<Spanish>[NEWLINE][SPACE][SPACE][ICON_BULLET]After Mysticism, each time a cycle of 394 years ends (one ends in AD 2012), choose a great person who appears in the capital (one chosen cannot be chosen again until all of them have been chosen). With Mysticism, also gains Test Trait (Long Count)</Spanish>
+		<Japanese>[NEWLINE][SPACE][SPACE][ICON_BULLET]&#31070;&#31192;&#20027;&#32681;&#12434;&#24471;&#12383;&#24460;&#12289;394 &#24180;&#12398;&#21608;&#26399;&#65288;&#35199;&#26278; 2012 &#24180;&#12395;&#32066;&#12431;&#12427;&#21608;&#26399;&#65289;&#12364;&#32066;&#12431;&#12427;&#12383;&#12403;&#12395;&#12289;&#20553;&#20154;&#12434; 1 &#20154;&#36984;&#12435;&#12391;&#39318;&#37117;&#12395;&#20986;&#12377;&#65288;&#36984;&#12435;&#12384;&#20553;&#20154;&#12399;&#12289;&#20840;&#21729;&#12434;&#36984;&#12406;&#12414;&#12391;&#36984;&#12409;&#12394;&#12356;&#65289;&#12290;&#31070;&#31192;&#20027;&#32681;&#12434;&#24471;&#12427;&#12392;&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#38263;&#26399;&#26278;&#65289;&#12418;&#24471;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_LONG_COUNT</Tag>
+		<English>Test Trait (Long Count)</English>
+		<French>Test Trait (Long Count)</French>
+		<German>Test Trait (Long Count)</German>
+		<Italian>Test Trait (Long Count)</Italian>
+		<Spanish>Test Trait (Long Count)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#38263;&#26399;&#26278;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_LONG_COUNT_SHORT</Tag>
+		<English>LCt</English>
+		<French>LCt</French>
+		<German>LCt</German>
+		<Italian>LCt</Italian>
+		<Spanish>LCt</Spanish>
+		<Japanese>&#38263;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TREATY</Tag>
+		<English>Test Trait (Treaty)</English>
+		<French>Test Trait (Treaty)</French>
+		<German>Test Trait (Treaty)</German>
+		<Italian>Test Trait (Treaty)</Italian>
+		<Spanish>Test Trait (Treaty)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26465;&#32004;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TREATY_SHORT</Tag>
+		<English>Tre</English>
+		<French>Tre</French>
+		<German>Tre</German>
+		<Italian>Tre</Italian>
+		<Spanish>Tre</Spanish>
+		<Japanese>&#26465;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_TREATY_HELP</Tag>
+		<English>[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Treaty: choose the west or the east half of the map (the line runs through the capital) as your zone (the AI chooses at its first city)[NEWLINE][SPACE][SPACE][ICON_BULLET]+1 gold per turn for each city of another civilization in your zone[NEWLINE][SPACE][SPACE][ICON_BULLET]When another civilization founds a city in your zone, it pays 50 gold, gives you a technology or gets the Test Building</English>
+		<French>[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Treaty: choose the west or the east half of the map (the line runs through the capital) as your zone (the AI chooses at its first city)[NEWLINE][SPACE][SPACE][ICON_BULLET]+1 gold per turn for each city of another civilization in your zone[NEWLINE][SPACE][SPACE][ICON_BULLET]When another civilization founds a city in your zone, it pays 50 gold, gives you a technology or gets the Test Building</French>
+		<German>[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Treaty: choose the west or the east half of the map (the line runs through the capital) as your zone (the AI chooses at its first city)[NEWLINE][SPACE][SPACE][ICON_BULLET]+1 gold per turn for each city of another civilization in your zone[NEWLINE][SPACE][SPACE][ICON_BULLET]When another civilization founds a city in your zone, it pays 50 gold, gives you a technology or gets the Test Building</German>
+		<Italian>[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Treaty: choose the west or the east half of the map (the line runs through the capital) as your zone (the AI chooses at its first city)[NEWLINE][SPACE][SPACE][ICON_BULLET]+1 gold per turn for each city of another civilization in your zone[NEWLINE][SPACE][SPACE][ICON_BULLET]When another civilization founds a city in your zone, it pays 50 gold, gives you a technology or gets the Test Building</Italian>
+		<Spanish>[NEWLINE][SPACE][SPACE][ICON_BULLET]Test Treaty: choose the west or the east half of the map (the line runs through the capital) as your zone (the AI chooses at its first city)[NEWLINE][SPACE][SPACE][ICON_BULLET]+1 gold per turn for each city of another civilization in your zone[NEWLINE][SPACE][SPACE][ICON_BULLET]When another civilization founds a city in your zone, it pays 50 gold, gives you a technology or gets the Test Building</Spanish>
+		<Japanese>[NEWLINE][SPACE][SPACE][ICON_BULLET]&#26908;&#35388;&#29992;&#12503;&#12525;&#12472;&#12455;&#12463;&#12488;&#65288;&#26465;&#32004;&#65289;: &#39318;&#37117;&#12434;&#36890;&#12427;&#32218;&#12391;&#22320;&#22259;&#12434;&#26481;&#35199;&#12395;&#20998;&#12369;&#12289;&#12393;&#12385;&#12425;&#12363;&#12434;&#20778;&#20808;&#22320;&#22495;&#12395;&#36984;&#12406;&#65288;AI &#12399;&#26368;&#21021;&#12398;&#37117;&#24066;&#12391;&#36984;&#12406;&#65289;[NEWLINE][SPACE][SPACE][ICON_BULLET]&#20778;&#20808;&#22320;&#22495;&#12395;&#12354;&#12427;&#20182;&#25991;&#26126;&#12398;&#37117;&#24066; 1 &#12388;&#12395;&#12388;&#12365;&#27598;&#12479;&#12540;&#12531;&#37329; +1[NEWLINE][SPACE][SPACE][ICON_BULLET]&#20182;&#25991;&#26126;&#12364;&#20778;&#20808;&#22320;&#22495;&#12395;&#37117;&#24066;&#12434;&#24314;&#12390;&#12427;&#12392;&#12289;50 &#12468;&#12540;&#12523;&#12489;&#12434;&#25173;&#12358;&#12539;&#25216;&#34899;&#12434; 1 &#12388;&#28193;&#12377;&#12539;&#12381;&#12398;&#37117;&#24066;&#12395;&#26908;&#35388;&#29992;&#24314;&#36896;&#29289;&#12364;&#24314;&#12388;&#12289;&#12398;&#12393;&#12428;&#12363;&#12434;&#36984;&#12406;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROJECT_TEST_TREATY</Tag>
+		<English>Test Project (Treaty)</English>
+		<French>Test Project (Treaty)</French>
+		<German>Test Project (Treaty)</German>
+		<Italian>Test Project (Treaty)</Italian>
+		<Spanish>Test Project (Treaty)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#12503;&#12525;&#12472;&#12455;&#12463;&#12488;&#65288;&#26465;&#32004;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_GREAT_LEAP</Tag>
+		<English>Test Trait (Great Leap)</English>
+		<French>Test Trait (Great Leap)</French>
+		<German>Test Trait (Great Leap)</German>
+		<Italian>Test Trait (Great Leap)</Italian>
+		<Spanish>Test Trait (Great Leap)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#22823;&#36493;&#36914;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_GREAT_LEAP_SHORT</Tag>
+		<English>GLp</English>
+		<French>GLp</French>
+		<German>GLp</German>
+		<Italian>GLp</Italian>
+		<Spanish>GLp</Spanish>
+		<Japanese>&#36493;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_GREAT_LEAP_HELP</Tag>
+		<English>[NEWLINE][SPACE][SPACE][ICON_BULLET]Replacing a cottage, hamlet, village or town by a workshop gives gold, a farm gives hammers to the city</English>
+		<French>[NEWLINE][SPACE][SPACE][ICON_BULLET]Replacing a cottage, hamlet, village or town by a workshop gives gold, a farm gives hammers to the city</French>
+		<German>[NEWLINE][SPACE][SPACE][ICON_BULLET]Replacing a cottage, hamlet, village or town by a workshop gives gold, a farm gives hammers to the city</German>
+		<Italian>[NEWLINE][SPACE][SPACE][ICON_BULLET]Replacing a cottage, hamlet, village or town by a workshop gives gold, a farm gives hammers to the city</Italian>
+		<Spanish>[NEWLINE][SPACE][SPACE][ICON_BULLET]Replacing a cottage, hamlet, village or town by a workshop gives gold, a farm gives hammers to the city</Spanish>
+		<Japanese>[NEWLINE][SPACE][SPACE][ICON_BULLET]&#23567;&#23627;&#12539;&#38598;&#33853;&#12539;&#26449;&#12539;&#30010;&#12434;&#24037;&#25151;&#12395;&#32622;&#12365;&#25563;&#12360;&#12427;&#12392;&#37329;&#12289;&#36786;&#22320;&#12434;&#24037;&#25151;&#12395;&#32622;&#12365;&#25563;&#12360;&#12427;&#12392;&#37117;&#24066;&#12395;&#29983;&#29987;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_NO_FORCED</Tag>
+		<English>Test Civic (No Forced Civics)</English>
+		<French>Test Civic (No Forced Civics)</French>
+		<German>Test Civic (No Forced Civics)</German>
+		<Italian>Test Civic (No Forced Civics)</Italian>
+		<Spanish>Test Civic (No Forced Civics)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31038;&#20250;&#21046;&#24230;&#65288;&#24375;&#21046;&#12394;&#12375;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_SAKOKU</Tag>
+		<English>Test Civic (Sakoku)</English>
+		<French>Test Civic (Sakoku)</French>
+		<German>Test Civic (Sakoku)</German>
+		<Italian>Test Civic (Sakoku)</Italian>
+		<Spanish>Test Civic (Sakoku)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31038;&#20250;&#21046;&#24230;&#65288;&#37782;&#22269;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_FORCE_CIVICS</Tag>
+		<English>Test Spell (Force Civics)</English>
+		<French>Test Spell (Force Civics)</French>
+		<German>Test Spell (Force Civics)</German>
+		<Italian>Test Spell (Force Civics)</Italian>
+		<Spanish>Test Spell (Force Civics)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#21610;&#25991;&#65288;&#31038;&#20250;&#21046;&#24230;&#12398;&#24375;&#21046;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SPELL_TEST_FORCE_CIVICS_HELP</Tag>
+		<English>[ICON_BULLET]Forces Free Speech and Environmentalism as resolutions do, or stops forcing them</English>
+		<French>[ICON_BULLET]Forces Free Speech and Environmentalism as resolutions do, or stops forcing them</French>
+		<German>[ICON_BULLET]Forces Free Speech and Environmentalism as resolutions do, or stops forcing them</German>
+		<Italian>[ICON_BULLET]Forces Free Speech and Environmentalism as resolutions do, or stops forcing them</Italian>
+		<Spanish>[ICON_BULLET]Forces Free Speech and Environmentalism as resolutions do, or stops forcing them</Spanish>
+		<Japanese>[ICON_BULLET]&#35328;&#35542;&#12398;&#33258;&#30001;&#12392;&#29872;&#22659;&#20445;&#35703;&#20027;&#32681;&#12434;&#27770;&#35696;&#12392;&#21516;&#12376;&#12424;&#12358;&#12395;&#24375;&#21046;&#12377;&#12427;&#65288;&#24375;&#21046;&#20013;&#12394;&#12425;&#35299;&#38500;&#12377;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_ABILITIES</Tag>
+		<English>Test Trait (Abilities)</English>
+		<French>Test Trait (Abilities)</French>
+		<German>Test Trait (Abilities)</German>
+		<Italian>Test Trait (Abilities)</Italian>
+		<Spanish>Test Trait (Abilities)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#33021;&#21147;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_ABILITIES_SHORT</Tag>
+		<English>Abl</English>
+		<French>Abl</French>
+		<German>Abl</German>
+		<Italian>Abl</Italian>
+		<Spanish>Abl</Spanish>
+		<Japanese>&#33021;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_CIVIC_RULES</Tag>
+		<English>Test Trait (Civic Rules)</English>
+		<French>Test Trait (Civic Rules)</French>
+		<German>Test Trait (Civic Rules)</German>
+		<Italian>Test Trait (Civic Rules)</Italian>
+		<Spanish>Test Trait (Civic Rules)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#31038;&#20250;&#21046;&#24230;&#12398;&#35215;&#21063;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_CIVIC_RULES_SHORT</Tag>
+		<English>Rul</English>
+		<French>Rul</French>
+		<German>Rul</German>
+		<Italian>Rul</Italian>
+		<Spanish>Rul</Spanish>
+		<Japanese>&#21063;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_RELIGION_RULES</Tag>
+		<English>Test Civic (Religion Rules)</English>
+		<French>Test Civic (Religion Rules)</French>
+		<German>Test Civic (Religion Rules)</German>
+		<Italian>Test Civic (Religion Rules)</Italian>
+		<Spanish>Test Civic (Religion Rules)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31038;&#20250;&#21046;&#24230;&#65288;&#23447;&#25945;&#12398;&#35215;&#21063;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_BUILDING_EFFECTS</Tag>
+		<English>Test Trait (Building Effects)</English>
+		<French>Test Trait (Building Effects)</French>
+		<German>Test Trait (Building Effects)</German>
+		<Italian>Test Trait (Building Effects)</Italian>
+		<Spanish>Test Trait (Building Effects)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#24314;&#29289;&#12398;&#21177;&#26524;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_BUILDING_EFFECTS_SHORT</Tag>
+		<English>Bld</English>
+		<French>Bld</French>
+		<German>Bld</German>
+		<Italian>Bld</Italian>
+		<Spanish>Bld</Spanish>
+		<Japanese>&#24314;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_FEATURE_ROUTES</Tag>
+		<English>Test Trait (Feature Routes)</English>
+		<French>Test Trait (Feature Routes)</French>
+		<German>Test Trait (Feature Routes)</German>
+		<Italian>Test Trait (Feature Routes)</Italian>
+		<Spanish>Test Trait (Feature Routes)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#24535;&#21521;&#65288;&#26862;&#12398;&#36947;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_TEST_FEATURE_ROUTES_SHORT</Tag>
+		<English>Rte</English>
+		<French>Rte</French>
+		<German>Rte</German>
+		<Italian>Rte</Italian>
+		<Spanish>Rte</Spanish>
+		<Japanese>&#36947;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CIVIC_TEST_FEATURE_ROUTES</Tag>
+		<English>Test Civic (Feature Routes)</English>
+		<French>Test Civic (Feature Routes)</French>
+		<German>Test Civic (Feature Routes)</German>
+		<Italian>Test Civic (Feature Routes)</Italian>
+		<Spanish>Test Civic (Feature Routes)</Spanish>
+		<Japanese>&#26908;&#35388;&#29992;&#31038;&#20250;&#21046;&#24230;&#65288;&#26862;&#12398;&#36947;&#65289;</Japanese>
+	</TEXT>
+</Civ4GameText>
