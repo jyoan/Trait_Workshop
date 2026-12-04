@@ -42,6 +42,8 @@ This does not apply to the parts made by others: the DLL source is based on the 
 - The team of Caveman2Cosmos: the names of several tags
 - Most of the new images of Trait Workshop: Civilizations were made with OpenAI Codex
 
+Discussion and bug reports: [the thread on civfanatics](https://forums.civfanatics.com/threads/trait-workshop-civilizations-a-unique-trait-for-every-civ-and-leader-trait-workshop-a-trait-framework-for-modders.705595/)
+
 Contact: [jyoan on civfanatics](https://forums.civfanatics.com/members/jyoan.292259/)
 
 ---
