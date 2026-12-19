@@ -123,6 +123,17 @@ def gainGold(pPlayer, iGold):
 	"The player gains gold (loses it when iGold is negative)"
 	pPlayer.changeGold(iGold)
 
+def barbarianTribute(pPlayer, iGoldPerCity, szTextKey = 'TXT_KEY_MISC_BARBARIAN_TRIBUTE'):
+	"""For PyOnBeginTurn: the player gains iGoldPerCity gold for each barbarian city while at peace with the barbarians, with
+	a message (szTextKey, %d1: the gold). Returns the number of those cities"""
+	if gc.getTeam(pPlayer.getTeam()).isAtWar(gc.getBARBARIAN_TEAM()):
+		return 0
+	iCount = gc.getPlayer(gc.getBARBARIAN_PLAYER()).getNumCities()
+	if iCount > 0:
+		pPlayer.changeGold(iGoldPerCity * iCount)
+		showMessage(pPlayer, szTextKey, (iGoldPerCity * iCount,))
+	return iCount
+
 def gainProduction(pCity, iProduction):
 	"The city adds the production (hammers) to what it builds now: a unit, a building or a project (nothing for a process or nothing to build, or when pCity.isNone(), e.g. pPlot.getWorkingCity() of a plot no city can work)"
 	if not pCity.isNone() and iProduction != 0:
@@ -143,6 +154,29 @@ def improvementReplacedValue(eOldImprovement, eNewImprovement, szNewImprovement,
 	if eOldImprovement < 0 or eNewImprovement < 0 or eNewImprovement != gc.getInfoTypeForString(szNewImprovement):
 		return 0
 	return dValues.get(gc.getImprovementInfo(eOldImprovement).getType(), 0)
+
+def rewardImprovementReplaced(pPlayer, pPlot, eOld, eNew, szNewImprovement, dGoldPercents, dProductions, szGoldMessage = '', szProductionMessage = ''):
+	"""For PyOnImprovementChanged: when an improvement of the player is replaced by szNewImprovement, the player gets gold
+	and the city that works the plot gets production by the old improvement (improvementReplacedValue).
+	dGoldPercents: percent of a quarter of the gold of a trade mission of the great merchant (greatMerchantTradeGold(5) / 4),
+	e.g. {'IMPROVEMENT_TOWN': 100}. dProductions: production times the game speed ('Train'), as from chopping
+	(gainImprovementProduction), e.g. {'IMPROVEMENT_FARM': 30}. szGoldMessage (text key with the old improvement and the
+	gold) and szProductionMessage (text key with the city and the production) are shown to the player if given.
+	Returns (gold, production)"""
+	iGold = greatMerchantTradeGold(5) * improvementReplacedValue(eOld, eNew, szNewImprovement, dGoldPercents) / 400
+	iProduction = scaleBySpeed(improvementReplacedValue(eOld, eNew, szNewImprovement, dProductions), 'Train')
+	pCity = pPlot.getWorkingCity()
+	if iGold > 0:
+		gainGold(pPlayer, iGold)
+		if szGoldMessage:
+			showMessage(pPlayer, szGoldMessage, (infoDescription('Improvement', eOld), iGold))
+	if iProduction > 0 and not pCity.isNone():
+		gainImprovementProduction(pCity, iProduction)
+		if szProductionMessage:
+			showMessage(pPlayer, szProductionMessage, (cityName(pCity), iProduction))
+	else:
+		iProduction = 0
+	return (iGold, iProduction)
 
 def startGoldenAge(pPlayer, iPercent = 100):
 	"The player starts a golden age of iPercent % of the usual length (at least 1 turn; like a free golden age: longer if one is going on, and the great people needed for the next one stay the same)"
@@ -195,12 +229,36 @@ def createMissionaries(pPlayer, eReligion, iNum, pCity):
 			createUnits(pPlayer, gc.getUnitClassInfo(iUnitClass).getType(), iNum, pCity.plot())
 			return
 
+def foundReligionInFirstCity(pPlayer, szReligion):
+	"""PyOnCityFounded: when the player founds its first city, founds the religion there with its own slot (the tech of
+	the religion founds nothing afterwards). Nothing if the religion is already founded. Returns True if founded"""
+	eReligion = gc.getInfoTypeForString(szReligion)
+	if eReligion < 0 or pPlayer.getNumCities() != 1 or CyGame().isReligionFounded(eReligion):
+		return False
+	pPlayer.foundReligion(eReligion, eReligion, True)
+	return True
+
 def addBuilding(pCity, szBuildingClass):
 	"The city gets the building of the building class (the building of the owner's civilization)"
 	pOwner = gc.getPlayer(pCity.getOwner())
 	eBuilding = pOwner.getCivilizationBuilding(gc.getInfoTypeForString(szBuildingClass))
 	if eBuilding != -1:
 		pCity.setNumRealBuilding(eBuilding, 1)
+
+def addColonyBuildings(pCity, lszOverseasBuildings, lszNewWorldBuildings, bCoastalOnly):
+	"""For PyOnCityFounded: a city overseas or in the New World (isOverseasCity, isNewWorldCity) gets the buildings of
+	the classes in lszOverseasBuildings, and one in the New World also those in lszNewWorldBuildings (addBuilding).
+	bCoastalOnly: only a coastal city (isCoastalCity), e.g.
+	addColonyBuildings(pCity, ['BUILDINGCLASS_LIGHTHOUSE'], ['BUILDINGCLASS_HARBOR'], True)"""
+	if bCoastalOnly and not isCoastalCity(pCity):
+		return
+	bNewWorld = isNewWorldCity(pCity)
+	if bNewWorld or isOverseasCity(pCity):
+		for szBuildingClass in lszOverseasBuildings:
+			addBuilding(pCity, szBuildingClass)
+	if bNewWorld:
+		for szBuildingClass in lszNewWorldBuildings:
+			addBuilding(pCity, szBuildingClass)
 
 def addCulture(pCity, iCulture):
 	"The city gains culture for its owner (the plots of its culture range too)"
@@ -447,6 +505,51 @@ def createPartisans(pPlayer, pCity, iNum, iCultureLevel):
 	szText = CyTranslator().getText("TXT_KEY_MISC_PARTISANS_CREATED", (pCity.getNameKey(), iNum))
 	CyInterface().addMessage(pPlayer.getID(), True, gc.getEVENT_MESSAGE_TIME(), szText, "AS2D_UNIT_BUILD_UNIT", InterfaceMessageTypes.MESSAGE_TYPE_MAJOR_EVENT, gc.getUnitInfo(eUnit).getButton(), gc.getInfoTypeForString("COLOR_GREEN"), pCity.getX(), pCity.getY(), True, True)
 
+def createBarbarianUnits(pCity, szUnitClass, iNum, iRange):
+	"""Creates iNum barbarian units of the unit class (the unit of the barbarians' civilization), each on a random land plot within
+	iRange plots of the city: not the city plot, not impassable, no city, no unit. For the random events (the thieves of a story).
+	Nothing with the option No Barbarians or without a free plot. Returns the number of units created"""
+	if pCity is None or pCity.isNone() or CyGame().isOption(GameOptionTypes.GAMEOPTION_NO_BARBARIANS):
+		return 0
+	pBarbarian = gc.getPlayer(gc.getBARBARIAN_PLAYER())
+	eUnit = pBarbarian.getCivilizationUnit(gc.getInfoTypeForString(szUnitClass))
+	if eUnit == -1:
+		return 0
+	listPlots = []
+	for iDX in range(-iRange, iRange + 1):
+		for iDY in range(-iRange, iRange + 1):
+			pPlot = plotXY(pCity.getX(), pCity.getY(), iDX, iDY)
+			if pPlot.isNone() or pPlot.isWater() or pPlot.isImpassable() or pPlot.isCity() or pPlot.getNumUnits() > 0:
+				continue
+			listPlots.append(pPlot)
+	iCreated = 0
+	while iCreated < iNum and len(listPlots) > 0:
+		pPlot = listPlots.pop(CyGame().getSorenRandNum(len(listPlots), "Barbarian units of an event"))
+		pBarbarian.initUnit(eUnit, pPlot.getX(), pPlot.getY(), UnitAITypes.UNITAI_ATTACK, DirectionTypes.DIRECTION_SOUTH)
+		iCreated += 1
+	return iCreated
+
+def raiseLabyrinth(pPlayer, bAggressor, iOpenPercent, iGateEdges, szMessageKey = 'TXT_KEY_MISC_LABYRINTH_RAISED'):
+	"""For PyOnWarDeclared: when a war is declared on the player (bAggressor false) and its land has no walls yet, the land
+	becomes a labyrinth (CyPlayer.makeLabyrinth, CvLabyrinth.cpp). Walls stand on the edges between its plots, so that one way
+	joins any two plots (no city is shut in; peaks and water split the land into parts), but iOpenPercent % of the other edges
+	stay open. The outer edges, to other land and to water, get walls too, with a gate on one in iGateEdges of them (at least one
+	on land and one on the water of each part; 0: no outer walls). Units of the teams at war with the player cannot cross a wall.
+	The walls stay while the war goes on and go when the player is at peace with every civilization; a plot that changes owner
+	loses its walls. A message (szMessageKey, %s1: the name of the civilization) goes to the player and to the players at war
+	with it. Returns True if walls were built"""
+	if bAggressor:
+		return False
+	if not pPlayer.makeLabyrinth(iOpenPercent, iGateEdges):
+		return False
+	pTeam = gc.getTeam(pPlayer.getTeam())
+	szName = pPlayer.getCivilizationShortDescription(0)
+	for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iLoopPlayer)
+		if pLoopPlayer.isAlive() and (iLoopPlayer == pPlayer.getID() or pTeam.isAtWar(pLoopPlayer.getTeam())):
+			showMessage(pLoopPlayer, szMessageKey, (szName,))
+	return True
+
 def receiveModNetMessage(iData1, iData2, iData3, iData4, iData5):
 	"The messages of this file from CvEventManager.onModNetMessage (on every computer). Returns True if the message was one of them"
 	if iData1 == MOD_NET_MESSAGE_CHOOSE_GREAT_PERSON:
@@ -471,6 +574,42 @@ def receiveModNetMessage(iData1, iData2, iData3, iData4, iData5):
 			applyTreatyTerms(gc.getPlayer(iData3), pCity, iData5 % NUM_TREATY_TERMS, iGoldAndBuilding % TREATY_TERMS_GOLD_LIMIT, iGoldAndBuilding / TREATY_TERMS_GOLD_LIMIT - 1)
 		return True
 	return False
+
+# >>> TEST DATA (tools\package.py leaves this out of the release)
+def testBarbarianPact(pPlayer):
+	"Test data of the barbarian tags (TRAIT_TEST_BARBARIAN_PACT): shows in the event log whether war on the barbarians can be declared, the strength of a barbarian unit when an AI unit attacks it and the chance of revolt of the barbarian cities"
+	pBarbarian = gc.getPlayer(gc.getBARBARIAN_PLAYER())
+	iWar = 0
+	if gc.getTeam(pPlayer.getTeam()).canDeclareWar(gc.getBARBARIAN_TEAM()):
+		iWar = 1
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_BARBARIAN_WAR', (iWar,))
+
+	pBarbUnit = None
+	(pUnit, iter) = pBarbarian.firstUnit(False)
+	while pUnit and not pBarbUnit:
+		if not pUnit.isAnimal() and pUnit.baseCombatStr() > 0 and pUnit.getDomainType() == DomainTypes.DOMAIN_LAND:
+			pBarbUnit = pUnit
+		(pUnit, iter) = pBarbarian.nextUnit(iter, False)
+	pAIUnit = None
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iPlayer)
+		if pLoopPlayer.isAlive() and not pLoopPlayer.isHuman():
+			(pUnit, iter) = pLoopPlayer.firstUnit(False)
+			while pUnit and not pAIUnit:
+				if pUnit.baseCombatStr() > 0 and pUnit.getDomainType() == DomainTypes.DOMAIN_LAND:
+					pAIUnit = pUnit
+				(pUnit, iter) = pLoopPlayer.nextUnit(iter, False)
+	if pBarbUnit and pAIUnit:
+		# Without a plot (CyPlot()): no terrain modifiers, so the number changes only with the modifiers of the units
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_BARBARIAN_STR', (pBarbUnit.getName(), pBarbUnit.baseCombatStr() * 100, pAIUnit.getName(), pBarbUnit.maxCombatStr(CyPlot(), pAIUnit)))
+	else:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_BARBARIAN_NO_UNIT')
+
+	(pCity, iter) = pBarbarian.firstCity(False)
+	while pCity:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_BARBARIAN_REVOLT', (pCity.getName(), pCity.getRevoltTestProbability(pPlayer.getID())))
+		(pCity, iter) = pBarbarian.nextCity(iter, False)
+# <<< TEST DATA
 
 ## The parts split into their own files (they import this file, so these imports stay at the end)
 from CvHookGameOptions import *

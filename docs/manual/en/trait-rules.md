@@ -4,15 +4,15 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 
 ## Civics
 
-### TraitInfo/ForbiddenCivics
+### TraitInfo/ForbiddenCivics (deprecated in v2)
 
 - Value: a list of `<CivicType>`. Optional.
+- **In v2, write the trait in the civic that it forbids** ([DisableTraits](improvement-civic.md#civicinfodisabletraits) of the civics). v2 still reads the old tag: it is the same as this trait in `DisableTraits` of each civic that is written. There is a `Deprecated tag: ForbiddenCivics of ...` line in xml.log for each trait. It will be removed in the next release.
 - A player who has the trait cannot adopt the civics that are written. To fix a civic option to one civic, write all the other civics of that option.
-- The civics screen shows them as civics that cannot be adopted. The popup that asks for a civic when a technology is learned is not shown for them.
-- If the player gains the trait during the game, at the start of the next turn the civic in that option is changed to the first one that can be adopted, without anarchy (if none can be adopted, it stays). The starting civics are not stopped.
-- The text of the trait shows "Civics that cannot be adopted: Slavery". The text of the civic shows "Cannot be adopted with the following traits: ..." (the Civilopedia shows all the traits; in the game only your own traits).
+- The effect and the texts are the same as for `DisableTraits`.
 
 ```xml
+<!-- v1.0 -->
 <ForbiddenCivics>
 	<CivicType>CIVIC_SLAVERY</CivicType>
 </ForbiddenCivics>
@@ -106,10 +106,11 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 | `bAllowsNukes` | boolean | Nuclear weapons can be used. It applies to all players as for buildings and projects, and does not go back if the trait is lost later. The technology of the nuclear unit is still needed. |
 | `bNukeImmuneBuildings` | boolean | In the cities of this player that are hit by a nuclear attack, buildings are not destroyed (the building tag `bNukeImmune` for the whole city). Units and population are still affected. |
 | `GlobalSeaPlotYieldChanges` | `<iYield>` list | Yield of the sea tiles of all cities (food, production, commerce). |
+| `iGlobalSpaceProductionModifier` | int (%) | In all cities, a modifier added to the production of spaceship parts (projects with `bSpaceship`). It shows in the production help of a city. |
 
 - The values for each city (the unhappiness from hurrying, air units, airlifts) are summed each time, so they apply also to cities that you build after you get the trait, and when you lose it.
 - If the limit of air units goes down, units over the limit are not forced out. The turns left of the unhappiness from hurrying are not adjusted when the trait is gained or lost.
-- Python: `CvTraitInfo.getAnarchyModifier()`, `getHurryAngerModifier()`, `getAirUnitCapacity()`, `getAirlift()`, `isAllowsNukes()`, `isNukeImmuneBuildings()`, `getGlobalSeaPlotYieldChange(i)`.
+- Python: `CvTraitInfo.getAnarchyModifier()`, `getHurryAngerModifier()`, `getAirUnitCapacity()`, `getAirlift()`, `isAllowsNukes()`, `isNukeImmuneBuildings()`, `getGlobalSeaPlotYieldChange(i)`, `getGlobalSpaceProductionModifier()`.
 
 ```xml
 <BuildingEffects>
@@ -122,21 +123,60 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 </BuildingEffects>
 ```
 
+### TraitInfo/Spaceship
+
+- A node for the launch of a spaceship (a victory that you get by completing the parts as projects, launching, and arriving). All the tags are optional. The values of the traits are summed, also over the living players of the same team. The modifier of the production of the parts is `iGlobalSpaceProductionModifier` of `BuildingEffects` above.
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `iLaunchDelayPercent` | int (%) | Change of the turns from the launch to the arrival (the victory). -50 is half, +50 is one and a half times. |
+| `iLaunchSuccessChange` | int | Added to the success rate of the roll at the arrival (percentage points). The rate is at most 100%. A negative value lowers it. |
+
+- Turns to arrive: multiplied with the result of the base calculation (the `VictoryDelayTurns` of the victory, times the game speed and the delay for missing engines and thrusters). It never gets below 10% of the base, and is at least 1 turn. A victory with 0 turns stays 0. It is fixed at the moment of the launch, and losing the trait afterwards does not change it. It shows in the estimated date of the launch confirmation and in the turns of the spaceship screen.
+- Success rate: added to the base calculation (100% minus `iSuccessRate` for each missing casing and so on). Below the minimum number of parts it stays 0%. The roll is made once at the arrival, with the traits of the team at that time. It shows in the "success" of the spaceship screen.
+- The AI uses the same calculation to decide the launch, so it launches with missing parts if the success rate is enough.
+- The text shows a line for each.
+- Python: `CvTraitInfo.getLaunchDelayPercent()`, `getLaunchSuccessChange()`.
+
+```xml
+<Spaceship>
+	<iLaunchDelayPercent>-25</iLaunchDelayPercent>
+	<iLaunchSuccessChange>20</iLaunchSuccessChange>
+</Spaceship>
+```
+
 ## Technology and research
 
 ### TraitInfo/KnownTechCost
 
-- Value: a node with `iModifier` (needed) and `iLimit` (optional).
+- Value: a node with `iModifier`, `iLimit` and `iUnknownModifier` (v2). All of them are optional.
 - The research cost (%). For each other team that has the technology, that you have met (alive; minor civilizations and barbarians excluded), the cost changes by `iModifier` (-10 is -10%). The total stops at `iLimit` (-75 stops at -75%). `iLimit` 0 is no limit (the research cost is at least 1).
+- `iUnknownModifier`: the research cost (%) of a technology that none of the other teams you have met has yet (-15 is -15%). Before you meet anyone, it works for every technology.
 - It is multiplied with the research cost of the team. The best discount among the members of the team is used.
 - It works in addition to the base game's research speed by the number of teams that know the technology (that is added to the research rate).
-- The text shows a line for it.
+- The text shows a line for each value.
 
 ```xml
 <KnownTechCost>
 	<iModifier>-10</iModifier>
 	<iLimit>-75</iLimit>
+	<iUnknownModifier>-15</iUnknownModifier>
 </KnownTechCost>
+```
+
+### TraitInfo/IgnoreTechPrereqs
+
+- Value: a node with `iEras` (v2). Omitted or 0, it does nothing.
+- A technology can be researched without its prerequisites if its era is at most `iEras` eras after your current era (the latest era of the technologies you know). 1 means the technologies of the current era and the next one. When you get a technology of the next era, your current era goes up and you reach further. The research cost does not change.
+- It works for the choice of a free technology (the Oracle and so on) and for the technology that a great person discovers. It does not work for technology trades and the technologies of goody huts.
+- The research queue does not add the prerequisites of a technology whose prerequisites can be skipped. The AI uses it as it is.
+- The text shows one line.
+- Python: `CyPlayer.getIgnoreTechPrereqEras()`, `canIgnoreTechPrereqs(eTech)`, `isTechPrereqsKnown(eTech, bTrade)`.
+
+```xml
+<IgnoreTechPrereqs>
+	<iEras>1</iEras>
+</IgnoreTechPrereqs>
 ```
 
 ### TraitInfo/iTechCostModifier
@@ -157,8 +197,7 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 - Value: a list of `<ProcessType>` (wealth, research, culture).
 - Cities can choose that process without its `TechPrereq` (research without Alphabet, wealth without Currency).
 - If the player loses the trait, the process is removed the next time the city checks whether it can continue (as in the base game).
-- Because processes are loaded when a game begins, the text does not show before the game (on the civilization selection screen, for example).
-- The text shows "Processes that can be chosen without technology: Wealth, Research".
+- The text shows "Processes that can be chosen without technology: Wealth, Research" (also before the game, for example on the civilization selection screen).
 - Python: `CyPlayer.isNoTechProcess(eProcess)`, `CvTraitInfo.isNoTechProcess(eProcess)`.
 
 ### TraitInfo/Abilities
@@ -343,25 +382,36 @@ A node that stops obsolescence.
 
 ### TraitInfo/Events
 
-A node with three tags.
+A node with seven tags.
 
 | Tag | Value | Meaning |
 |---|---|---|
-| `bIgnore` | boolean | In the window of a random event, a choice "Ignore this event" is added. It is not added to an event that has no choice that can be picked (and so has no window). The XML of the events is not changed, and it appears also for good events. |
+| `bIgnore` | boolean | In the window of a random event, a choice "Ignore this event" is added. It is not added to an event that has no choice that can be picked (and so has no window). The XML of the events is not changed, and it appears also for good events. It is not added to a trigger with `bNoIgnore`. |
+| `bAvoidBad` | boolean | A bad event (even its best choice has a negative value for the AI) is left out before the pick of a new event, so another event is picked instead. No window appears, and the chance of events does not go down. Not for the triggers that come at once (`iWeight` -1: quests done, the next parts of chains) or have `bNoIgnore`. Events whose effects are written in Python (such as the barbarian uprisings of BtS) do not get a negative value, so they are not left out. |
 | `iChanceChange` | int | Added to the chance for a new event each turn (the `iEventChancePerTurn` of the era out of 100: Ancient 1 to Future 10). With 100 or more, the check passes every turn (then one trigger is chosen by weight from those that can happen). The first 20 turns (`FIRST_EVENT_DELAY_TURNS`) still have no events. |
 | `bNoFirstDelay` | boolean | Removes the waiting time of the first 20 turns: events are checked from the start of the game. |
+| `iChancePercent` | int | A % that multiplies the chance for a new event (the value of the era + `iChanceChange`). 200 makes it three times (Ancient 1% to 3%, Future 10% to 30%). Unlike `iChanceChange`, the factor is the same in every era. |
+| `IgnoreButton` | text key | The text of the `bIgnore` choice (by default "Ignore this event (nothing happens)"). Write the color in the text. If several traits have one, the trait that comes first in the XML wins. |
+| `IgnoreMessages` | list of `<IgnoreMessage>` (text keys) | Texts shown in a small window when an event is ignored. One is picked at random from the texts of all the traits of the player. |
 
 - **Ignore:** nothing of the choices is applied, and the trigger counts as having happened, as when a choice is taken (a trigger that does not repeat never comes again; a global or team trigger also counts for other players; no world news; the `PythonCallback` of the trigger is called, though BtS triggers have none).
 - What cannot be ignored: a quest (ignoring means declining it; choosing it on the reward window loses the reward), a follow-up event that was reserved by a previous choice (the countdown of `AdditionalEvent`; applied without a window), and effects caused by the choice of another nation.
-- It is synchronized in multiplayer. The AI does not use it (it picks with `AI_chooseEvent`).
-- The text shows a line for each (`bNoFirstDelay` gives the value of `FIRST_EVENT_DELAY_TURNS`).
-- Python: `CvTraitInfo.isIgnoreEvents()`, `getEventChanceChange()`, `isNoFirstEventDelay()`, `CyPlayer.isIgnoreEvents()`, `getEventChanceChange()`, `isNoFirstEventDelay()`, `ignoreEvent(iEventTriggeredId)` (call it on every computer in multiplayer).
+- It is synchronized in multiplayer. The AI ignores an event when even its best choice has a negative value for it.
+- The window of `IgnoreMessages` appears only on the computer of the player who ignored the event (it is only a display, not synchronized). It does not appear when the AI ignores an event.
+- The text shows a line for each (`bNoFirstDelay` gives the value of `FIRST_EVENT_DELAY_TURNS`). `IgnoreButton` and `IgnoreMessages` have no line.
+- Python: `CvTraitInfo.isIgnoreEvents()`, `isAvoidBadEvents()`, `getEventChanceChange()`, `isNoFirstEventDelay()`, `getEventChancePercent()`, `getIgnoreEventButton()`, `getNumIgnoreEventMessages()`, `getIgnoreEventMessage(i)`, `CyPlayer.isIgnoreEvents()`, `getEventChanceChange()`, `isNoFirstEventDelay()`, `getEventChancePercent()`, `ignoreEvent(iEventTriggeredId)` (call it on every computer in multiplayer).
 
 ```xml
 <Events>
 	<bIgnore>1</bIgnore>
 	<iChanceChange>10</iChanceChange>
 	<bNoFirstDelay>1</bNoFirstDelay>
+	<iChancePercent>200</iChancePercent>
+	<IgnoreButton>TXT_KEY_MY_IGNORE_EVENT</IgnoreButton>
+	<IgnoreMessages>
+		<IgnoreMessage>TXT_KEY_MY_IGNORE_EVENT_MESSAGE_1</IgnoreMessage>
+		<IgnoreMessage>TXT_KEY_MY_IGNORE_EVENT_MESSAGE_2</IgnoreMessage>
+	</IgnoreMessages>
 </Events>
 ```
 
@@ -377,3 +427,9 @@ A node with three tags.
 ### TraitInfo/iAttitudeChange
 
 - Value: int. The attitude of the other players (the AI) toward this player, +N. The diplomacy screen shows a line "impression by the trait" in the attitude list.
+
+### TraitInfo/bGraphicalOnly (v2)
+
+- Value: boolean. Write it right after `Help`.
+- The trait is left out of the list of traits in the Civilopedia. Its effects do not change.
+- Use it to hide a trait that no leader or civilization has while it stays in the XML. It is a tag common to the Infos of the base game; v2 lets traits have it too.

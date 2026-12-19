@@ -4757,6 +4757,14 @@
 					<bFreeTech>1</bFreeTech>
 				</FreeTech>
 				<FreeTech>
+					<TechType>TECH_AGRICULTURE</TechType>
+					<bFreeTech>1</bFreeTech>
+				</FreeTech>
+				<FreeTech>
+					<TechType>TECH_MINING</TechType>
+					<bFreeTech>1</bFreeTech>
+				</FreeTech>
+				<FreeTech>
 					<TechType>TECH_TEST_DIPLOMACY</TechType>
 					<bFreeTech>1</bFreeTech>
 				</FreeTech>
@@ -4780,6 +4788,10 @@
 				</Leader>
 				<Leader>
 					<LeaderName>LEADER_TEST_SEA</LeaderName>
+					<bLeaderAvailability>1</bLeaderAvailability>
+				</Leader>
+				<Leader>
+					<LeaderName>LEADER_TEST_WRAP</LeaderName>
 					<bLeaderAvailability>1</bLeaderAvailability>
 				</Leader>
 				<Leader>
@@ -4909,6 +4921,10 @@
 			<Leaders>
 				<Leader>
 					<LeaderName>LEADER_TEST_DEMANDER</LeaderName>
+					<bLeaderAvailability>1</bLeaderAvailability>
+				</Leader>
+				<Leader>
+					<LeaderName>LEADER_TEST_NORMAL</LeaderName>
 					<bLeaderAvailability>1</bLeaderAvailability>
 				</Leader>
 			</Leaders>

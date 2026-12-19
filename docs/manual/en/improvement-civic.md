@@ -93,7 +93,7 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 ### ImprovementInfo/bMakesPassable, iPassageMoveCost
 
 - Value: `bMakesPassable` is a boolean, `iPassageMoveCost` is an int.
-- An improvement that can be built on a tile that cannot be passed, such as a peak, and lets land units pass over it (like the Inca tunnels of Civ6). The terrain it can be built on is written in `TerrainMakesValids` (for a peak, `TERRAIN_PEAK`).
+- An improvement that can be built on a tile that cannot be passed, such as a peak, and lets land units pass over it (a path over a mountain that units walk; for a tunnel through a mountain range see [bTunnel](#improvementinfobtunnel)). The terrain it can be built on is written in `TerrainMakesValids` (for a peak, `TERRAIN_PEAK`).
 - Who may pass is decided by the usual rules of borders. `iPassageMoveCost` is an extra movement cost (up to the movement of the unit).
 - Roads can be built, and trade routes and resources connect. The tile is still impassable in the other tests, so a city cannot be built and the yield of the tile stays 0.
 - Before the improvement is built, only workers that can build it can enter the peak, so peaks in the area where it can be built are also used by the paths of workers.
@@ -129,6 +129,83 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 	<TraitType>TRAIT_EXAMPLE</TraitType>
 </PrereqOrTraits>
 <bImpassable>1</bImpassable>
+```
+
+### ImprovementInfo/AdjacentPlotYieldChanges
+
+- Value: list of `<AdjacentPlotYieldChange>` (`<TerrainType>` and `<Yields>`).
+- Not the tile with the improvement but the tiles of the written terrain among its **eight neighbours** get the yields. `TERRAIN_HILL` and `TERRAIN_PEAK` mean hill tiles and peak tiles.
+- The improvements and features of the neighbour do not matter. If there are several such improvements around it, each adds. Only when the improvement tile and the receiving tile have the same owner.
+- It is useless unless citizens can work the receiving tile (a peak only when a trait gives it yields).
+- The help reads like "+1 food (to adjacent peak tiles)". It is not in the forecast of worker jobs.
+- Python: `CvImprovementInfo.getAdjacentPlotYieldChange(eTerrain, eYield)`.
+
+```xml
+<AdjacentPlotYieldChanges>
+	<AdjacentPlotYieldChange>
+		<TerrainType>TERRAIN_PEAK</TerrainType>
+		<Yields>
+			<iYield>1</iYield>
+		</Yields>
+	</AdjacentPlotYieldChange>
+</AdjacentPlotYieldChanges>
+```
+
+### ImprovementInfo/bEnemyTerritory
+
+- Value: boolean. Write it together with `bOutsideBorders` 1 of the base game.
+- An improvement that can also be built in the territory of an enemy you are at war with (a base such as a castle built overnight). While it is in enemy territory, the units on its tile of a team at war with the tile owner still get `iDefenseModifier`, `iHealRateChange` and `iRangeDefenseModifier` (the range does not spread; only the tile). On neutral land they apply to the units on it too.
+- The old improvement is destroyed (`bPermanent` improvements and those in the `LockedImprovements` of a trait cannot be replaced).
+- In enemy territory it does not act as a city, so city healing, promotions and garrison effects do not apply. The AI does not pillage one that it can use itself.
+- To let units with a combat class build it, use the promotion tag `Construction` (`promotion.md`).
+- Python: `CvImprovementInfo.isEnemyTerritory()`.
+
+### ImprovementInfo/bTunnel
+
+- Value: boolean.
+- The entrance of a tunnel through a mountain range. Write `TERRAIN_PEAK` in `TerrainMakesValids` and build it on a peak. Only workers that can build it can enter the peak before it is built.
+- Peaks joined in any of eight directions make one range. When a range has two or more entrances:
+  - Land units can pass its peaks (in the territory of a civilization you are at war with, only units that can use enemy roads). Other civilizations can use it too.
+  - Moving inside the range costs the minimum (1/60). Entering an entrance and leaving the range cost the normal amount.
+  - Units cannot stop inside. The only way in and out is through the entrances.
+  - In the trade network it works as a road, joined to the tiles outside at the entrances.
+- Units that could enter peaks without a tunnel (`bCanMoveImpassable`, the trait `PassableTerrains` and so on) work as before.
+- The AI workers make entrances in ranges with fewer than two.
+- The help appears. The help of a peak tile shows the number of entrances of its range.
+- Python: `CvImprovementInfo.isTunnel()`.
+
+### ImprovementInfo/Transform
+
+- Value: a node. `iTurns` and `NewImprovementType` are required.
+- When citizens have worked the tile for a total of `iTurns` turns, the improvement changes (for worn-out slash-and-burn fields, or for improvements that make the land better). Only worked turns count, and they go back to 0 when the improvement changes. `iTurns` scales with the game speed, like the growth of cottages.
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `iTurns` | int | Worked turns until the change. |
+| `NewImprovementType` | improvement or `NONE` | The improvement after the change. `NONE` removes it. The same improvement stays and counts from 0 again. |
+| `bAbsorbBonus` | boolean | The resource the improvement provides to the trade network disappears from the map, and the city that worked it absorbs it as a free resource. |
+| `PlotChanges` | list of `<PlotChange>` (`PlotType` to `NewPlotType`) | Changes flatland and hills. `PLOT_LAND`, `PLOT_HILLS`, `PLOT_PEAK` (a peak only as the old type). |
+| `TerrainChanges` | list of `<TerrainChange>` (`TerrainType` to `NewTerrainType`) | Changes a land terrain. |
+| `FeatureChanges` | list of `<FeatureChange>` (`FeatureType` to `NewFeatureType`) | Changes a feature. `NewFeatureType` `NONE` removes it; `FeatureType` `NONE` places one on land without a feature. |
+
+- The order is: absorbing the resource, flatland and hills, terrain, removing features that cannot stay, features, improvement. Each of the three lists uses only the first matching pair (one step per change).
+- An improvement that cannot be built on the changed land disappears. The traits and technologies the job needs are not checked.
+- It is a property of the improvement, so it happens whichever civilization works the tile. The owner gets a message. The tile help shows the turns left, and the improvement help what will happen.
+- The AI works the tiles and rebuilds without taking the change into account.
+- Python: `CvImprovementInfo.getTransformTurns()`, `getTransformImprovement()`, `isTransformAbsorbBonus()`, `getNumTransformPlotChanges()`, `getTransformPlotChangeFrom(i)`, `getTransformPlotChangeTo(i)` (the same for `Terrain` and `Feature`), `CyGame.getImprovementTransformTurns(eImprovement)`, `CyPlot.getTransformProgress()`, `getTransformTurnsLeft()`, `CyCity.getAbsorbedBonus(eBonus)`.
+
+```xml
+<Transform>
+	<iTurns>10</iTurns>
+	<NewImprovementType>NONE</NewImprovementType>
+	<bAbsorbBonus>1</bAbsorbBonus>
+	<TerrainChanges>
+		<TerrainChange>
+			<TerrainType>TERRAIN_GRASS</TerrainType>
+			<NewTerrainType>TERRAIN_PLAINS</NewTerrainType>
+		</TerrainChange>
+	</TerrainChanges>
+</Transform>
 ```
 
 ## Worker jobs
@@ -191,6 +268,21 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 	<UnitsFromBuild>BUILD_ROAD</UnitsFromBuild>
 </BuildInfo>
 ```
+
+### BuildInfo/bFromAdjacentPlot
+
+- Value: boolean.
+- A human player picks the tile to build on (the tile of the unit or one of its eight neighbours) before the job starts. Pressing the job button turns the tiles where it can be built green, and clicking one starts the job. A right click and the like cancel it.
+- The chosen tile is sent with the order, so it is synchronized and saved. The AI (also automated workers) still works on the tile it is on.
+- For improvements on impassable tiles (`bMakesPassable`, `bTunnel`). A human worker no longer enters the impassable tile for such a job.
+- The help of the button has one line about it.
+
+### BuildInfo/DisableTraits
+
+- Value: list of `<TraitType>`.
+- A player with one of the traits cannot do the job (checked after `PrereqOrTraits`). Improvements already on the map stay and can be used. The AI does not build it either.
+- The trait help says "cannot build: ...", and the improvement help "a player with these traits cannot build it: ...".
+- Python: `CvBuildInfo.getNumDisableTraits()`, `getDisableTraits(i)`.
 
 ## Specialists
 
@@ -270,6 +362,23 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 	</PrereqOrTraits>
 	<ReplacedCivic>CIVIC_DECENTRALIZATION</ReplacedCivic>
 </CivicInfo>
+```
+
+### CivicInfo/DisableTraits
+
+- Value: a list of `<TraitType>` (the same form as `PrereqOrTraits`). New in v2.
+- A player who has one of the traits cannot adopt this civic. It is the counterpart of `PrereqOrTraits` (a player needs one of the traits to adopt the civic). To fix a civic option to one civic, write the trait in all the other civics of that option.
+- The civics screen shows it as a civic that cannot be adopted. But a civic that replaces another (`ReplacedCivic`) is not shown: the original is shown in its place. The popup "Adopt X?" that appears when a technology is learned is not shown for it.
+- If the player gains the trait during the game, at the start of the next turn the civic of that option is changed to the first one that can be adopted, without anarchy (if none can be adopted, it stays). The starting civics are not stopped.
+- The text of the civic shows "Cannot be adopted with: ..." (the Civilopedia shows all the traits; in the game only your own traits), and the text of the trait shows "Cannot adopt: Slavery".
+- v2 still reads `ForbiddenCivics` of v1.0, which was written in the trait (deprecated, see [trait-rules.md](trait-rules.md)).
+- Python: `CvCivicInfo.getNumDisableTraits()`, `getDisableTraits(i)`.
+
+```xml
+<!-- CIVIC_SLAVERY -->
+<DisableTraits>
+	<TraitType>TRAIT_EXAMPLE</TraitType>
+</DisableTraits>
 ```
 
 ### CivicInfo/bNoForcedCivics
@@ -374,6 +483,16 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 </Wander>
 ```
 
+## Technologies
+
+### TechInfo/DisableTraits
+
+- Value: list of `<TraitType>`.
+- For the team of a player with one of the traits the technology does not exist. It cannot be researched, traded, stolen or received from a hut and so on, and it is not a prerequisite of later technologies (it is removed from `AndPreReqs`, and counts as absent in `OrPreReqs`). Units, buildings and so on that require it still cannot be made.
+- A technology they already have is not lost. It is per team, so other players of the same team cannot research it either.
+- It is shown in the help of both the technology and the trait.
+- Python: `CvTechInfo.getNumDisableTraits()`, `getDisableTraits(i)`.
+
 ## Traits from civics, buildings and technologies
 
 ### CivicInfo/FreeTraits (also in BuildingInfo and TechInfo)
@@ -402,6 +521,18 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 - The text does not show it.
 - Python: `CvEventTriggerInfo.getNumPrereqOrTraits()`, `getPrereqOrTraits(i)`.
 
+### EventTriggerInfo/bNoIgnore
+
+- Value: boolean.
+- The choice of `Events/bIgnore` of the traits does not appear for this trigger. An AI with `bIgnore` does not ignore it, and `Events/bAvoidBad` does not leave it out. The tag keeps a chain of events (a story) from stopping halfway.
+- The choices taken in this trigger (and the links that they reserve in `EventTimes`) stay recorded for the rest of the game. In BtS the record of a choice that is not a quest is forgotten after 2 turns, so a part without `bNoIgnore` cannot be the condition of a part some turns later.
+- The text does not show it. It is not exposed to Python.
+- **How to make a chain of events** (with the tags of BtS):
+  - Give the triggers from the second part on `PrereqEvents` (it happens when all the listed choices were taken) and `iWeight` -1 (it comes at once when the conditions are met).
+  - Give every choice of the part before a "link" choice without effects in `EventTimes`. It is applied without a window some turns later (longer at slower game speeds) and is the condition of the next part, so any choice leads on. The window of the next part comes one turn after the link.
+  - With `canDoUnchosen` in the `PythonCanDo` of a choice, it cannot be taken if the same thing was taken in another part (it stays grey). The same thing is the type without its number at the end (`EVENT_X_WISH_GOLD_1`, `_2` and `_3` are one wish in three parts).
+  - The Python functions of events go in `EntryPoints\CvRandomEventInterface.py` (they cannot be found in other files).
+
 ### ProcessInfo/PrereqOrTraits
 
 - Value: a list of `<TraitType>`.
@@ -409,7 +540,7 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 - `CIV4ProcessInfo.xml` is the one of Warlords (J) (BtS (J) does not have it).
 - If you set `TechPrereq` to `NONE`, it can be chosen without a technology (the base game did not consider `NONE`).
 - The base game has no production of espionage points, but if you add a process with a value in the fourth entry of `ProductionToCommerceModifiers` (espionage), hammers can be turned into espionage points.
-- The text of the trait shows "Unique production: Espionage" (not in the text before the game starts).
+- The text of the trait shows "Unique process: Espionage (100% of [production] into [espionage])".
 
 ```xml
 <ProcessInfo>
@@ -443,6 +574,30 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 <PrereqOrTraits>
 	<TraitType>TRAIT_EXAMPLE</TraitType>
 </PrereqOrTraits>
+```
+
+### ProjectInfo/RelocateDirection
+
+- Value: `DIRECTION_NORTH` to `DIRECTION_NORTHWEST`. Omitted: a normal project.
+- When it is completed, the city that built it moves 1 tile in that direction (with the trait `RelocateWaterRanges`, across water to the land beyond). It stays the same city with new coordinates, so population, food, culture, buildings, settled great people and so on all stay.
+- **Conditions to move:** a land tile with no visible enemy where a city can be founded (the distance between cities includes the trait `iMinCityRangeChange`). Directions that do not meet them are not on the production list.
+- The units of your team in the city move with it. The old place does not become ruins.
+- Select a city that is producing a move to see the destination and its city area in green.
+- To build it again and again set `iMaxTeamInstances` and `iMaxGlobalInstances` to -1, and limit who can use it with `PrereqOrTraits`.
+- The usual handling of a project (the announcement, the number of projects of the team) does not happen. The trait hook `PyOnProjectBuilt` is called.
+- The AI uses it too when a direction is clearly better than where the city is. The automated production of a human city does not choose it.
+- Python: `CvProjectInfo.getRelocateDirection()`, `CyCity.canRelocate(eDirection)`, `relocate(eDirection)` (call it on every computer).
+
+```xml
+<ProjectInfo>
+	<Type>PROJECT_EXAMPLE_MOVE_NORTH</Type>
+	<PrereqOrTraits>
+		<TraitType>TRAIT_EXAMPLE</TraitType>
+	</PrereqOrTraits>
+	<iMaxGlobalInstances>-1</iMaxGlobalInstances>
+	<iMaxTeamInstances>-1</iMaxTeamInstances>
+	<RelocateDirection>DIRECTION_NORTH</RelocateDirection>
+</ProjectInfo>
 ```
 
 ## Hooks of technologies, civics and units

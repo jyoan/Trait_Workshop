@@ -59,6 +59,32 @@ int plotCityXY(const CvCity* pCity, const CvPlot* pPlot)
 	return iIndex;
 }
 
+// TERRAIN_PEAK and TERRAIN_HILL (added by this mod): looked up at the first call after the terrains are loaded. The index of
+// an info does not change while the game runs (loading another mod restarts it). NO_TERRAIN if the XML has no such terrain
+TerrainTypes getPeakTerrain()
+{
+	static TerrainTypes s_ePeakTerrain = NO_TERRAIN;
+
+	if (s_ePeakTerrain == NO_TERRAIN)
+	{
+		s_ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	}
+
+	return s_ePeakTerrain;
+}
+
+TerrainTypes getHillTerrain()
+{
+	static TerrainTypes s_eHillTerrain = NO_TERRAIN;
+
+	if (s_eHillTerrain == NO_TERRAIN)
+	{
+		s_eHillTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
+	}
+
+	return s_eHillTerrain;
+}
+
 CardinalDirectionTypes getOppositeCardinalDirection(CardinalDirectionTypes eDir)
 {
 	return (CardinalDirectionTypes)((eDir + 2) % NUM_CARDINALDIRECTION_TYPES);
@@ -1274,6 +1300,31 @@ int changeIrrigated(FAStarNode* parent, FAStarNode* node, int data, const void* 
 }
 
 
+// Tunnels (bTunnel of the improvements, added by this mod): a unit of the group that goes through the tunnel there
+static bool isGroupTunnelOnlyPlot(CvSelectionGroup* pSelectionGroup, const CvPlot* pPlot)
+{
+	CLLNode<IDInfo>* pUnitNode = pSelectionGroup->headUnitNode();
+	CvUnit* pLoopUnit;
+
+	if (!pPlot->isTunnelActive())
+	{
+		return false;
+	}
+
+	while (pUnitNode != NULL)
+	{
+		pLoopUnit = ::getUnit(pUnitNode->m_data);
+		pUnitNode = pSelectionGroup->nextUnitNode(pUnitNode);
+
+		if (pLoopUnit->isTunnelOnlyPlot(pPlot))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 int pathDestValid(int iToX, int iToY, const void* pointer, FAStar* finder)
 {
 	PROFILE_FUNC();
@@ -1298,6 +1349,12 @@ int pathDestValid(int iToX, int iToY, const void* pointer, FAStar* finder)
 	}
 
 	if (pSelectionGroup->getDomainType() == DOMAIN_IMMOBILE)
+	{
+		return FALSE;
+	}
+
+	// No stop inside a tunnel (added by this mod)
+	if (isGroupTunnelOnlyPlot(pSelectionGroup, pToPlot))
 	{
 		return FALSE;
 	}
@@ -1572,6 +1629,21 @@ int pathValid(FAStarNode* parent, FAStarNode* node, int data, const void* pointe
 				return FALSE;
 			}
 		}
+	}
+
+	// In and out of a tunnel only at an entrance (added by this mod)
+	if (!pFromPlot->isTunnelStep(pToPlot))
+	{
+		if (isGroupTunnelOnlyPlot(pSelectionGroup, pFromPlot) || isGroupTunnelOnlyPlot(pSelectionGroup, pToPlot))
+		{
+			return FALSE;
+		}
+	}
+
+	// No step across a wall of a labyrinth of a player at war with the group (added by this mod, CvLabyrinth.cpp)
+	if (pSelectionGroup->getDomainType() != DOMAIN_AIR && pFromPlot->isLabyrinthStepBlocked(pToPlot, pSelectionGroup->getHeadTeam()))
+	{
+		return FALSE;
 	}
 
 	if (pSelectionGroup->atPlot(pFromPlot))

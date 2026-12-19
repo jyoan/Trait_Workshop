@@ -25,8 +25,8 @@
 | `iTradeRoutes` | 整数 | 全都市の交易路。 | 開始時 |
 | `iExpInBorderModifier` | 整数（%） | 国境内の戦闘の経験値。 | 開始時 |
 | `YieldModifiers` | `<iYield>` のリスト | 全都市の産出の補正（%）。 | 開始時 |
-| `CapitalYieldModifiers` | `<iYield>` のリスト | 首都の産出の補正（%）。 | 開始時 |
-| `CapitalCommerceModifiers` | `<iCommerce>` のリスト | 首都の商業の補正（%）。 | 開始時 |
+| `CapitalYieldModifiers` | `<iYield>` のリスト | 首都の産出の補正（%）。**v2 で非推奨**: [CityEffects](trait-cities.md#traitinfocityeffects) の `bCapital` の項目の `YieldModifiers` に書く。 | そのつど |
+| `CapitalCommerceModifiers` | `<iCommerce>` のリスト | 首都の商業の補正（%）。**v2 で非推奨**: `CityEffects` の `bCapital` の項目の `CommerceModifiers` に書く。 | そのつど |
 | `SpecialistExtraCommerces` | `<iCommerce>` のリスト | 専門家（どの種類でも）1 人あたりの商業。 | 開始時 |
 | `SpecialistExtraYields` | `<iYield>` のリスト | 専門家（どの種類でも）1 人あたりの産出。 | 開始時 |
 | `YieldChanges` | `<iYield>` のリスト | 全都市の産出（固定値）。 | そのつど |
@@ -117,13 +117,14 @@
 
 ### TraitInfo/Water
 
-水に関する 3 つのタグを持つノード。
+水に関する 4 つのタグを持つノード。
 
 | タグ | 値 | 意味 |
 |---|---|---|
 | `RiverEdgeYieldPercents` | `<iYield>` のリスト | タイルの辺のうち川が流れている本数（0〜4。陸のタイルどうしの辺だけ）に応じた産出。値は川の辺 1 本につき産出の何 % か。本数をかけて 100 で割り、切り捨てる（100 なら 1 本につき +1、34 なら 3 本で +1、50 なら 2 本で +1）。プレイヤーの領土の、川沿いの通行できるタイルに足す。 |
 | `LakeYieldChanges` | `<iYield>` のリスト | プレイヤーの領土の湖のタイルの産出。湖は小さな水域（`LAKE_MAX_AREA_SIZE` 以下）。 |
 | `LakeYieldChangesPerEra` | `<iYield>` のリスト | `LakeYieldChanges` と同じだが、今の時代をかける。 |
+| `LongAqueduct` | ノード | 水道橋が離れた水源まで届く（下の節）。 |
 
 - `RiverEdgeYieldPercents` の説明文は、本数ごとの値で出る（たとえば「川の流れる辺が 1・2・3・4 本のタイル: 0・0・+1・+1 食料」）。
 - Python: `CyPlot.getRiverEdgeCount()`、`CvTraitInfo.getRiverEdgeYieldPercent(i)`、`CyPlayer.getTraitRiverEdgeYieldPercent(eYield)`、`CvTraitInfo.getLakePlotYieldChangePerEra(eYield)`。
@@ -138,6 +139,59 @@
 		<iYield>1</iYield>
 	</LakeYieldChanges>
 </Water>
+```
+
+#### TraitInfo/Water/LongAqueduct
+
+都市の水道橋が、離れた水源まで届くようになります（v2）。
+
+| タグ | 値 | 意味 |
+|---|---|---|
+| `BuildingClassType` | 建物クラス | この建物が都市にある間だけ効く（陳腐化していれば効かない）。水道橋の絵が出るのは、元のゲームの水道橋だけ。 |
+| `iRange` | int（最大 4） | 水源を探す距離。 |
+| `bFreshWater` | boolean | 水道のタイルと、その隣のタイルが淡水になる。灌漑や都市の淡水の衛生にも効く。 |
+| `iHealthPerPlot` | int | 水源までの距離 1 タイルにつき、都市の衛生（長さは 1〜4）。 |
+| `PlotYieldChanges` | `<iYield>` のリスト | 水道が通る自国のタイルと、終点の水源のタイルの産出。水道が何本通っても 1 回。山岳のような通行できないタイルには付かない。 |
+
+- **水源**は、範囲の中でいちばん遠い山岳・湖・オアシス（淡水を与える地形の特徴）です。間に海があるものは選びません。範囲になければ、隣の丘陵を長さ 1 の水源にします。
+- **水道**は、都市と水源を結ぶ直線のタイル（両端を除く）です。
+- 複数の志向にあるときは、`iRange` は最大、衛生と産出は合計、`bFreshWater` はどれか 1 つが持てば有効です。
+- 開拓者や自分の都市を選ぶと、レンズに水道と水源が出ます。AI は、都市の場所の評価と水道橋の評価に入れます。
+- 水道橋の絵を伸ばすために `CIV4DetailManager.xml` を変えています。`AQUEDUCT_PLOT_SEARCH_DIST` は、DLL の最大の距離と同じ 4 のままにしてください。
+- Python: `CvTraitInfo.getLongAqueductRange()`・`getLongAqueductBuildingClass()`・`isLongAqueductFreshWater()`・`getLongAqueductHealthPerPlot()`・`getLongAqueductPlotYieldChange(eYield)`、`CyCity.getAqueductLength()`、`CyPlot.isAqueduct()`。
+
+```xml
+<Water>
+	<LongAqueduct>
+		<BuildingClassType>BUILDINGCLASS_AQUEDUCT</BuildingClassType>
+		<iRange>4</iRange>
+		<bFreshWater>1</bFreshWater>
+		<iHealthPerPlot>1</iHealthPerPlot>
+		<PlotYieldChanges>
+			<iYield>0</iYield>
+			<iYield>0</iYield>
+			<iYield>1</iYield>
+		</PlotYieldChanges>
+	</LongAqueduct>
+</Water>
+```
+
+### TraitInfo/BonusCountYields
+
+企業のように、都市が使える資源の個数に応じて、都市の産出が増えます（v2）。
+
+- 値: `<BonusCountYield>`（`<BonusType>` と `<YieldsProduced>`）のリスト。`<iYield>` は食料・生産力・商業の順で、企業と同じ 1/100 単位です（50 = 0.5）。
+- 個数には、開発した資源、交易網でつながった資源と輸入、施設の変化（`Transform`）で吸収した資源が入ります。
+- 産出ごとに合計してから切り上げます。維持費はかかりません。建物などの % の補正が掛かります。
+- 説明文は産出と値ごとに 1 行です。Python は `CvTraitInfo.getBonusCountYield(iBonus, iYield)`。
+
+```xml
+<BonusCountYields>
+	<BonusCountYield>
+		<BonusType>BONUS_WHEAT</BonusType>
+		<YieldsProduced><iYield>50</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+	</BonusCountYield>
+</BonusCountYields>
 ```
 
 ### TraitInfo/BonusYieldChanges
@@ -345,10 +399,11 @@
 
 ### TraitInfo/NearbyCityCommerce
 
-- 値: `iRange`（タイル数）、`CommerceChanges`（`<iCommerce>` のリスト）、`bDoubleInCapital` を持つノード。
+- 値: `iRange`（タイル数）、`CommerceChanges`（`<iCommerce>` のリスト）を持つノード。
 - プレイヤーの各都市が、`iRange` タイル以内にある自分のほかの都市 1 つにつき、商業を得る。距離はタイルの距離（都市圏と同じ形。範囲 3 なら 37 タイル）。海の向こうや別の大陸の都市も数える。自分自身は数えない。
-- `bDoubleInCapital` が 1 なら、首都では値を 2 倍にする。
-- 複数の志向があれば、志向ごとにその範囲で数え、首都の 2 倍も志向ごとにかけてから足す。
+- v2 から [CityEffects](trait-cities.md#traitinfocityeffects) の `CityEffect` の中にも書ける。そのときは条件を満たす都市だけが受け取る（数える相手の都市には条件をかけない）。
+- 複数の志向・項目があれば、それぞれの範囲で数えて足す。
+- **`bDoubleInCapital`（v2 で非推奨）**: 1 なら首都では値を 2 倍にする。v2 では同じ `NearbyCityCommerce` を `bCapital` の `CityEffect` にもう 1 つ書く。古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
 - そのつど数え直す。都市の建設・喪失、遷都、志向の変化で更新される。
 - 内訳に「近隣の都市（志向）」の行が出る。
 
@@ -360,7 +415,6 @@
 		<iCommerce>0</iCommerce>
 		<iCommerce>1</iCommerce>
 	</CommerceChanges>
-	<bDoubleInCapital>1</bDoubleInCapital>
 </NearbyCityCommerce>
 ```
 
@@ -399,6 +453,15 @@
 - 値: `<BonusHappinessChange>`（`<BonusType>`、`<iHappinessChange>`）と `<BonusHealthChange>`（`<BonusType>`、`<iHealthChange>`）のリスト。
 - その資源を持つ全都市の幸福・健康。資源ごとに、正の値は幸福、負の値は不満として数える。
 - 内訳に「資源（志向）により」の行が出る。都市画面の資源の欄の値にも含まれる。
+
+### TraitInfo/iBonusStackLimit
+
+- 値: int。同じ資源を複数持つ都市で、その資源の幸福・衛生を、持っている数だけ重ねて数えます。値は重ねて数える個数の上限です（2 なら 2 個分まで）。-1 で上限なし、0（省略）は元のゲームと同じ 1 個分です。複数の志向にあるときは、いちばん緩い値です。
+- 2 個目以降も、1 個分の値を丸ごと数えます（資源そのもの、建物の `BonusHappinessChanges`・`BonusHealthChanges`、志向の同名のタグ）。
+- 数は、都市が使える数です（交易網の中の数。輸入・企業の分も含みます）。`bModifierPerBonus` の資源は対象外です（もともと 1 個ごとに数えます）。
+- 重ねた分は「資源（志向）により」の行に出ます。そのつど計算するので、既存のセーブにも効きます。
+- AI は、重ねた分が要るか（幸福・衛生の余裕）を考えて、資源を売り買いします。
+- Python: `CyPlayer.getBonusStackLimit()`。
 
 ### TraitInfo/CommerceHappinesses、CommerceHealths
 

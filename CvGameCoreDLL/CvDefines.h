@@ -22,6 +22,8 @@
 #define RANDPLOT_PASSIBLE											(0x00000010)
 #define RANDPLOT_NOT_VISIBLE_TO_CIV						(0x00000020)
 #define RANDPLOT_NOT_CITY											(0x00000040)
+// The spawn of barbarian units: RANDPLOT_NOT_VISIBLE_TO_CIV without the teams of Barbarian/bSpawnInSight (added by this mod)
+#define RANDPLOT_BARBARIAN_SPAWN							(0x00000080)
 
 #ifdef _USRDLL
 #define MAX_CIV_PLAYERS												(18)
@@ -53,6 +55,10 @@
 #define BARBARIAN_PLAYER											((PlayerTypes)MAX_CIV_PLAYERS)
 #define BARBARIAN_TEAM												((TeamTypes)MAX_CIV_TEAMS)
 
+// The longest aqueduct of Water/LongAqueduct of the traits, in plots. AQUEDUCT_PLOT_SEARCH_DIST of CIV4DetailManager.xml must be
+// the same number, see CvPlot::getAqueductSourceWeight (added by this mod)
+#define MAX_LONG_AQUEDUCT_RANGE								(4)
+
 // Char Count limit for edit boxes
 #define PREFERRED_EDIT_CHAR_COUNT							(15)
 #define MAX_GAMENAME_CHAR_COUNT								(32)
@@ -70,12 +76,14 @@
 #define DIRECTION_DIAMETER										((DIRECTION_RADIUS * 2) + 1)
 #define CITY_HOME_PLOT												(0)
 // City plot radius (changed by this mod): each city has its own radius (CvCity::getPlotRadius), up to
-// CITY_PLOTS_MAX_RADIUS. City plot indexes go ring by ring (0, 1-8, 9-20, 21-36), so a city with radius r
+// CITY_PLOTS_MAX_RADIUS. City plot indexes go ring by ring (0, 1-8, 9-20, 21-36, 37-56), so a city with radius r
 // uses the indexes below calculateNumCityPlots(r). The first 21 are the same as in BtS.
 // NUM_CITY_PLOTS, CITY_PLOTS_RADIUS and CITY_PLOTS_DIAMETER were removed so that every use had to be revised.
 #define CITY_PLOTS_DEFAULT_RADIUS								(2)
-#define CITY_PLOTS_MAX_RADIUS									(3)
+#define CITY_PLOTS_MAX_RADIUS									(4)
 #define NUM_DEFAULT_CITY_PLOTS									(CITY_PLOTS_DEFAULT_RADIUS * (CITY_PLOTS_DEFAULT_RADIUS + 3) * 2 + 1)
+// Saves made before the fourth ring existed have the plots of radius 3
+#define NUM_RADIUS_3_CITY_PLOTS									(37)
 #define NUM_MAX_CITY_PLOTS										(CITY_PLOTS_MAX_RADIUS * (CITY_PLOTS_MAX_RADIUS + 3) * 2 + 1)
 #define CITY_PLOTS_MAX_DIAMETER								((CITY_PLOTS_MAX_RADIUS * 2) + 1)
 

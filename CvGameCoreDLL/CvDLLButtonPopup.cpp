@@ -299,6 +299,11 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 
 			CvMessageControl::getInstance().sendDoTask(info.getData1(), TASK_GIFT, info.getData2(), -1, false, false, false, false);
 		}
+		else if (pPopupReturn->getButtonClicked() == 4)
+		{
+			// Barbarian/bHandOverCities of the traits (added by this mod): CvCity::doTask hands it over
+			CvMessageControl::getInstance().sendDoTask(info.getData1(), TASK_GIFT, BARBARIAN_PLAYER, -1, false, false, false, false);
+		}
 		else if (pPopupReturn->getButtonClicked() == 3)
 		{
 			CvCity* pCity = GET_PLAYER(GC.getGameINLINE().getActivePlayer()).getCity(info.getData1());
@@ -1466,6 +1471,11 @@ bool CvDLLButtonPopup::launchRazeCityPopup(CvPopup* pPopup, CvPopupInfo &info)
 	{
 		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_POPUP_RAZE_CAPTURED_CITY").c_str(), NULL, 1, WIDGET_GENERAL);
 	}
+	// Barbarian/bHandOverCities of the traits (added by this mod)
+	if (player.canHandOverToBarbarians(pNewCity))
+	{
+		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_POPUP_HAND_OVER_CITY_TO_BARBARIANS").c_str(), NULL, 4, WIDGET_GENERAL);
+	}
 	if (bGift)
 	{
 		szBuffer = gDLL->getText("TXT_KEY_POPUP_RETURN_ALLIED_CITY", GET_PLAYER(eHighestCulturePlayer).getCivilizationDescriptionKey());
@@ -2547,10 +2557,11 @@ bool CvDLLButtonPopup::launchEventPopup(CvPopup* pPopup, CvPopupInfo &info)
 		return false;
 	}
 
-	// bIgnoreEvents of the traits (added by this mod): one more choice that ignores the event (OnOkClicked)
-	if (kActivePlayer.isIgnoreEvents())
+	// bIgnoreEvents of the traits (added by this mod): one more choice that ignores the event (OnOkClicked). Not for a trigger
+	// with bNoIgnore
+	if (kActivePlayer.isIgnoreEvents() && !kTrigger.isNoIgnore())
 	{
-		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_POPUP_IGNORE_EVENT").c_str(), ARTFILEMGR.getInterfaceArtInfo("INTERFACE_EVENT_BULLET")->getPath(), GC.getNumEventInfos() + 1, WIDGET_GENERAL, -1, -1);
+		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, kActivePlayer.getIgnoreEventButtonText().c_str(), ARTFILEMGR.getInterfaceArtInfo("INTERFACE_EVENT_BULLET")->getPath(), GC.getNumEventInfos() + 1, WIDGET_GENERAL, -1, -1);
 	}
 
 	if (kTrigger.isPickCity())

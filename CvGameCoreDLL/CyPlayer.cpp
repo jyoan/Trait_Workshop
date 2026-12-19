@@ -2066,11 +2066,6 @@ bool CyPlayer::canDoCivicByTraits(int /*CivicTypes*/ eCivic)
 	return m_pPlayer ? m_pPlayer->canDoCivicByTraits((CivicTypes)eCivic) : false;
 }
 
-bool CyPlayer::isForbiddenCivic(int /*CivicTypes*/ eCivic)
-{
-	return m_pPlayer ? m_pPlayer->isForbiddenCivic((CivicTypes)eCivic) : false;
-}
-
 bool CyPlayer::canBuildByTraits(int /*BuildTypes*/ eBuild)
 {
 	return m_pPlayer ? m_pPlayer->canBuildByTraits((BuildTypes)eBuild) : false;
@@ -2322,6 +2317,92 @@ int CyPlayer::getLiberationAttitude(int /*PlayerTypes*/ ePlayer)
 	return (m_pPlayer && ePlayer >= 0 && ePlayer < MAX_PLAYERS) ? m_pPlayer->getLiberationAttitude((PlayerTypes)ePlayer) : 0;
 }
 
+// Excommunication of the traits (added by this mod)
+int CyPlayer::getExcommunicationAttitude()
+{
+	return m_pPlayer ? (int)m_pPlayer->getExcommunicationAttitude() : -1;
+}
+
+bool CyPlayer::canExcommunicate(int /*PlayerTypes*/ eTarget)
+{
+	return (m_pPlayer && eTarget >= 0 && eTarget < MAX_PLAYERS) ? m_pPlayer->canExcommunicate((PlayerTypes)eTarget) : false;
+}
+
+bool CyPlayer::isAlwaysSecretaryGeneral(int /*VoteSourceTypes*/ eVoteSource)
+{
+	return (m_pPlayer && eVoteSource >= 0 && eVoteSource < GC.getNumVoteSourceInfos()) ? m_pPlayer->isAlwaysSecretaryGeneral((VoteSourceTypes)eVoteSource) : false;
+}
+
+int CyPlayer::getVoteSourceExtraVotesPercent(int /*VoteSourceTypes*/ eVoteSource)
+{
+	return (m_pPlayer && eVoteSource >= 0 && eVoteSource < GC.getNumVoteSourceInfos()) ? m_pPlayer->getVoteSourceExtraVotesPercent((VoteSourceTypes)eVoteSource) : 0;
+}
+
+int CyPlayer::getVoteSourceIntervalPercent(int /*VoteSourceTypes*/ eVoteSource)
+{
+	return (m_pPlayer && eVoteSource >= 0 && eVoteSource < GC.getNumVoteSourceInfos()) ? m_pPlayer->getVoteSourceIntervalPercent((VoteSourceTypes)eVoteSource) : 0;
+}
+
+int CyPlayer::getExcommunicationReligion()
+{
+	return m_pPlayer ? (int)m_pPlayer->getExcommunicationReligion() : -1;
+}
+
+int CyPlayer::getExcommunicationUnhappiness()
+{
+	return m_pPlayer ? m_pPlayer->getExcommunicationUnhappiness() : 0;
+}
+
+int CyPlayer::getExcommunicatedAttitude(int /*PlayerTypes*/ eFromPlayer)
+{
+	return (m_pPlayer && eFromPlayer >= 0 && eFromPlayer < MAX_PLAYERS) ? m_pPlayer->getExcommunicatedAttitude((PlayerTypes)eFromPlayer) : 0;
+}
+
+bool CyPlayer::isExcommunicated(int /*VoteSourceTypes*/ eVoteSource)
+{
+	return m_pPlayer ? m_pPlayer->isExcommunicated((VoteSourceTypes)eVoteSource) : false;
+}
+
+bool CyPlayer::isExcommunicationTradeBanned(int /*PlayerTypes*/ eOther)
+{
+	return (m_pPlayer && eOther >= 0 && eOther < MAX_PLAYERS) ? m_pPlayer->isExcommunicationTradeBanned((PlayerTypes)eOther) : false;
+}
+
+int CyPlayer::getExcommunicationTurnsLeft()
+{
+	return m_pPlayer ? m_pPlayer->getExcommunicationTurnsLeft() : -1;
+}
+
+int CyPlayer::getCrusadeVote()
+{
+	return m_pPlayer ? (int)m_pPlayer->getCrusadeVote() : -1;
+}
+
+int CyPlayer::getCrusadeTurns()
+{
+	return m_pPlayer ? m_pPlayer->getCrusadeTurns() : 0;
+}
+
+int CyPlayer::getCrusadeCooldown()
+{
+	return m_pPlayer ? m_pPlayer->getCrusadeCooldown() : 0;
+}
+
+bool CyPlayer::isCrusader(int /*PlayerTypes*/ ePlayer)
+{
+	return m_pPlayer ? m_pPlayer->isCrusader((PlayerTypes)ePlayer) : false;
+}
+
+int CyPlayer::getCrusadeAttitude(int /*PlayerTypes*/ eFromPlayer)
+{
+	return (m_pPlayer && eFromPlayer >= 0 && eFromPlayer < MAX_PLAYERS) ? m_pPlayer->getCrusadeAttitude((PlayerTypes)eFromPlayer) : 0;
+}
+
+int CyPlayer::getExcommunicationJudgeAttitude(int /*PlayerTypes*/ eTarget)
+{
+	return (m_pPlayer && eTarget >= 0 && eTarget < MAX_PLAYERS && eTarget != m_pPlayer->getID()) ? (int)m_pPlayer->getExcommunicationJudgeAttitude((PlayerTypes)eTarget) : -1;
+}
+
 // NationalWonderMaxChanges of the traits (added by this mod)
 int CyPlayer::getMaxPlayerBuildingClassInstances(int /*BuildingClassTypes*/ eBuildingClass)
 {
@@ -2430,6 +2511,16 @@ int CyPlayer::getMaxNationalWondersPerCity()
 	return m_pPlayer ? m_pPlayer->getMaxNationalWondersPerCity() : -1;
 }
 
+bool CyPlayer::isOneCityChallenge()
+{
+	return m_pPlayer ? m_pPlayer->isOneCityChallenge() : false;
+}
+
+int CyPlayer::getBonusStackLimit()
+{
+	return m_pPlayer ? m_pPlayer->getBonusStackLimit() : 0;
+}
+
 bool CyPlayer::isHumanCanBeVassal()
 {
 	return m_pPlayer ? m_pPlayer->isHumanCanBeVassal() : false;
@@ -2495,6 +2586,36 @@ int CyPlayer::getKnownTechCostLimit()
 	return m_pPlayer ? m_pPlayer->getKnownTechCostLimit() : 0;
 }
 
+int CyPlayer::getKnownTechCostUnknownModifier()
+{
+	return m_pPlayer ? m_pPlayer->getKnownTechCostUnknownModifier() : 0;
+}
+
+int CyPlayer::getIgnoreTechPrereqEras()
+{
+	return m_pPlayer ? m_pPlayer->getIgnoreTechPrereqEras() : 0;
+}
+
+bool CyPlayer::canIgnoreTechPrereqs(int /*TechTypes*/ eTech)
+{
+	return m_pPlayer ? m_pPlayer->canIgnoreTechPrereqs((TechTypes)eTech) : false;
+}
+
+bool CyPlayer::isTechPrereqsKnown(int /*TechTypes*/ eTech, bool bTrade)
+{
+	return m_pPlayer ? m_pPlayer->isTechPrereqsKnown((TechTypes)eTech, bTrade) : false;
+}
+
+bool CyPlayer::makeLabyrinth(int iOpenPercent, int iGateEdges)
+{
+	return m_pPlayer ? m_pPlayer->makeLabyrinth(iOpenPercent, iGateEdges) : false;
+}
+
+bool CyPlayer::hasLabyrinth()
+{
+	return m_pPlayer ? m_pPlayer->hasLabyrinth() : false;
+}
+
 bool CyPlayer::isConquestHeal()
 {
 	return m_pPlayer ? m_pPlayer->isConquestHeal() : false;
@@ -2555,6 +2676,11 @@ bool CyPlayer::isIgnoreEvents()
 	return m_pPlayer ? m_pPlayer->isIgnoreEvents() : false;
 }
 
+bool CyPlayer::isAvoidBadEvents()
+{
+	return m_pPlayer ? m_pPlayer->isAvoidBadEvents() : false;
+}
+
 int CyPlayer::getEventChanceChange()
 {
 	return m_pPlayer ? m_pPlayer->getEventChanceChange() : 0;
@@ -2563,6 +2689,11 @@ int CyPlayer::getEventChanceChange()
 bool CyPlayer::isNoFirstEventDelay()
 {
 	return m_pPlayer ? m_pPlayer->isNoFirstEventDelay() : false;
+}
+
+int CyPlayer::getEventChancePercent()
+{
+	return m_pPlayer ? m_pPlayer->getEventChancePercent() : 0;
 }
 
 bool CyPlayer::isBuyCities()
@@ -2608,6 +2739,16 @@ int CyPlayer::getLendLeaseAttitudeChange()
 int CyPlayer::getLendLeaseAttitudeLimit()
 {
 	return m_pPlayer ? m_pPlayer->getLendLeaseAttitudeLimit() : 0;
+}
+
+bool CyPlayer::isLendLeaseOpenBordersOnly()
+{
+	return m_pPlayer ? m_pPlayer->isLendLeaseOpenBordersOnly() : false;
+}
+
+bool CyPlayer::isLendLeaseMilitaryOnly()
+{
+	return m_pPlayer ? m_pPlayer->isLendLeaseMilitaryOnly() : false;
 }
 
 bool CyPlayer::canLendLeaseTo(int /*PlayerTypes*/ eTarget)
@@ -3098,6 +3239,11 @@ bool CyPlayer::isTributeDemandWaiting()
 int CyPlayer::getExploredPlotCount(int /*ExplorePlotTypes*/ eExplorePlot)
 {
 	return m_pPlayer ? m_pPlayer->getExploredPlotCount((ExplorePlotTypes)eExplorePlot) : 0;
+}
+
+int CyPlayer::getStockedEspionage()
+{
+	return m_pPlayer ? m_pPlayer->getStockedEspionage() : 0;
 }
 
 int CyPlayer::getCivicSlot(int /*CivicOptionTypes*/ eCivicOption, int iSlot)

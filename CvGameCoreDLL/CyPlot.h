@@ -147,6 +147,9 @@ public:
 
 	int getUpgradeProgress();
 	int getUpgradeTimeLeft(int /*ImprovementTypes*/ eImprovement, int /*PlayerTypes*/ ePlayer);
+	int getTransformProgress();	// added by this mod
+	bool isAqueduct();	// added by this mod
+	int getTransformTurnsLeft();	// added by this mod
 
 	void setUpgradeProgress(int iNewValue);
 	void changeUpgradeProgress(int iChange);

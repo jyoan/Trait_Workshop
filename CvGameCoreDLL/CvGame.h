@@ -9,6 +9,8 @@
 #include "CvDeal.h"
 #include "CvRandom.h"
 
+class CvTraitInfo;		// CvInfos.h (added by this mod)
+
 class CvPlot;
 class CvCity;
 class CvReplayMessage;
@@ -47,6 +49,7 @@ public:
 	DllExport void updateScore(bool bForce = false);
 
 	DllExport void updateColoredPlots();
+	void addLabyrinthColoredPlots();	// added by this mod: the walls of the labyrinths that have no picture (CvLabyrinth.cpp)
 	DllExport void updateBlockadedPlots();
 
 	DllExport void updatePlotGroups();
@@ -81,6 +84,9 @@ public:
 	DllExport bool canHandleAction(int iAction, CvPlot* pPlot = NULL, bool bTestVisible = false, bool bUseCache = false) const;
 	DllExport void setupActionCache() const;
 	DllExport void handleAction(int iAction);
+	// bFromAdjacentPlot of the builds (added by this mod): the plot picked in INTERFACEMODE_PYTHON_PICK_PLOT
+	bool isBuildPickPlot(const CvPlot* pPlot) const;
+	bool handleBuildPlotPicked(CvPlot* pPlot);
 
 	bool canDoControl(ControlTypes eControl) const;
 	void doControl(ControlTypes eControl);
@@ -105,6 +111,7 @@ public:
 	TeamTypes findHighestVoteTeam(const VoteTriggeredData& kData) const;
 	int getVoteRequired(VoteTypes eVote, VoteSourceTypes eVoteSource) const;										// Exposed to Python
 	TeamTypes getSecretaryGeneral(VoteSourceTypes eVoteSource) const;												// Exposed to Python
+	TeamTypes getAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// added by this mod
 	bool canHaveSecretaryGeneral(VoteSourceTypes eVoteSource) const;												// Exposed to Python
 	void clearSecretaryGeneral(VoteSourceTypes eVoteSource);
 	void updateSecretaryGeneral();
@@ -128,6 +135,7 @@ public:
 	int goldenAgeLength() const;																					// Exposed to Python
 	int victoryDelay(VictoryTypes eVictory) const;							// Exposed to Python
 	int getImprovementUpgradeTime(ImprovementTypes eImprovement) const;		// Exposed to Python
+	int getImprovementTransformTurns(ImprovementTypes eImprovement) const;		// Exposed to Python: Transform/iTurns with the game speed (added by this mod)
 
 	bool canTrainNukes() const;																		// Exposed to Python
 	DllExport EraTypes getCurrentEra() const;											// Exposed to Python
@@ -136,6 +144,7 @@ public:
 	bool isTraitBonusInGame(BonusTypes eBonus) const;				// added by this mod: PrereqOrTraits of the bonus
 	bool isTraitListInGame(const std::vector<int>& aiTraits) const;	// added by this mod
 	bool isStartingTrait(CivilizationTypes eCivilization, LeaderHeadTypes eLeader, TraitTypes eTrait) const;	// added by this mod
+	bool isMapWrapInGame(bool bNorthSouth) const;	// added by this mod
 	void updateTraitBonuses();										// added by this mod
 	void removeUnusedTraitBonuses();								// added by this mod
 	void doWanderingBonuses();										// added by this mod: iWanderTurns of the bonuses
@@ -270,6 +279,8 @@ public:
 	void changeDiploVote(VoteSourceTypes eVoteSource, int iChange);																					// Exposed to Python
 	bool canDoResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
 	bool isValidVoteSelection(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
+	PlayerTypes getExcommunicationJudge(VoteSourceTypes eVoteSource, PlayerTypes eTarget) const;	// added by this mod
+	bool isVoteTraitValid(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by this mod
 
 	DllExport bool isDebugMode() const;																			// Exposed to Python
 	DllExport void toggleDebugMode();																				// Exposed to Python
@@ -318,6 +329,7 @@ public:
 	DllExport void setGameState(GameStateTypes eNewValue);
 
 	DllExport EraTypes getStartEra() const;																			// Exposed to Python
+	bool isStartEraTech(TechTypes eTech) const;	// added by this mod
 
 	DllExport CalendarTypes getCalendar() const;																// Exposed to Python
 
@@ -340,6 +352,9 @@ public:
 
 	DllExport int getTeamScore(TeamTypes eTeam) const;																// Exposed to Python
 	void setTeamScore(TeamTypes eTeam, int iScore);
+
+	// A living player has a trait with the flag (added by this mod): for the trait effects on the whole world
+	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;
 
 	DllExport bool isOption(GameOptionTypes eIndex) const;																// Exposed to Python
 	bool isAlwaysWarAI(TeamTypes eTeam1, TeamTypes eTeam2) const;	// added by this mod: GAMEOPTION_ALWAYS_WAR_AI

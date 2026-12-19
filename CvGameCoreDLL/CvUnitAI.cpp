@@ -1475,6 +1475,11 @@ void CvUnitAI::AI_workerMove()
 		return;
 	}
 
+	if (AI_tunnelTerritory())
+	{
+		return;
+	}
+
 	if (bCanRoute)
 	{
 		if (AI_routeTerritory(true))
@@ -1623,6 +1628,12 @@ void CvUnitAI::AI_barbAttackMove()
 			return;
 		}
 
+		// Barbarian/iGatherRange (added by this mod): a city near comes before a city to attack far away
+		if (AI_barbGather())
+		{
+			return;
+		}
+
 		if (area()->getAreaAIType(getTeam()) == AREAAI_OFFENSIVE)
 		{
 			if (AI_targetCity())
@@ -1644,6 +1655,11 @@ void CvUnitAI::AI_barbAttackMove()
 		}
 
 		if (AI_cityAttack(2, 10))
+		{
+			return;
+		}
+
+		if (AI_barbGather())	// added by this mod
 		{
 			return;
 		}
@@ -1684,6 +1700,11 @@ void CvUnitAI::AI_barbAttackMove()
 		return;
 	}
 
+	if (AI_barbGather())	// added by this mod
+	{
+		return;
+	}
+
 	if (AI_patrol())
 	{
 		return;
@@ -1701,6 +1722,95 @@ void CvUnitAI::AI_barbAttackMove()
 
 	getGroup()->pushMission(MISSION_SKIP);
 	return;
+}
+
+
+// Barbarian/iGatherRange of the traits (added by this mod): a barbarian unit with nothing to raid nearby walks to the
+// nearest city, within the range, of a team that gathers the barbarians (a sea unit to the water beside it). In the lands
+// of that player it joins it (Barbarian/bUnitsJoin)
+bool CvUnitAI::AI_barbGather()
+{
+	CvCity* pLoopCity;
+	CvPlot* pLoopPlot;
+	CvPlot* pTargetPlot;
+	CvPlot* pBestPlot;
+	CvPlot* pEndTurnPlot;
+	int iBestDistance;
+	int iDistance;
+	int iRange;
+	int iLoop;
+	int iI, iJ;
+
+	pBestPlot = NULL;
+	iBestDistance = MAX_INT;
+
+	for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)
+	{
+		CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)iI);
+		if (!kPlayer.isAlive())
+		{
+			continue;
+		}
+
+		iRange = GET_TEAM(kPlayer.getTeam()).getBarbarianGatherRange();
+		if (iRange <= 0)
+		{
+			continue;
+		}
+
+		for (pLoopCity = kPlayer.firstCity(&iLoop); pLoopCity != NULL; pLoopCity = kPlayer.nextCity(&iLoop))
+		{
+			iDistance = stepDistance(getX_INLINE(), getY_INLINE(), pLoopCity->getX_INLINE(), pLoopCity->getY_INLINE());
+			if (iDistance > iRange || iDistance >= iBestDistance)
+			{
+				continue;
+			}
+
+			pTargetPlot = NULL;
+			if (getDomainType() == DOMAIN_SEA)
+			{
+				for (iJ = 0; iJ < NUM_DIRECTION_TYPES; iJ++)
+				{
+					pLoopPlot = plotDirection(pLoopCity->getX_INLINE(), pLoopCity->getY_INLINE(), ((DirectionTypes)iJ));
+					if (pLoopPlot != NULL && pLoopPlot->isWater() && pLoopPlot->area() == area() &&
+						pLoopPlot->getOwnerINLINE() == pLoopCity->getOwnerINLINE())
+					{
+						pTargetPlot = pLoopPlot;
+						break;
+					}
+				}
+			}
+			else if (pLoopCity->area() == area())
+			{
+				pTargetPlot = pLoopCity->plot();
+			}
+
+			if (pTargetPlot != NULL && (atPlot(pTargetPlot) || generatePath(pTargetPlot, 0, true)))
+			{
+				pBestPlot = pTargetPlot;
+				iBestDistance = iDistance;
+			}
+		}
+	}
+
+	if (pBestPlot == NULL)
+	{
+		return false;
+	}
+
+	// One turn at a time, so that the unit still attacks what comes near on the way
+	if (!atPlot(pBestPlot) && generatePath(pBestPlot, 0, true))
+	{
+		pEndTurnPlot = getPathEndTurnPlot();
+		if (!atPlot(pEndTurnPlot))
+		{
+			getGroup()->pushMission(MISSION_MOVE_TO, pEndTurnPlot->getX_INLINE(), pEndTurnPlot->getY_INLINE());
+			return true;
+		}
+	}
+
+	getGroup()->pushMission(MISSION_SKIP);
+	return true;
 }
 
 
@@ -1787,6 +1897,12 @@ void CvUnitAI::AI_attackMove()
 					return;
 				}
 			}
+		}
+
+		// Construction of the promotions (added by this mod)
+		if (!bDanger && AI_soldierRoute(3))
+		{
+			return;
 		}
 
 		if (!noDefensiveBonus())
@@ -2185,6 +2301,14 @@ void CvUnitAI::AI_attackCityMove()
 	{
 		if (AI_bombardCity())
 		{
+			AI_soldierFort();	// the units that do not bombard (added by this mod)
+			return;
+		}
+
+		// Construction of the promotions (added by this mod): the fort before the attack
+		if (AI_soldierFort())
+		{
+			getGroup()->pushMission(MISSION_SKIP);
 			return;
 		}
 
@@ -2737,6 +2861,12 @@ void CvUnitAI::AI_reserveMove()
 		{
 			return;
 		}
+	}
+
+	// Construction of the promotions (added by this mod)
+	if (!bDanger && AI_soldierRoute(3))
+	{
+		return;
 	}
 
 	if (!noDefensiveBonus())
@@ -4164,6 +4294,11 @@ void CvUnitAI::AI_barbAttackSeaMove()
 	}
 
 	if (AI_heal())
+	{
+		return;
+	}
+
+	if (AI_barbGather())	// added by this mod
 	{
 		return;
 	}
@@ -14317,6 +14452,173 @@ bool CvUnitAI::AI_digRiverTerritory()
 	return false;
 }
 
+// A plot where the AI may build a tunnel entrance (bTunnel, added by this mod): a peak of its owner next to a passable land
+// plot of the owner, from which the units come in and go out
+static bool isTunnelEntranceSite(const CvPlot* pPlot, PlayerTypes ePlayer)
+{
+	CvPlot* pAdjacentPlot;
+	int iI;
+
+	if (!pPlot->isPeak() || pPlot->getOwnerINLINE() != ePlayer || pPlot->isTunnelEntrance())
+	{
+		return false;
+	}
+
+	for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
+	{
+		pAdjacentPlot = plotDirection(pPlot->getX_INLINE(), pPlot->getY_INLINE(), ((DirectionTypes)iI));
+		if (pAdjacentPlot != NULL && !pAdjacentPlot->isWater() && !pAdjacentPlot->isImpassable() && pAdjacentPlot->getOwnerINLINE() == ePlayer)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// Returns true if a mission was pushed...
+// bTunnel of the improvements (added by this mod): the worker builds the entrance that opens a mountain range, two entrances at
+// least 3 plots apart. On a range with one entrance (of any player) the site farthest from it; on a range without any the
+// site that has another site farthest from it (the second worker builds that one). Ranges with two entrances get no more.
+// The value is the distance between the entrances, divided by the path turns
+bool CvUnitAI::AI_tunnelTerritory()
+{
+	PROFILE_FUNC();
+
+	static const int MIN_TUNNEL_DISTANCE = 3;
+
+	std::vector<BuildTypes> aeBuilds;
+	std::vector<CvPlot*> apSites;
+	std::vector<CvPlot*> apEntrances;
+	CvPlot* pLoopPlot;
+	CvPlot* pOtherPlot;
+	CvPlot* pBestPlot;
+	BuildTypes eBestBuild;
+	int iRange;
+	int iBestValue;
+	int iValue;
+	int iDistance;
+	int iPathTurns;
+	int iI;
+	unsigned int uiJ;
+	unsigned int uiK;
+
+	for (iI = 0; iI < GC.getNumBuildInfos(); iI++)
+	{
+		const CvBuildInfo& kBuild = GC.getBuildInfo((BuildTypes)iI);
+		if (kBuild.getImprovement() != NO_IMPROVEMENT && GC.getImprovementInfo((ImprovementTypes)kBuild.getImprovement()).isTunnel() && hasBuild((BuildTypes)iI) &&
+			(kBuild.getTechPrereq() == NO_TECH || GET_TEAM(getTeam()).isHasTech((TechTypes)kBuild.getTechPrereq())) && GET_PLAYER(getOwnerINLINE()).hasPrereqOrTrait(kBuild.getPrereqOrTraitsVector()))
+		{
+			aeBuilds.push_back((BuildTypes)iI);
+		}
+	}
+
+	if (aeBuilds.empty())
+	{
+		return false;
+	}
+
+	CvMap& kMap = GC.getMapINLINE();
+
+	for (iI = 0; iI < kMap.numPlotsINLINE(); iI++)
+	{
+		pLoopPlot = kMap.plotByIndexINLINE(iI);
+
+		if (!pLoopPlot->isPeak() || pLoopPlot->getPeakRangeTunnels() >= 2)
+		{
+			continue;
+		}
+
+		if (pLoopPlot->isTunnelEntrance())
+		{
+			apEntrances.push_back(pLoopPlot);
+		}
+		else if (isTunnelEntranceSite(pLoopPlot, getOwnerINLINE()))
+		{
+			apSites.push_back(pLoopPlot);
+		}
+	}
+
+	CvPlayerAI& kOwner = GET_PLAYER(getOwnerINLINE());
+	iBestValue = 0;
+	pBestPlot = NULL;
+	eBestBuild = NO_BUILD;
+
+	for (uiJ = 0; uiJ < apSites.size(); uiJ++)
+	{
+		pLoopPlot = apSites[uiJ];
+		iRange = kMap.getPlotPeakRange(kMap.plotNumINLINE(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE()));
+
+		// The distance to the entrance of the range, or to the farthest other site
+		iDistance = 0;
+		if (pLoopPlot->getPeakRangeTunnels() == 1)
+		{
+			for (uiK = 0; uiK < apEntrances.size(); uiK++)
+			{
+				pOtherPlot = apEntrances[uiK];
+				if (kMap.getPlotPeakRange(kMap.plotNumINLINE(pOtherPlot->getX_INLINE(), pOtherPlot->getY_INLINE())) == iRange)
+				{
+					iDistance = plotDistance(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), pOtherPlot->getX_INLINE(), pOtherPlot->getY_INLINE());
+				}
+			}
+		}
+		else
+		{
+			for (uiK = 0; uiK < apSites.size(); uiK++)
+			{
+				pOtherPlot = apSites[uiK];
+				if (pOtherPlot != pLoopPlot && kMap.getPlotPeakRange(kMap.plotNumINLINE(pOtherPlot->getX_INLINE(), pOtherPlot->getY_INLINE())) == iRange)
+				{
+					iDistance = std::max(iDistance, plotDistance(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), pOtherPlot->getX_INLINE(), pOtherPlot->getY_INLINE()));
+				}
+			}
+		}
+
+		if (iDistance < MIN_TUNNEL_DISTANCE)
+		{
+			continue;
+		}
+
+		if (!AI_plotValid(pLoopPlot) || pLoopPlot->isVisibleEnemyUnit(this) || kOwner.AI_plotTargetMissionAIs(pLoopPlot, MISSIONAI_BUILD, getGroup()) > 0)
+		{
+			continue;
+		}
+
+		for (uiK = 0; uiK < aeBuilds.size(); uiK++)
+		{
+			if (!canBuild(pLoopPlot, aeBuilds[uiK]))
+			{
+				continue;
+			}
+
+			if (generatePath(pLoopPlot, 0, true, &iPathTurns))
+			{
+				iValue = (iDistance * 1000) / (iPathTurns + 1);
+
+				if (iValue > iBestValue)
+				{
+					iBestValue = iValue;
+					pBestPlot = pLoopPlot;
+					eBestBuild = aeBuilds[uiK];
+				}
+			}
+			break;
+		}
+	}
+
+	if (pBestPlot != NULL)
+	{
+		if (!atPlot(pBestPlot))
+		{
+			getGroup()->pushMission(MISSION_MOVE_TO, pBestPlot->getX_INLINE(), pBestPlot->getY_INLINE(), 0, false, false, MISSIONAI_BUILD, pBestPlot);
+		}
+		getGroup()->pushMission(MISSION_BUILD, eBestBuild, -1, 0, (getGroup()->getLengthMissionQueue() > 0), false, MISSIONAI_BUILD, pBestPlot);
+		return true;
+	}
+
+	return false;
+}
+
 
 bool CvUnitAI::AI_fortTerritory(bool bCanal, bool bAirbase)
 {
@@ -15099,6 +15401,193 @@ bool CvUnitAI::AI_routeTerritory(bool bImprovementOnly)
 	}
 
 	return false;
+}
+
+
+// Construction of the promotions (added by this mod): a single soldier with nothing better to do in peace builds a road on a
+// plot of the owner within iMaxPath turns that touches a city or a road, so the network grows from what is there. Improved
+// bonuses first, then improvements. Returns true if a mission was pushed...
+bool CvUnitAI::AI_soldierRoute(int iMaxPath)
+{
+	PROFILE_FUNC();
+
+	CvPlot* pLoopPlot;
+	CvPlot* pAdjacentPlot;
+	CvPlot* pBestPlot = NULL;
+	bool bConnected;
+	int iSearchRange;
+	int iPathTurns;
+	int iValue;
+	int iBestValue = 0;
+	int iDX, iDY;
+	int iI;
+
+	if (!isConstruction() || getGroup()->getNumUnits() != 1 || !canBuildRoute() || plot()->getOwnerINLINE() != getOwnerINLINE())
+	{
+		return false;
+	}
+
+	if (GET_TEAM(getTeam()).getAtWarCount(true) > 0)	// preparing a war does not stop the work
+	{
+		return false;
+	}
+
+	iSearchRange = AI_searchRange(iMaxPath);
+
+	for (iDX = -(iSearchRange); iDX <= iSearchRange; iDX++)
+	{
+		for (iDY = -(iSearchRange); iDY <= iSearchRange; iDY++)
+		{
+			pLoopPlot = plotXY(getX_INLINE(), getY_INLINE(), iDX, iDY);
+
+			if (pLoopPlot == NULL || pLoopPlot->getOwnerINLINE() != getOwnerINLINE() || pLoopPlot->isRoute() || pLoopPlot->isCity() || !AI_plotValid(pLoopPlot))
+			{
+				continue;
+			}
+
+			bConnected = false;
+			for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
+			{
+				pAdjacentPlot = plotDirection(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), ((DirectionTypes)iI));
+				if (pAdjacentPlot != NULL && pAdjacentPlot->getOwnerINLINE() == getOwnerINLINE() && (pAdjacentPlot->isCity() || pAdjacentPlot->isRoute()))
+				{
+					bConnected = true;
+					break;
+				}
+			}
+
+			if (!bConnected || getGroup()->getBestBuildRoute(pLoopPlot) == NO_ROUTE || pLoopPlot->isVisibleEnemyUnit(this))
+			{
+				continue;
+			}
+
+			if (GET_PLAYER(getOwnerINLINE()).AI_plotTargetMissionAIs(pLoopPlot, MISSIONAI_BUILD, getGroup()) > 0)
+			{
+				continue;
+			}
+
+			if (GET_PLAYER(getOwnerINLINE()).AI_getPlotDanger(pLoopPlot, 2) > 0 || !generatePath(pLoopPlot, MOVE_SAFE_TERRITORY, true, &iPathTurns) || iPathTurns > iMaxPath)
+			{
+				continue;
+			}
+
+			iValue = 1000;
+			if (pLoopPlot->getImprovementType() != NO_IMPROVEMENT)
+			{
+				iValue *= ((pLoopPlot->getNonObsoleteBonusType(getTeam()) != NO_BONUS) ? 4 : 2);
+			}
+			iValue /= (iPathTurns + 1);
+
+			if (iValue > iBestValue)
+			{
+				iBestValue = iValue;
+				pBestPlot = pLoopPlot;
+			}
+		}
+	}
+
+	if (pBestPlot != NULL)
+	{
+		getGroup()->pushMission(MISSION_ROUTE_TO, pBestPlot->getX_INLINE(), pBestPlot->getY_INLINE(), MOVE_SAFE_TERRITORY, false, false, MISSIONAI_BUILD, pBestPlot);
+		return true;
+	}
+
+	return false;
+}
+
+
+// Construction of the promotions (added by this mod): a stack in enemy territory beside an enemy city builds a fort that
+// works there (bEnemyTerritory) before it attacks, if it takes two turns at most. The soldiers build directly, without a
+// mission, so that the siege units of the group can bombard in the same turn. Returns true if some unit built (no mission is
+// pushed)
+bool CvUnitAI::AI_soldierFort()
+{
+	PROFILE_FUNC();
+
+	CLLNode<IDInfo>* pUnitNode;
+	CvUnit* pLoopUnit;
+	CvPlot* pAdjacentPlot;
+	ImprovementTypes eImprovement;
+	BuildTypes eBestBuild = NO_BUILD;
+	std::vector<CvUnit*> apBuilders;
+	bool bCity = false;
+	bool bBuilt = false;
+	int iBestTime = MAX_INT;
+	int iTime;
+	int iRate = 0;
+	int iI;
+
+	if (!isEnemy(plot()->getTeam()) || plot()->isCity() || plot()->isEnemyTerritoryImprovement(getTeam()))
+	{
+		return false;
+	}
+
+	for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
+	{
+		pAdjacentPlot = plotDirection(getX_INLINE(), getY_INLINE(), ((DirectionTypes)iI));
+		if (pAdjacentPlot != NULL && pAdjacentPlot->isCity() && isEnemy(pAdjacentPlot->getTeam()))
+		{
+			bCity = true;
+			break;
+		}
+	}
+
+	if (!bCity)
+	{
+		return false;
+	}
+
+	pUnitNode = getGroup()->headUnitNode();
+
+	while (pUnitNode != NULL)
+	{
+		pLoopUnit = ::getUnit(pUnitNode->m_data);
+		pUnitNode = getGroup()->nextUnitNode(pUnitNode);
+
+		if (pLoopUnit->isConstruction() && pLoopUnit->canMove() && pLoopUnit->bombardRate() == 0)
+		{
+			apBuilders.push_back(pLoopUnit);
+			iRate += pLoopUnit->workRate(false);
+		}
+	}
+
+	if (iRate <= 0)
+	{
+		return false;
+	}
+
+	for (iI = 0; iI < GC.getNumBuildInfos(); iI++)
+	{
+		eImprovement = (ImprovementTypes)GC.getBuildInfo((BuildTypes)iI).getImprovement();
+		if (eImprovement != NO_IMPROVEMENT && GC.getImprovementInfo(eImprovement).isEnemyTerritory() && GC.getImprovementInfo(eImprovement).getDefenseModifier() > 0 && apBuilders[0]->canBuild(plot(), (BuildTypes)iI))
+		{
+			iTime = plot()->getBuildTime((BuildTypes)iI) - plot()->getBuildProgress((BuildTypes)iI);
+			if (iTime < iBestTime)
+			{
+				iBestTime = iTime;
+				eBestBuild = (BuildTypes)iI;
+			}
+		}
+	}
+
+	if (eBestBuild == NO_BUILD || iBestTime > 2 * iRate)
+	{
+		return false;
+	}
+
+	for (iI = 0; iI < (int)apBuilders.size(); iI++)
+	{
+		if (apBuilders[iI]->canBuild(plot(), eBestBuild))
+		{
+			bBuilt = true;
+			if (apBuilders[iI]->build(eBestBuild))
+			{
+				break;
+			}
+		}
+	}
+
+	return bBuilt;
 }
 
 
@@ -16995,6 +17484,12 @@ int CvUnitAI::AI_pillageValue(CvPlot* pPlot, int iBonusValueThreshold)
 	FAssert(canPillage(pPlot) || canAirBombAt(plot(), pPlot->getX_INLINE(), pPlot->getY_INLINE()) || (getGroup()->getCargo() > 0));
 
 	if (!(pPlot->isOwned()))
+	{
+		return 0;
+	}
+
+	// A fort the invader can use (bEnemyTerritory, added by this mod)
+	if (pPlot->isEnemyTerritoryImprovement(getTeam()))
 	{
 		return 0;
 	}

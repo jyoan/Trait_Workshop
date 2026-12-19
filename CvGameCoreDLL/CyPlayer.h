@@ -465,7 +465,6 @@ public:
 	bool isCivicReplaced(int /*CivicTypes*/ eCivic);
 	bool isFavoriteCivicWithTraits(int /*CivicTypes*/ eCivic);
 	bool canDoCivicByTraits(int /*CivicTypes*/ eCivic);
-	bool isForbiddenCivic(int /*CivicTypes*/ eCivic);
 	bool canBuildByTraits(int /*BuildTypes*/ eBuild);
 	int getUnitCostModifier();
 	int getBuildingCostModifier();
@@ -484,6 +483,7 @@ public:
 	int getGreatPersonUnit(int /*SpecialistTypes*/ eSpecialist);	// added by this mod
 	int getNumCivicSlots(int /*CivicOptionTypes*/ eCivicOption);	// added by this mod (civic slots)
 	int getExploredPlotCount(int /*ExplorePlotTypes*/ eExplorePlot);	// added by this mod (ExplorationRewards)
+	int getStockedEspionage();	// added by this mod (bStockEspionageBeforeContact of the traits)
 	int getCivicSlot(int /*CivicOptionTypes*/ eCivicOption, int iSlot);	// added by this mod (civic slots)
 	int getMaxCivicSlots();	// added by this mod (civic slots)
 	int getAIHandicapType();	// added by this mod (FoundingVassal)
@@ -522,6 +522,23 @@ public:
 	int getAttitudeChange();	// added by this mod
 	int getDenounceAttitudeChange();	// added by this mod
 	int getLiberationAttitude(int /*PlayerTypes*/ ePlayer);	// added by this mod
+	int getExcommunicationAttitude();	// added by this mod
+	bool canExcommunicate(int /*PlayerTypes*/ eTarget);	// added by this mod
+	int getExcommunicationJudgeAttitude(int /*PlayerTypes*/ eTarget);	// added by this mod
+	int getExcommunicationReligion();	// added by this mod
+	bool isAlwaysSecretaryGeneral(int /*VoteSourceTypes*/ eVoteSource);	// added by this mod
+	int getVoteSourceExtraVotesPercent(int /*VoteSourceTypes*/ eVoteSource);	// added by this mod
+	int getVoteSourceIntervalPercent(int /*VoteSourceTypes*/ eVoteSource);	// added by this mod
+	int getExcommunicationUnhappiness();	// added by this mod
+	int getExcommunicatedAttitude(int /*PlayerTypes*/ eFromPlayer);	// added by this mod
+	bool isExcommunicated(int /*VoteSourceTypes*/ eVoteSource);	// added by this mod
+	bool isExcommunicationTradeBanned(int /*PlayerTypes*/ eOther);	// added by this mod
+	int getExcommunicationTurnsLeft();	// added by this mod
+	int getCrusadeVote();	// added by this mod
+	int getCrusadeTurns();	// added by this mod
+	int getCrusadeCooldown();	// added by this mod
+	bool isCrusader(int /*PlayerTypes*/ ePlayer);	// added by this mod
+	int getCrusadeAttitude(int /*PlayerTypes*/ eFromPlayer);	// added by this mod
 	int getMaxPlayerBuildingClassInstances(int /*BuildingClassTypes*/ eBuildingClass);	// added by this mod
 	int getRouteMovementModifierInBorders();	// added by this mod
 	int getHappinessPerReligion();	// added by this mod
@@ -541,6 +558,8 @@ public:
 	bool isNoTechCivic(int /*CivicTypes*/ eCivic);	// added by this mod
 	bool isNoAnarchyCivic(int /*CivicTypes*/ eCivic);	// added by this mod
 	int getMaxNationalWondersPerCity();	// added by this mod
+	bool isOneCityChallenge();	// added by this mod
+	int getBonusStackLimit();	// added by this mod
 	bool isHumanCanBeVassal();	// added by this mod
 	bool isConquestLearnUniqueUnits();	// added by this mod
 	bool isConquestLearnUniqueBuildings();	// added by this mod
@@ -554,6 +573,12 @@ public:
 	int getSpecialBuildingProductionModifier(int eSpecialBuilding);	// added by this mod
 	int getKnownTechCostModifier();	// added by this mod
 	int getKnownTechCostLimit();	// added by this mod
+	int getKnownTechCostUnknownModifier();	// added by this mod
+	int getIgnoreTechPrereqEras();	// added by this mod
+	bool canIgnoreTechPrereqs(int /*TechTypes*/ eTech);	// added by this mod
+	bool isTechPrereqsKnown(int /*TechTypes*/ eTech, bool bTrade);	// added by this mod
+	bool makeLabyrinth(int iOpenPercent, int iGateEdges);	// added by this mod
+	bool hasLabyrinth();	// added by this mod
 	bool isConquestHeal();	// added by this mod
 	bool isStackCityDefense();	// added by this mod
 	bool isRevealWonderProduction();	// added by this mod
@@ -566,8 +591,10 @@ public:
 	int getGreatPeopleHurryUnit();	// added by this mod
 	bool canUnsettleSpecialist(int /*SpecialistTypes*/ eSpecialist);	// added by this mod
 	bool isIgnoreEvents();	// added by this mod
+	bool isAvoidBadEvents();	// added by this mod
 	int getEventChanceChange();	// added by this mod
 	bool isNoFirstEventDelay();	// added by this mod
+	int getEventChancePercent();	// added by this mod
 	bool isBuyCities();	// added by this mod
 	int getDealCityValueModifier();	// added by this mod
 	int getDealGoldLimitModifier();	// added by this mod
@@ -577,6 +604,8 @@ public:
 	int getLendLeaseGoldPercent();	// added by this mod
 	int getLendLeaseAttitudeChange();	// added by this mod
 	int getLendLeaseAttitudeLimit();	// added by this mod
+	bool isLendLeaseOpenBordersOnly();	// added by this mod
+	bool isLendLeaseMilitaryOnly();	// added by this mod
 	bool canLendLeaseTo(int /*PlayerTypes*/ eTarget);	// added by this mod
 	void ignoreEvent(int iEventTriggeredId);	// added by this mod
 	bool isNoCultureFlip();	// added by this mod

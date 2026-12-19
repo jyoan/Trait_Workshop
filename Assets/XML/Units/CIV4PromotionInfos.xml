@@ -4784,6 +4784,57 @@
 			<bForcedLabor>1</bForcedLabor>
 			<Button>,Art/Interface/Buttons/Promotions/Flanking1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,6,3</Button>
 		</PromotionInfo>
+		<PromotionInfo>
+			<Type>PROMOTION_TEST_CRUSADE</Type>
+			<Description>TXT_KEY_PROMOTION_TEST_CRUSADE</Description>
+			<iCombatPercent>10</iCombatPercent>
+			<Button>,Art/Interface/Buttons/Promotions/Combat1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,8,2</Button>
+		</PromotionInfo>
+		<PromotionInfo>
+			<Type>PROMOTION_TEST_CONSTRUCTION</Type>
+			<Description>TXT_KEY_PROMOTION_TEST_CONSTRUCTION</Description>
+			<Construction>
+				<BuildTypes>
+					<BuildType>BUILD_ROAD</BuildType>
+					<BuildType>BUILD_TEST_FIELD_FORT</BuildType>
+				</BuildTypes>
+				<iWorkRate>150</iWorkRate>
+			</Construction>
+			<Button>,Art/Interface/Buttons/Promotions/Combat1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,8,2</Button>
+		</PromotionInfo>
+		<PromotionInfo>
+			<Type>PROMOTION_TEST_TECH_GAP</Type>
+			<Description>TXT_KEY_PROMOTION_TEST_TECH_GAP</Description>
+			<ConditionalCombat>
+				<TechGap>
+					<iPerTech>4</iPerTech>
+					<iMax>40</iMax>
+				</TechGap>
+			</ConditionalCombat>
+			<Button>,Art/Interface/Buttons/Promotions/Combat1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,8,2</Button>
+		</PromotionInfo>
+		<PromotionInfo>
+			<Type>PROMOTION_TEST_TECH_GAP_COST</Type>
+			<Description>TXT_KEY_PROMOTION_TEST_TECH_GAP_COST</Description>
+			<ConditionalCombat>
+				<TechGap>
+					<iPerTechCost>6</iPerTechCost>
+				</TechGap>
+			</ConditionalCombat>
+			<Button>,Art/Interface/Buttons/Promotions/Combat3.dds,Art/Interface/Buttons/Promotions_Atlas.dds,2,6</Button>
+		</PromotionInfo>
+		<PromotionInfo>
+			<Type>PROMOTION_TEST_SHIPWRECK</Type>
+			<Description>TXT_KEY_PROMOTION_TEST_SHIPWRECK</Description>
+			<Shipwreck>
+				<iRange>2</iRange>
+				<iHealthPercent>50</iHealthPercent>
+				<DeadlyTerrains>
+					<TerrainType>TERRAIN_OCEAN</TerrainType>
+				</DeadlyTerrains>
+			</Shipwreck>
+			<Button>,Art/Interface/Buttons/Promotions/Navigation1.dds,Art/Interface/Buttons/Promotions_Atlas.dds,7,4</Button>
+		</PromotionInfo>
 	<!-- Entries of the civ-design branch go below this line, entries of master above it (CLAUDE.md, git) -->
 	</PromotionInfos>
 </Civ4PromotionInfos>

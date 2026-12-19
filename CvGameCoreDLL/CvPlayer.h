@@ -26,6 +26,7 @@ typedef std::vector< std::pair<UnitClassTypes, PromotionTypes> > UnitClassPromot
 typedef std::vector< std::pair<CivilizationTypes, LeaderHeadTypes> > CivLeaderArray;
 
 struct ConditionalFreeTrait;		// CvInfos.h (added by this mod)
+struct CityEffect;					// CvInfos.h (added by this mod)
 
 class CvTraitInfo;
 
@@ -100,6 +101,7 @@ public:
 
 	bool hasTrait(TraitTypes eTrait) const;																																			// Exposed to Python						
 	bool hasPrereqOrTrait(const std::vector<int>& aiPrereqOrTraits) const;	// PrereqOrTraits: empty, or the player has one of the traits
+	bool hasDisableTrait(const std::vector<int>& aiDisableTraits) const;	// DisableTraits: not empty, and the player has one of the traits
 	bool isCorporationTraitAllowed(CorporationTypes eCorporation) const;	// Exposed to Python: PrereqOrTraits of the corporation (added by this mod)
 	bool hasPrereqAndCivics(BuildingTypes eBuilding) const;	// PrereqAndCivics of the building: the player runs every civic
 	bool hasPrereqOrCivics(BuildingTypes eBuilding) const;	// PrereqOrCivics of the building: empty, or the player runs one of the civics
@@ -252,6 +254,7 @@ public:
 	void doGoody(CvPlot* pPlot, CvUnit* pUnit);																											// Exposed to Python
 
 	DllExport bool canFound(int iX, int iY, bool bTestVisible = false) const;															// Exposed to Python			
+	bool canFoundPlot(int iX, int iY, bool bTestVisible, const CvCity* pIgnoreCity) const;	// added by this mod: canFound without the city count limits
 	void found(int iX, int iY);																																			// Exposed to Python			
 
 	DllExport bool canTrain(UnitTypes eUnit, bool bContinue = false, bool bTestVisible = false, bool bIgnoreCost = false) const;										// Exposed to Python
@@ -312,9 +315,34 @@ public:
 	void doLiberationTraits(PlayerTypes eLiberatedPlayer);	// added by this mod
 	int getLiberationAttitude(PlayerTypes ePlayer) const;	// Exposed to Python (added by this mod)
 	void changeLiberationAttitude(PlayerTypes ePlayer, int iChange);	// added by this mod
+	AttitudeTypes getExcommunicationAttitude() const;	// Exposed to Python (added by this mod)
+	bool canExcommunicate(PlayerTypes eTarget) const;	// Exposed to Python (added by this mod)
+	AttitudeTypes getExcommunicationJudgeAttitude(PlayerTypes eTarget) const;	// Exposed to Python (added by this mod)
+	void excommunicate(VoteTypes eVote, VoteSourceTypes eVoteSource);	// added by this mod
+	bool isAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
+	int getVoteSourceExtraVotesPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
+	int getVoteSourceIntervalPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
+	void doExcommunicationDecay();	// added by this mod
+	ReligionTypes getExcommunicationReligion() const;	// Exposed to Python (added by this mod)
+	int getExcommunicationUnhappiness() const;	// Exposed to Python (added by this mod)
+	int getExcommunicatedAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by this mod)
+	bool isExcommunicated(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
+	bool isExcommunicationTradeBanned(PlayerTypes eOther) const;	// Exposed to Python (added by this mod)
+	int getExcommunicationTurnsLeft() const;	// Exposed to Python (added by this mod)
+	void startCrusade(const VoteTriggeredData& kData);	// added by this mod
+	void endCrusade();	// added by this mod
+	void doCrusade();	// added by this mod
+	VoteTypes getCrusadeVote() const;	// Exposed to Python (added by this mod)
+	int getCrusadeTurns() const;	// Exposed to Python (added by this mod)
+	int getCrusadeCooldown() const;	// Exposed to Python (added by this mod)
+	bool isCrusader(PlayerTypes ePlayer) const;	// Exposed to Python (added by this mod)
+	int getCrusadeAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by this mod)
+	bool isCrusadeNoPeace(PlayerTypes ePlayer) const;	// added by this mod
+	bool hasCrusadePromotion(PromotionTypes ePromotion) const;	// added by this mod
+	void setCrusadePromotion(PromotionTypes ePromotion, bool bNewValue);	// added by this mod
+	void applyCrusadePromotions(CvUnit* pUnit) const;	// added by this mod
 	int getNationalWonderMaxChange(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by this mod)
 	int getMaxPlayerBuildingClassInstances(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by this mod)
-	int getFormerCapitalBuildingProductionModifier(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by this mod)
 	int getRouteMovementModifierInBorders() const;	// Exposed to Python (added by this mod)
 	void updateAttitudeCombatCounts();			// AttitudeCombatPercents of the promotions (added by this mod)
 	int getAttitudeCombatCount(AttitudeTypes eAttitude) const;	// Exposed to Python (added by this mod)
@@ -333,6 +361,12 @@ public:
 	int getNearbyCityCommerce(const CvCity* pCity, CommerceTypes eCommerce) const;	// added by this mod: NearbyCityCommerce of the traits
 	int countNearbyCities(const CvCity* pCity, int iRange) const;	// added by this mod: NearbyCityCommerce of the traits
 	void updateNearbyCityCommerce();	// added by this mod: NearbyCityCommerce of the traits
+	void updateCityEffects();	// added by this mod: CityEffects of the traits
+	int getLongAqueductRange() const;	// added by this mod: LongAqueduct of the traits (CvAqueduct.cpp)
+	// Labyrinth (added by this mod): walls on the edges of the plots of the player, see CvLabyrinth.cpp
+	bool makeLabyrinth(int iOpenPercent, int iGateEdges);	// Exposed to Python
+	bool hasLabyrinth() const;	// Exposed to Python
+	void clearLabyrinth();
 	int getStartBiasFeature(FeatureTypes eFeature) const;	// added by this mod: StartBiasFeatures of the civilization and the traits
 	int getStartBiasTerrain(TerrainTypes eTerrain) const;	// added by this mod: StartBiasTerrains of the civilization and the traits
 	bool hasStartBias() const;	// Exposed to Python (added by this mod)
@@ -370,9 +404,15 @@ public:
 	bool isNoAnarchyCivic(CivicTypes eCivic) const;	// Exposed to Python (added by this mod)
 	bool isNoAnarchyCivicOptionChange(CivicTypes* paeNewCivics, CivicOptionTypes eCivicOption) const;	// added by this mod
 	int getMaxNationalWondersPerCity() const;	// Exposed to Python (added by this mod)
+	bool isOneCityChallenge() const;	// Exposed to Python (added by this mod)
+	int getBonusStackLimit() const;	// Exposed to Python (added by this mod)
+	int getBonusCountYield(BonusTypes eBonus, YieldTypes eYield) const;	// added by this mod: BonusCountYields of the traits
+	int getRelocateWaterPlots() const;	// added by this mod: RelocateWaterRanges of the traits
 	bool isHumanCanBeVassal() const;	// Exposed to Python (added by this mod)
 	// Batch of 2026-11-18 (added by this mod)
 	int getMaxExperienceAfterUpgrade() const;	// Exposed to Python: -1 = keeps all
+	bool isUpgradeKeepMoves() const;			// added by this mod
+	bool isUpgradeWithoutMoves() const;			// added by this mod
 	int getExpOutsideBordersChange() const;		// Exposed to Python
 	int getWeLoveTheKingChance() const;			// Exposed to Python
 	int getTraitSpecialistSlotChange(SpecialistTypes eSpecialist) const;	// Exposed to Python: -1 = no limit
@@ -398,8 +438,6 @@ public:
 	int getTraitEspionageDefense() const;			// Exposed to Python
 	int getTraitFoodKept() const;	// Exposed to Python
 	int getTraitMaintenanceModifier() const;	// Exposed to Python
-	int getTraitCapitalTerrainYieldPercent(TerrainTypes eTerrain, YieldTypes eYield) const;	// Exposed to Python
-	bool isAnyTraitCapitalTerrainYieldPercent() const;
 	bool isTraitHurry(HurryTypes eHurry, UnitTypes eUnit, BuildingTypes eBuilding) const;	// Exposed to Python
 	int getTraitHurryCostModifier(HurryTypes eHurry, UnitTypes eUnit, BuildingTypes eBuilding) const;	// Exposed to Python
 	bool isTraitHurryIgnoreCostModifier(HurryTypes eHurry, UnitTypes eUnit, BuildingTypes eBuilding) const;
@@ -439,6 +477,7 @@ public:
 	int getMinCityRange() const;									// Exposed to Python: MIN_CITY_RANGE with iMinCityRangeChange of the traits
 	bool isFoundInForeignTerritory() const;							// Exposed to Python: bFoundInForeignTerritory of the traits
 	bool isNoGlobalWarmingInBorders() const;							// Exposed to Python: bNoGlobalWarmingInBorders of the traits
+	int getTraitMovesChange(DomainTypes eDomain) const;					// added by this mod: iLandMovesChange / iSeaMovesChange of the traits
 	int getGoldenAgeMovesChange(DomainTypes eDomain) const;				// Exposed to Python: iGoldenAgeLandMovesChange / iGoldenAgeSeaMovesChange of the traits
 	bool isInlandCanals() const;										// Exposed to Python: bInlandCanals of the traits
 	int getGoldInterest() const;									// Exposed to Python: gold of this turn from the traits
@@ -447,6 +486,10 @@ public:
 	int sumTraitValues(int (CvTraitInfo::*pGetter)() const) const;								// added by this mod
 	int sumTraitValues(int (CvTraitInfo::*pGetter)(int) const, int iArg) const;				// added by this mod
 	int sumTraitValues(int (CvTraitInfo::*pGetter)(int, int) const, int iArg1, int iArg2) const;	// added by this mod
+	// CityEffects of the traits (added by this mod): the sum of a value of the items whose CityCondition pCity meets
+	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)() const) const;
+	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)(int) const, int iArg, TraitTypes eTrait = NO_TRAIT) const;
+	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)(int, int) const, int iArg1, int iArg2) const;
 	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;						// added by this mod
 	TraitTypes findTraitWithFlag(bool (CvTraitInfo::*pGetter)() const) const;				// added by this mod: the first trait with the flag, or NO_TRAIT
 	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;			// added by this mod
@@ -464,6 +507,17 @@ public:
 	int getLearnedUnit(int iUnitClass) const;			// Exposed to Python: NO_UNIT if none
 	int getLearnedBuilding(int iBuildingClass) const;	// Exposed to Python: NO_BUILDING if none
 	void learnConquestUniques(PlayerTypes eOldOwner);
+	// Barbarian/bHandOverCities of the traits (added by this mod)
+	bool canHandOverToBarbarians(const CvCity* pCity) const;
+	void handOverToBarbarians(CvCity* pCity);	// deletes pCity
+	void initBarbarianDefenders(CvCity* pCity);	// the units the barbarians have in a new city
+	void doBarbarianUnitsJoin();				// Barbarian/bUnitsJoin of the traits (added by this mod)
+	int getBarbarianGatherRange() const;		// Barbarian/iGatherRange of the traits (added by this mod)
+	void doBarbarianTechShare();				// Barbarian/bShareMilitaryTech of the traits (added by this mod)
+	void updateBarbarianBonuses();				// Barbarian/bUseBonuses of the traits (added by this mod)
+	int getBarbarianBonus(BonusTypes eBonus) const;	// added by this mod: counted by updateBarbarianBonuses
+	int getUnitUpkeepModifier() const;			// iUnitUpkeepModifier of the traits (added by this mod)
+	int getUnitSupplyModifier() const;			// iUnitSupplyModifier of the traits (added by this mod)
 	void gainBasicTraitsOf(PlayerTypes eFrom, bool bAll, const char* szMessageKey);	// bGainTraitOnCapitalCapture / bGainTraitsOnElimination / GainTraitsOnFriendly (added by this mod)
 	// Batch of 2026-11-17 of the traits (added by this mod)
 	int getTraitStateReligionHealth() const;			// Exposed to Python
@@ -475,6 +529,10 @@ public:
 	int getSpecialBuildingProductionModifier(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python
 	int getKnownTechCostModifier() const;			// Exposed to Python
 	int getKnownTechCostLimit() const;				// Exposed to Python
+	int getKnownTechCostUnknownModifier() const;	// Exposed to Python (added by this mod)
+	int getIgnoreTechPrereqEras() const;			// Exposed to Python (added by this mod)
+	bool canIgnoreTechPrereqs(TechTypes eTech) const;	// Exposed to Python (added by this mod)
+	bool isTechPrereqsKnown(TechTypes eTech, bool bTrade) const;	// Exposed to Python (added by this mod)
 	bool isConquestHeal() const;					// Exposed to Python
 	bool isStackCityDefense() const;				// Exposed to Python
 	bool isRevealWonderProduction() const;			// Exposed to Python
@@ -495,8 +553,13 @@ public:
 	void updateAllStackPromotions(TraitTypes eTrait, int iChange);	// added by this mod
 	bool canUnsettleSpecialist(SpecialistTypes eSpecialist) const;	// Exposed to Python (bUnsettleGreatPeople or UnsettleSpecialists of the traits, added by this mod)
 	bool isIgnoreEvents() const;					// Exposed to Python
+	bool isAvoidBadEvents() const;					// Exposed to Python
+	bool isBadEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by this mod: Events/bAvoidBad of the traits
+	bool isChainEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by this mod: bNoIgnore of the triggers
 	int getEventChanceChange() const;				// Exposed to Python
 	bool isNoFirstEventDelay() const;				// Exposed to Python
+	int getEventChancePercent() const;				// Exposed to Python
+	CvWString getIgnoreEventButtonText() const;		// added by this mod: Events/IgnoreButton of the traits
 	bool isBuyCities() const;						// Exposed to Python
 	int getDealCityValueModifier() const;			// Exposed to Python
 	int getDealGoldLimitModifier() const;			// Exposed to Python
@@ -506,24 +569,27 @@ public:
 	int getLendLeaseGoldPercent() const;			// Exposed to Python
 	int getLendLeaseAttitudeChange() const;			// Exposed to Python
 	int getLendLeaseAttitudeLimit() const;			// Exposed to Python
+	bool isLendLeaseOpenBordersOnly() const;		// Exposed to Python
+	bool isLendLeaseMilitaryOnly() const;			// Exposed to Python
 	bool canLendLeaseTo(PlayerTypes eTarget) const;	// Exposed to Python: LendLease of the traits (added by this mod)
 	void getLendLeaseUnits(const std::vector<CvUnit*>& apUnits, PlayerTypes eTarget, std::vector<CvUnit*>& apSent, int& iNumUnits, CvWString& szDenial) const;	// added by this mod
 	void launchLendLeasePopup();					// added by this mod: LendLease of the traits
 	void lendLease(PlayerTypes eTarget, int iUnitID);	// added by this mod: LendLease of the traits
 	void changeLendLeaseAttitude(PlayerTypes eTarget);	// added by this mod: LendLease of the traits
 	void receiveResearch(int iResearch);			// added by this mod: research for the current tech, or the overflow
+	bool receiveEspionage(int iPoints);				// added by this mod: espionage points for the teams the player has met, or kept until then (traits). False if they are lost
+	int getStockedEspionage() const;				// Exposed to Python: the points kept before the first contact (added by this mod)
 	void ignoreEvent(int iEventTriggeredId);		// Exposed to Python: bIgnoreEvents of the traits (added by this mod)
 	bool isNoCultureFlip() const;					// Exposed to Python: bNoCultureFlip or bNoRevoltAndNoCultureFlip of the traits
 	bool isNoRevoltAndNoCultureFlip() const;		// Exposed to Python
 	bool isInstantCultureFlip() const;				// Exposed to Python
 	int getCultureRevoltChance() const;				// Exposed to Python: iCultureRevoltChance of the traits
 	bool isCivicReplaced(CivicTypes eCivic) const;				// Exposed to Python: ReplacedCivic
-	bool canDoCivicByTraits(CivicTypes eCivic) const;			// Exposed to Python: PrereqOrTraits and ReplacedCivic, without the techs
+	bool canDoCivicByTraits(CivicTypes eCivic) const;			// Exposed to Python: PrereqOrTraits, DisableTraits and ReplacedCivic, without the techs
 	bool isCivicOrReplacing(CivicTypes eCivic) const;			// added by this mod
 	void getFavoriteCivicTraits(CivicTypes eCivic, std::vector<TraitTypes>& aeTraits) const;	// added by this mod
 	bool isFavoriteCivicWithTraits(CivicTypes eCivic) const;	// Exposed to Python: bFavoriteCivic
 	CivicTypes getInitialCivic(CivicOptionTypes eCivicOption) const;	// added by this mod
-	bool isForbiddenCivic(CivicTypes eCivic) const;					// Exposed to Python: ForbiddenCivics of the traits
 	bool isMaxCitiesReached() const;									// Exposed to Python
 	bool isIgnoreObsoleteBuilding(BuildingTypes eBuilding) const;		// Exposed to Python
 	bool isIgnoreObsoleteSpecialBuilding(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python
@@ -1322,6 +1388,7 @@ public:
 
 	bool hasShrine(ReligionTypes eReligion);
 	int getVotes(VoteTypes eVote, VoteSourceTypes eVoteSource) const;   // Exposed to Python
+	int getBaseVotes(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by this mod: without VoteSources/ExtraVotes
 	void processVoteSourceBonus(VoteSourceTypes eVoteSource, bool bActive);
 	bool canDoResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
 	bool canDefyResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
@@ -1592,6 +1659,7 @@ protected:
 
 	int* m_paiBonusExport;
 	int* m_paiBonusImport;
+	int* m_paiBarbarianBonus;	// the resources of the barbarian cities (Barbarian/bUseBonuses; added by this mod)
 	int* m_paiImprovementCount;
 	int* m_paiFreeTraitCount;				// traits given during the game (added by this mod)
 	int* m_paiBuildingClassExtraCommerce;	// GlobalBuildingExtraCommerces of the buildings the player has, per building class and commerce (added by this mod)
@@ -1619,6 +1687,21 @@ protected:
 	int* m_paiUnitClassCount;
 	int* m_paiUnitClassMaking;
 	int* m_paiUnitClassTrained;	// added by this mod
+	// Excommunication (added by this mod): the religion this player is excommunicated from (NO_RELIGION: none), the
+	// unhappiness in its cities with it, the attitude of the players with it as state religion, and their decay
+	ReligionTypes m_eExcommunicationReligion;
+	int m_iExcommunicationUnhappiness;
+	int m_iExcommunicationAttitude;
+	int m_iExcommunicationDecayTurns;
+	int m_iExcommunicationDecayTimer;
+	VoteTypes m_eExcommunicationVote;	// the vote and the vote source that passed it (uiFlag 29)
+	VoteSourceTypes m_eExcommunicationVoteSource;
+	// Crusade (added by this mod): the crusade vote against this player (NO_VOTE: none), the turns left, the crusaders
+	VoteTypes m_eCrusadeVote;
+	int m_iCrusadeTurns;
+	int m_iCrusadeCooldown;
+	int m_iStockedEspionage;				// espionage points kept until the first contact (bStockEspionageBeforeContact of the traits, added by this mod)
+	bool m_abCrusader[MAX_PLAYERS];
 	int* m_paiBuildingClassCount;
 	int* m_paiBuildingClassMaking;
 	int* m_paiHurryCount;
@@ -1679,6 +1762,7 @@ protected:
 	void doGold();
 	void doResearch();
 	void doEspionagePoints();
+	bool divideEspionage(int iPoints);	// added by this mod
 	void doWarnings();
 	void doEvents();
 

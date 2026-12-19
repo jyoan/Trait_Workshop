@@ -133,6 +133,12 @@ The trait versions of the building tags with the same names. They work in all th
 - `iMaxExperienceAfterUpgrade` (int): the most experience that a unit keeps after it is upgraded. In the base game it is cut to `MAX_EXPERIENCE_AFTER_UPGRADE` (`GlobalDefines.xml`, 10); a unit that has a great general joined to it is not cut. This value replaces it. `-1` is no cut (all the experience stays), and `0` (the default) uses the define. With several traits, `-1` wins, and otherwise the largest value is used.
 - `iExpOutsideBordersChange` (int): added to the experience of a combat when the combat tile (the tile of the defender) is not in your own territory. It works like `iExpInBorderModifier` of the base game: for all the experience of combat (a win, a withdrawal, an interception), and the Leadership percent is applied to it. The limit of the experience from barbarians is as in the base game. It does not count for great general points.
 
+### TraitInfo/bUpgradeKeepMoves, bUpgradeWithoutMoves
+
+- `bUpgradeKeepMoves` (0/1): a unit keeps its movement points when it is upgraded (in the base game it uses them all). It has as many left as before the upgrade, so it can be upgraded again in the same turn (each upgrade costs gold).
+- `bUpgradeWithoutMoves` (0/1): a unit with no movement points left can be upgraded. The territory, the cost and the city that can train the new unit are as in the base game.
+- Either works if any of your traits has it. The AI's upgrades follow it too.
+
 ### TraitInfo/iUnitCostModifier, iBuildingCostModifier
 
 - Value: int (%).
@@ -188,6 +194,14 @@ The trait versions of the tags with the same names in civics and buildings.
 | `iMaintenanceModifier` | int (%) | Maintenance of cities, all cities. Computed each time. |
 
 - All except `iMaintenanceModifier` are applied at the start of the game ("start").
+
+### TraitInfo/iUnitUpkeepModifier
+
+- Value: int (%). Changes the unit cost (the upkeep of units, without the supply of the units abroad). -50 halves it; -100 or less makes it free. Computed each time.
+
+### TraitInfo/iUnitSupplyModifier
+
+- Value: int (%). Changes the supply cost of the units abroad. -50 halves it; -100 or less makes it free. Computed each time.
 
 ## Combat
 
@@ -305,7 +319,7 @@ A trait can give the player other traits during the game. The gained trait is no
 ### TraitInfo/bBasicTrait
 
 - Value: boolean.
-- Marks a basic trait. The 11 leader traits of the base game (Aggressive, Protective, Charismatic, Imperialistic, Financial, Organized, Creative, Industrious, Philosophical, Expansive, Spiritual) have `1`. Do not write it for the Seafaring trait or for unique traits of civilizations and leaders.
+- Marks a basic trait. The 11 leader traits of the base game (Aggressive, Protective, Charismatic, Imperialistic, Financial, Organized, Creative, Industrious, Philosophical, Expansive, Spiritual) and the Maritime trait ([misc.md](misc.md)) have `1`. Do not write it for unique traits of civilizations and leaders.
 
 ### TraitInfo/TraitGain/bOnCapitalCapture, bOnElimination
 

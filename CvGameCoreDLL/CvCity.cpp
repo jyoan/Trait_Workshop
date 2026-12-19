@@ -66,6 +66,7 @@ CvCity::CvCity()
 
 	m_paiNoBonus = NULL;
 	m_paiFreeBonus = NULL;
+	m_paiAbsorbedBonus = NULL;	// added by this mod
 	m_paiNumBonuses = NULL;
 	m_paiNumCorpProducedBonuses = NULL;
 	m_paiProjectProduction = NULL;
@@ -379,6 +380,7 @@ void CvCity::uninit()
 {
 	SAFE_DELETE_ARRAY(m_paiNoBonus);
 	SAFE_DELETE_ARRAY(m_paiFreeBonus);
+	SAFE_DELETE_ARRAY(m_paiAbsorbedBonus);	// added by this mod
 	SAFE_DELETE_ARRAY(m_paiNumBonuses);
 	SAFE_DELETE_ARRAY(m_paiNumCorpProducedBonuses);
 	SAFE_DELETE_ARRAY(m_paiProjectProduction);
@@ -539,6 +541,9 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 	m_eOriginalOwner = eOwner;
 	m_eFormerCapitalOwner = NO_PLAYER;
 	m_bAcquiredByConquest = false;
+	m_iAqueductSourceX = INVALID_PLOT_COORD;	// added by this mod
+	m_iAqueductSourceY = INVALID_PLOT_COORD;	// added by this mod
+	m_bAqueductFreshWater = false;	// added by this mod
 	m_eCultureLevel = NO_CULTURELEVEL;
 	m_iCultureRange = NO_CULTURELEVEL;
 	m_eHurriedUnit = NO_UNIT;
@@ -559,6 +564,7 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 		m_aiTradeYield[iI] = 0;
 		m_aiCorporationYield[iI] = 0;
 		m_aiExtraSpecialistYield[iI] = 0;
+		m_aiBonusCountYield[iI] = 0;	// added by this mod
 	}
 
 	for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
@@ -628,12 +634,14 @@ void CvCity::reset(int iID, PlayerTypes eOwner, int iX, int iY, bool bConstructo
 		FAssertMsg((0 < GC.getNumBonusInfos()),  "GC.getNumBonusInfos() is not greater than zero but an array is being allocated in CvCity::reset");
 		m_paiNoBonus = new int[GC.getNumBonusInfos()];
 		m_paiFreeBonus = new int[GC.getNumBonusInfos()];
+		m_paiAbsorbedBonus = new int[GC.getNumBonusInfos()];	// added by this mod
 		m_paiNumBonuses = new int[GC.getNumBonusInfos()];
 		m_paiNumCorpProducedBonuses = new int[GC.getNumBonusInfos()];
 		for (iI = 0; iI < GC.getNumBonusInfos(); iI++)
 		{
 			m_paiNoBonus[iI] = 0;
 			m_paiFreeBonus[iI] = 0;
+			m_paiAbsorbedBonus[iI] = 0;
 			m_paiNumBonuses[iI] = 0;
 			m_paiNumCorpProducedBonuses[iI] = 0;
 		}
@@ -809,6 +817,8 @@ void CvCity::kill(bool bUpdatePlotGroups)
 		setNumFreeBuilding(((BuildingTypes)iI), 0);
 	}
 
+	updateAqueduct(true);	// LongAqueduct of the traits (added by this mod): gone with the building, here to be safe
+
 	for (iI = 0; iI < GC.getNumSpecialistInfos(); iI++)
 	{
 		setFreeSpecialistCount(((SpecialistTypes)iI), 0);
@@ -916,6 +926,14 @@ void CvCity::kill(bool bUpdatePlotGroups)
 
 	CvEventReporter::getInstance().cityLost(this);
 
+	// A city without citizens and buildings still has what its owner gives every city (CommerceChanges, YieldChanges and
+	// CityEffects of the traits and the like). The owner must not keep it in its total commerce (added by this mod)
+	for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
+	{
+		GET_PLAYER(getOwnerINLINE()).changeCommerceRate(((CommerceTypes)iI), -(m_aiCommerceRate[iI]));
+		m_aiCommerceRate[iI] = 0;
+	}
+
 	GET_PLAYER(getOwnerINLINE()).deleteCity(getID());
 
 	pPlot->updateCulture(true, false);
@@ -1008,8 +1026,14 @@ void CvCity::doTurn()
 	updatePlotRadius();
 	updateCultureRange(true);
 
+	updateAqueduct();	// LongAqueduct of the traits (added by this mod): the land may have changed
+
 	// VicinityBonusYieldChanges of buildings (added by this mod): the plots of the city radius may have changed
 	updateDynamicBuildingYields();
+
+	// CityEffects of the traits (added by this mod): a CityCondition may have changed without a refresh of its own. Not the
+	// trade routes: CvPlayer::doTurn updates them after the cities
+	updateCityEffects(false);
 
 	// AngryYieldChanges and the like (added by this mod): before the growth and the production of this turn
 	updateMiseryChanges();
@@ -1066,6 +1090,7 @@ void CvCity::doTurn()
 					if (pLoopPlot->isBeingWorked())
 					{
 						pLoopPlot->doImprovement();
+						pLoopPlot->doImprovementTransform(this);	// Transform of the improvements (added by this mod)
 					}
 				}
 			}
@@ -1167,6 +1192,7 @@ void CvCity::doTurn()
 
 			iCount += getTradeYield((YieldTypes)iI);
 			iCount += getCorporationYield((YieldTypes)iI);
+			iCount += getBonusCountYield((YieldTypes)iI);	// added by this mod
 
 			FAssert(iCount == getBaseYieldRate((YieldTypes)iI));
 		}
@@ -1206,6 +1232,13 @@ bool CvCity::canBeSelected() const
 	if (GC.getGameINLINE().getActiveTeam() != NO_TEAM)
 	{
 		if (plot()->isInvestigate(GC.getGameINLINE().getActiveTeam()))
+		{
+			return true;
+		}
+
+		// Barbarian/bCityView of the traits (added by this mod): a barbarian city the team has found
+		if (isBarbarian() && GET_TEAM(GC.getGameINLINE().getActiveTeam()).isBarbarianCityView() &&
+			isRevealed(GC.getGameINLINE().getActiveTeam(), false))
 		{
 			return true;
 		}
@@ -1253,13 +1286,15 @@ void CvCity::updateSelectedCity(bool bTestProduction)
 
 
 // City screen camera: the exe zooms into a city with the define CAMERA_CITY_ZOOM_IN_DISTANCE. A city that can work
-// a plot of its third ring (radius 3 and the plot inside its borders) gets CAMERA_CITY_ZOOM_IN_DISTANCE_RADIUS_3,
-// so that the outer rows are not hidden under the interface. Called when a city is selected; only the camera of
+// a plot of its third or fourth ring (radius 3 or 4 and the plot inside its borders) gets
+// CAMERA_CITY_ZOOM_IN_DISTANCE_RADIUS_3 or _RADIUS_4 for its outermost such ring, so that the outer rows are not
+// hidden under the interface. Called when a city is selected; only the camera of
 // this machine changes, so the game state stays the same in multiplayer.
 void CvCity::updateCityScreenCamera() const
 {
 	float fDistance = GC.getDefineFLOAT("CAMERA_CITY_ZOOM_IN_DISTANCE_DEFAULT");
 	CvPlot* pLoopPlot;
+	int iRing;
 	int iI;
 
 	if (fDistance <= 0.0f)
@@ -1267,13 +1302,19 @@ void CvCity::updateCityScreenCamera() const
 		return;
 	}
 
-	for (iI = calculateNumCityPlots(CITY_PLOTS_DEFAULT_RADIUS); iI < getNumCityPlots(); iI++)
+	// From the outermost plot inward: the first plot this city can work decides the ring
+	for (iI = getNumCityPlots() - 1; iI >= calculateNumCityPlots(CITY_PLOTS_DEFAULT_RADIUS); iI--)
 	{
 		pLoopPlot = getCityIndexPlot(iI);
 
 		if ((pLoopPlot != NULL) && (pLoopPlot->getWorkingCity() == this))
 		{
-			fDistance = std::max(fDistance, GC.getDefineFLOAT("CAMERA_CITY_ZOOM_IN_DISTANCE_RADIUS_3"));
+			iRing = CITY_PLOTS_DEFAULT_RADIUS + 1;
+			while (calculateNumCityPlots(iRing) <= iI)
+			{
+				iRing++;
+			}
+			fDistance = std::max(fDistance, GC.getDefineFLOAT(CvString::format("CAMERA_CITY_ZOOM_IN_DISTANCE_RADIUS_%d", iRing).c_str()));
 			break;
 		}
 	}
@@ -1334,7 +1375,12 @@ void CvCity::doTask(TaskTypes eTask, int iData1, int iData2, bool bOption, bool 
 		break;
 
 	case TASK_GIFT:
-		if (getLiberationPlayer(false) == iData1)
+		// Barbarian/bHandOverCities of the traits (added by this mod): handed to the barbarians, with defenders
+		if (iData1 == BARBARIAN_PLAYER)
+		{
+			GET_PLAYER(getOwnerINLINE()).handOverToBarbarians(this);
+		}
+		else if (getLiberationPlayer(false) == iData1)
 		{
 			liberate(false);
 		}
@@ -1935,7 +1981,7 @@ UnitTypes CvCity::allUpgradesAvailable(UnitTypes eUnit, int iUpgradeCount) const
 
 bool CvCity::isWorldWondersMaxed() const
 {
-	if (GC.getGameINLINE().isOption(GAMEOPTION_ONE_CITY_CHALLENGE) && isHuman())
+	if (GET_PLAYER(getOwnerINLINE()).isOneCityChallenge())
 	{
 		return false;
 	}
@@ -1956,7 +2002,7 @@ bool CvCity::isWorldWondersMaxed() const
 
 bool CvCity::isTeamWondersMaxed() const
 {
-	if (GC.getGameINLINE().isOption(GAMEOPTION_ONE_CITY_CHALLENGE) && isHuman())
+	if (GET_PLAYER(getOwnerINLINE()).isOneCityChallenge())
 	{
 		return false;
 	}
@@ -1996,7 +2042,7 @@ bool CvCity::isNationalWondersMaxed() const
 
 bool CvCity::isBuildingsMaxed() const
 {
-	if (GC.getGameINLINE().isOption(GAMEOPTION_ONE_CITY_CHALLENGE) && isHuman())
+	if (GET_PLAYER(getOwnerINLINE()).isOneCityChallenge())
 	{
 		return false;
 	}
@@ -2484,6 +2530,16 @@ bool CvCity::canCreate(ProjectTypes eProject, bool bContinue, bool bTestVisible)
 	if (!(GET_PLAYER(getOwnerINLINE()).canCreate(eProject, bContinue, bTestVisible)))
 	{
 		return false;
+	}
+
+	// RelocateDirection of the project (added by this mod): only toward a plot the city can move to. Hidden otherwise,
+	// so the list shows only the directions that are possible now
+	if (GC.getProjectInfo(eProject).getRelocateDirection() != NO_DIRECTION)
+	{
+		if (!canRelocate((DirectionTypes)GC.getProjectInfo(eProject).getRelocateDirection()))
+		{
+			return false;
+		}
 	}
 
 	pyCity = new CyCity((CvCity*)this);
@@ -3497,8 +3553,8 @@ int CvCity::getProductionModifier(BuildingTypes eBuilding) const
 	// CityPlotBuildingProductionModifiers of the traits of the owner (added by this mod)
 	iMultiplier += getCityPlotBuildingProductionModifier(eBuilding);
 
-	// FormerCapitalBuildingProductionModifiers of the traits of the owner (added by this mod)
-	iMultiplier += getFormerCapitalBuildingProductionModifier(eBuilding);
+	// BuildingProductionModifiers of the CityEffects of the traits of the owner (added by this mod)
+	iMultiplier += getCityEffectBuildingProductionModifier(eBuilding);
 
 /************************************************************************************************/
 /* UNOFFICIAL_PATCH                       05/10/10                             jdog5000         */
@@ -3518,8 +3574,8 @@ int CvCity::getProductionModifier(BuildingTypes eBuilding) const
 // (not the terrain under them). For CityPlotBuildingProductionModifiers of the traits
 int CvCity::countCityPlots(TerrainTypes eTerrain, FeatureTypes eFeature) const
 {
-	TerrainTypes eHillTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
-	TerrainTypes ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	TerrainTypes eHillTerrain = getHillTerrain();
+	TerrainTypes ePeakTerrain = getPeakTerrain();
 	int iCount = 0;
 	int iI;
 
@@ -3638,7 +3694,8 @@ void CvCity::doWonderCompletedTraits(BuildingTypes eBuilding, int iProductionNee
 			{
 				changeGreatPeopleUnitProgress(eGreatPerson, iPoints);
 			}
-			szBuffer = gDLL->getText("TXT_KEY_MISC_WONDER_GREAT_PEOPLE", kBuilding.getTextKeyWide(), iPoints, getNameKey(), GC.getUnitClassInfo((UnitClassTypes)kBuilding.getGreatPeopleUnitClass()).getTextKeyWide());
+			// The unit of this civilization: the base game has no text for the key of the unit class of the great merchant
+			szBuffer = gDLL->getText("TXT_KEY_MISC_WONDER_GREAT_PEOPLE", kBuilding.getTextKeyWide(), iPoints, getNameKey(), (eGreatPerson != NO_UNIT) ? GC.getUnitInfo(eGreatPerson).getTextKeyWide() : GC.getUnitClassInfo((UnitClassTypes)kBuilding.getGreatPeopleUnitClass()).getTextKeyWide());
 			gDLL->getInterfaceIFace()->addMessage(getOwnerINLINE(), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, NULL, MESSAGE_TYPE_INFO, kBuilding.getButton(), (ColorTypes)GC.getInfoTypeForString("COLOR_GREEN"), getX_INLINE(), getY_INLINE());
 		}
 	}
@@ -3671,16 +3728,16 @@ int CvCity::getCapitalBuildingProductionModifier(BuildingTypes eBuilding) const
 	return GET_PLAYER(getOwnerINLINE()).getCapitalBuildingProductionModifier();
 }
 
-// FormerCapitalBuildingProductionModifiers of the traits of the owner (added by this mod): in a city that was the capital of
-// another player (isFormerForeignCapital)
-int CvCity::getFormerCapitalBuildingProductionModifier(BuildingTypes eBuilding) const
+// BuildingProductionModifiers of the CityEffects of the traits of the owner (added by this mod): % for the class of the
+// building, in a city that meets the CityCondition of the item (a former capital of another player with bFormerCapital)
+int CvCity::getCityEffectBuildingProductionModifier(BuildingTypes eBuilding) const
 {
-	if (eBuilding == NO_BUILDING || !isFormerForeignCapital())
+	if (eBuilding == NO_BUILDING)
 	{
 		return 0;
 	}
 
-	return GET_PLAYER(getOwnerINLINE()).getFormerCapitalBuildingProductionModifier((BuildingClassTypes)GC.getBuildingInfo(eBuilding).getBuildingClassType());
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getBuildingProductionModifier, GC.getBuildingInfo(eBuilding).getBuildingClassType());
 }
 
 
@@ -4345,6 +4402,8 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bObsolet
 		changeEspionageDefenseModifier(GC.getBuildingInfo(eBuilding).getEspionageDefenseModifier() * iChange);
 		changeGreatPeopleRateModifier(GC.getBuildingInfo(eBuilding).getGreatPeopleRateModifier() * iChange);
 		changeFreeExperience(GC.getBuildingInfo(eBuilding).getFreeExperience() * iChange);
+		// iBaseFreeUnits (added by this mod)
+		GET_PLAYER(getOwnerINLINE()).changeBaseFreeUnits(GC.getBuildingInfo(eBuilding).getBaseFreeUnits() * iChange);
 		changeMaxFoodKeptPercent(GC.getBuildingInfo(eBuilding).getFoodKept() * iChange);
 		changeMaxAirlift(GC.getBuildingInfo(eBuilding).getAirlift() * iChange);
 		changeAirModifier(GC.getBuildingInfo(eBuilding).getAirModifier() * iChange);
@@ -4532,6 +4591,12 @@ void CvCity::processBuilding(BuildingTypes eBuilding, int iChange, bool bObsolet
 	if (GC.getBuildingInfo(eBuilding).isAnyWorldWonderChange())
 	{
 		GET_PLAYER(getOwnerINLINE()).updateWorldWonderEffects();
+	}
+
+	// LongAqueduct of the traits (added by this mod): the building count and obsolescence are already updated here
+	if (getAqueductSource() != NULL || GET_PLAYER(getOwnerINLINE()).hasTraitFlag(&CvTraitInfo::isLongAqueductBuildingClass, GC.getBuildingInfo(eBuilding).getBuildingClassType()))
+	{
+		updateAqueduct();
 	}
 
 	// Building iPlotRadius (added by this mod): the building count and obsolescence are already updated here
@@ -4761,6 +4826,109 @@ bool CvCity::isCapital() const
 bool CvCity::isCoastal(int iMinWaterSize) const
 {
 	return plot()->isCoastalLand(iMinWaterSize);
+}
+
+// The conditions of a CityCondition about the place (added by this mod), for a city of ePlayer on pPlot. The conditions are
+// checked here and in isCityConditionMet only
+static bool isCityPlotConditionMet(const CityCondition& kCondition, const CvPlot* pPlot, PlayerTypes ePlayer)
+{
+	if (pPlot == NULL)
+	{
+		return kCondition.isEmpty();
+	}
+	// The sea, as the harbors (a lake smaller than MIN_WATER_SIZE_FOR_OCEAN is not enough)
+	if (kCondition.bCoastal && !pPlot->isCoastalLand(GC.getMIN_WATER_SIZE_FOR_OCEAN()))
+	{
+		return false;
+	}
+	if (kCondition.bFreshWater && !pPlot->isFreshWater())
+	{
+		return false;
+	}
+	if (kCondition.bRiver && !pPlot->isRiver())
+	{
+		return false;
+	}
+	if (kCondition.bHills && !pPlot->isHills())
+	{
+		return false;
+	}
+	if (kCondition.bOverseas && !pPlot->isOverseas(ePlayer))
+	{
+		return false;
+	}
+
+	return true;
+}
+
+// CityCondition of the CityEffects and the CityFoundedUnits of the traits (added by this mod): true if the city meets every
+// condition that is set
+bool CvCity::isCityConditionMet(const CityCondition& kCondition) const
+{
+	if (kCondition.bCapital && !isCapital())
+	{
+		return false;
+	}
+	if (kCondition.bFormerCapital && !isFormerForeignCapital())
+	{
+		return false;
+	}
+	if (kCondition.bConquered && !isConqueredForeignCity())
+	{
+		return false;
+	}
+	if (getPopulation() < kCondition.iMinPopulation)
+	{
+		return false;
+	}
+	if (kCondition.bStateReligion)
+	{
+		ReligionTypes eStateReligion = GET_PLAYER(getOwnerINLINE()).getStateReligion();
+
+		if (eStateReligion == NO_RELIGION || !isHasReligion(eStateReligion))
+		{
+			return false;
+		}
+	}
+
+	return isCityPlotConditionMet(kCondition, plot(), getOwnerINLINE());
+}
+
+// The same for a city ePlayer would found on pPlot (added by this mod; CvPlayerAI::AI_nearbyCityFoundValue): it is not the
+// capital, comes from no other player and has no religion yet. iMinPopulation is left out, as the city grows
+bool CvCity::isNewCityConditionMet(const CityCondition& kCondition, const CvPlot* pPlot, PlayerTypes ePlayer)
+{
+	if (kCondition.bCapital || kCondition.bFormerCapital || kCondition.bConquered || kCondition.bStateReligion)
+	{
+		return false;
+	}
+
+	return isCityPlotConditionMet(kCondition, pPlot, ePlayer);
+}
+
+// CityEffects of the traits of the owner (added by this mod): counts the values the game keeps again (the flat yields and
+// TerrainYieldPercents in the base yield rates, the commerce rates, the yield ranks, the trade routes); the rest is counted when
+// used. Called where a CityCondition may change: the population, the religions, the state religion, the capital, the owner and
+// the plot of the city, a river dug next to it. The start of the turn does the rest (e.g. an oasis that appears next to the
+// city). bTradeRoutes: false when the caller updates the trade routes of all the cities
+void CvCity::updateCityEffects(bool bTradeRoutes)
+{
+	const CvPlayer& kOwner = GET_PLAYER(getOwnerINLINE());
+
+	if (getPopulation() > 0 && kOwner.hasTraitFlag(&CvTraitInfo::isAnyCityEffect))
+	{
+		updateDynamicBuildingYields();
+		updateCommerce();
+
+		if (bTradeRoutes && kOwner.hasTraitFlag(&CvTraitInfo::isAnyCityTradeRoutes))
+		{
+			updateTradeRoutes();
+		}
+
+		AI_setAssignWorkDirty(true);	// iHappiness, iHealth and iFreeSpecialist: how many citizens work
+
+		setInfoDirty(true);
+	}
 }
 
 
@@ -5076,6 +5244,15 @@ static int getSpecialistTotal(const CvCity* pCity, int (CvSpecialistInfo::*pfVal
 	return iTotal;
 }
 
+// Excommunication (added by this mod): the owner is excommunicated from a religion that the city has
+int CvCity::getExcommunicationUnhappiness() const
+{
+	const CvPlayer& kOwner = GET_PLAYER(getOwnerINLINE());
+	ReligionTypes eReligion = kOwner.getExcommunicationReligion();
+
+	return ((eReligion != NO_RELIGION && isHasReligion(eReligion)) ? kOwner.getExcommunicationUnhappiness() : 0);
+}
+
 // iHappinessPerReligion and CommercePerReligion of the traits of the owner (added by this mod): for each religion in the city
 int CvCity::getTraitReligionHappiness() const
 {
@@ -5146,15 +5323,21 @@ int CvCity::getTraitReligionHealth() const
 }
 
 // The sum of BonusHappinessChanges (BonusHealthChanges) of the traits of the owner over the bonuses the city has (added by
-// this mod). bGood: the bonuses whose value is positive, else the negative ones, as the buildings in processBonus
-static int getTraitBonusTotal(const CvCity* pCity, int (CvPlayer::*pfValue)(BonusTypes) const, bool bGood)
+// this mod). bGood: the bonuses whose value is positive, else the negative ones, as the buildings in processBonus.
+// With iBonusStackLimit of the traits, the copies after the first also count with their whole value (pfCityValue: the
+// bonus, the buildings and the traits), up to the limit. Not the bonuses with bModifierPerBonus: processBonus already
+// counts every copy of them
+static int getTraitBonusTotal(const CvCity* pCity, int (CvPlayer::*pfValue)(BonusTypes) const, int (CvCity::*pfCityValue)(BonusTypes) const, bool bGood)
 {
 	const CvPlayer& kOwner = GET_PLAYER(pCity->getOwnerINLINE());
+	bool bAnyTraitValue = kOwner.isAnyTraitBonusHappinessOrHealth();
+	int iStackLimit = kOwner.getBonusStackLimit();
 	int iTotal = 0;
 	int iValue;
+	int iCopies;
 	int iI;
 
-	if (!kOwner.isAnyTraitBonusHappinessOrHealth())
+	if (!bAnyTraitValue && iStackLimit == 0)
 	{
 		return 0;
 	}
@@ -5163,7 +5346,22 @@ static int getTraitBonusTotal(const CvCity* pCity, int (CvPlayer::*pfValue)(Bonu
 	{
 		if (pCity->hasBonus((BonusTypes)iI))
 		{
-			iValue = (kOwner.*pfValue)((BonusTypes)iI);
+			iValue = (bAnyTraitValue ? (kOwner.*pfValue)((BonusTypes)iI) : 0);
+
+			if (iStackLimit != 0 && !GC.getBonusInfo((BonusTypes)iI).isModifierPerBonus())
+			{
+				iCopies = pCity->getNumBonuses((BonusTypes)iI);
+				if (iStackLimit > 0)
+				{
+					iCopies = std::min(iCopies, iStackLimit);
+				}
+
+				if (iCopies > 1)
+				{
+					iValue += (iCopies - 1) * (pCity->*pfCityValue)((BonusTypes)iI);
+				}
+			}
+
 			if ((bGood && iValue > 0) || (!bGood && iValue < 0))
 			{
 				iTotal += iValue;
@@ -5176,16 +5374,17 @@ static int getTraitBonusTotal(const CvCity* pCity, int (CvPlayer::*pfValue)(Bonu
 
 int CvCity::getTraitBonusHappiness(bool bGood) const
 {
-	return getTraitBonusTotal(this, &CvPlayer::getTraitBonusHappiness, bGood);
+	return getTraitBonusTotal(this, &CvPlayer::getTraitBonusHappiness, &CvCity::getBonusHappiness, bGood);
 }
 
 int CvCity::getTraitBonusHealth(bool bGood) const
 {
-	return getTraitBonusTotal(this, &CvPlayer::getTraitBonusHealth, bGood);
+	return getTraitBonusTotal(this, &CvPlayer::getTraitBonusHealth, &CvCity::getBonusHealth, bGood);
 }
 
-// YieldChanges, YieldPerReligion, WorldWonderYieldChanges and GlobalWorldWonderYieldChanges of the traits of the owner (added
-// by this mod). A part of calculateDynamicBuildingYield, so updateDynamicBuildingYields adds it to the base yield rate
+// YieldChanges, YieldPerReligion, WorldWonderYieldChanges and GlobalWorldWonderYieldChanges of the traits of the owner, and
+// TerrainYieldPercents, YieldChanges and PopulationYieldPercents of their CityEffects (added by this mod). A part of
+// calculateDynamicBuildingYield, so updateDynamicBuildingYields adds it to the base yield rate
 int CvCity::getTraitYield(YieldTypes eIndex) const
 {
 	const CvPlayer& kOwner = GET_PLAYER(getOwnerINLINE());
@@ -5195,22 +5394,25 @@ int CvCity::getTraitYield(YieldTypes eIndex) const
 	iYield += kOwner.getYieldPerReligion(eIndex) * getReligionCount();
 	iYield += kOwner.getTraitWorldWonderYield(eIndex) * getNumWorldWonders();
 	iYield += kOwner.getTraitGlobalWorldWonderYield(eIndex) * kOwner.getNumWorldWonders();
-	iYield += getTraitCapitalTerrainYield(eIndex);
+	iYield += getTraitCityTerrainYield(eIndex);
+	iYield += getCityEffectYield(eIndex);
+	iYield += getPopulationYield(eIndex);
 
 	return iYield;
 }
 
-// CapitalTerrainYieldPercents of the traits of the owner (added by this mod): in the capital, the sum of the values (1/100)
-// of the terrains of the plots of its city radius the owner owns, rounded down. The city plot counts too. A part of the
-// dynamic yield: updated at the start of the turn, when the traits change and when the capital moves
-int CvCity::getTraitCapitalTerrainYield(YieldTypes eIndex) const
+// TerrainYieldPercents of the CityEffects of the traits of the owner (added by this mod): in a city that meets the
+// CityCondition of the item, the sum of the values (1/100) of the terrains of the plots of its city radius the owner owns,
+// rounded down. The city plot counts too. A part of the dynamic yield: updated at the start of the turn, when the traits
+// change and when the capital moves (CvPlayer::setCapitalCity)
+int CvCity::getTraitCityTerrainYield(YieldTypes eIndex) const
 {
 	const CvPlayer& kOwner = GET_PLAYER(getOwnerINLINE());
 	CvPlot* pLoopPlot;
 	int iTimes100 = 0;
 	int iI;
 
-	if (!isCapital() || !kOwner.isAnyTraitCapitalTerrainYieldPercent())
+	if (!kOwner.hasTraitFlag(&CvTraitInfo::isAnyCityTerrainYieldPercent))
 	{
 		return 0;
 	}
@@ -5220,11 +5422,71 @@ int CvCity::getTraitCapitalTerrainYield(YieldTypes eIndex) const
 		pLoopPlot = getCityIndexPlot(iI);
 		if (pLoopPlot != NULL && pLoopPlot->getOwnerINLINE() == getOwnerINLINE() && pLoopPlot->getTerrainType() != NO_TERRAIN)
 		{
-			iTimes100 += kOwner.getTraitCapitalTerrainYieldPercent(pLoopPlot->getTerrainType(), eIndex);
+			iTimes100 += kOwner.sumCityEffectValues(this, &CityEffect::getTerrainYieldPercent, pLoopPlot->getTerrainType(), eIndex);
 		}
 	}
 
 	return iTimes100 / 100;
+}
+
+// iHappiness, iHealth, iFreeSpecialist and iTradeRoutes of the CityEffects of the traits of the owner (added by this mod): the
+// sum over the items whose CityCondition the city meets. Counted when used
+int CvCity::getCityEffectHappiness() const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getHappiness);
+}
+
+int CvCity::getCityEffectHealth() const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getHealth);
+}
+
+int CvCity::getCityEffectFreeSpecialist() const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getFreeSpecialist);
+}
+
+int CvCity::getCityEffectTradeRoutes() const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getTradeRoutes);
+}
+
+// YieldChanges / CommerceChanges of the CityEffects (added by this mod): flat yield and commerce of the city. The yield is a
+// part of getTraitYield, the commerce of getBaseCommerceRateTimes100
+int CvCity::getCityEffectYield(YieldTypes eIndex) const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getYieldChange, eIndex);
+}
+
+int CvCity::getCityEffectCommerce(CommerceTypes eIndex) const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getCommerceChange, eIndex);
+}
+
+// PopulationYieldPercents / PopulationCommercePercents of the CityEffects (added by this mod): the values (1/100) for each
+// population of the city, angry citizens too. The yield is added up and rounded down; the commerce keeps its fraction, as the
+// game counts it in 1/100
+int CvCity::getPopulationYield(YieldTypes eIndex) const
+{
+	return (GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getPopulationYieldPercent, eIndex) * getPopulation()) / 100;
+}
+
+int CvCity::getPopulationCommerceTimes100(CommerceTypes eIndex) const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getPopulationCommercePercent, eIndex) * getPopulation();
+}
+
+// YieldModifiers / CommerceModifiers of the CityEffects of the traits of the owner (added by this mod): % in a city that
+// meets the CityCondition of the item (only eTrait unless NO_TRAIT). Counted when used: the yield ranks cache the yield
+// (CvPlayer::setCapitalCity and updateTraitDependents invalidate them), and updateCommerce stores the commerce
+int CvCity::getCityEffectYieldModifier(YieldTypes eIndex) const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getYieldModifier, eIndex);
+}
+
+int CvCity::getCityEffectCommerceModifier(CommerceTypes eIndex, TraitTypes eTrait) const
+{
+	return GET_PLAYER(getOwnerINLINE()).sumCityEffectValues(this, &CityEffect::getCommerceModifier, eIndex, eTrait);
 }
 
 int CvCity::unhappyLevel(int iExtra) const
@@ -5266,6 +5528,7 @@ int CvCity::unhappyLevel(int iExtra) const
 		iUnhappiness -= std::min(0, getSpecialistBadHappiness());	// added by this mod
 		iUnhappiness -= std::min(0, getTraitReligionHappiness());	// added by this mod
 		iUnhappiness -= getTraitBonusHappiness(false);	// added by this mod
+		iUnhappiness -= std::min(0, getCityEffectHappiness());	// added by this mod
 		iUnhappiness -= std::min(0, getReligionBadHappiness());
 		iUnhappiness -= std::min(0, getCommerceHappiness());
 		iUnhappiness -= std::min(0, area()->getBuildingHappiness(getOwnerINLINE()));
@@ -5274,6 +5537,7 @@ int CvCity::unhappyLevel(int iExtra) const
 		iUnhappiness -= std::min(0, GC.getHandicapInfo(getHandicapType()).getHappyBonus());
 		iUnhappiness += std::max(0, getVassalUnhappiness());
 		iUnhappiness += std::max(0, getEspionageHappinessCounter());
+		iUnhappiness += std::max(0, getExcommunicationUnhappiness());	// added by this mod
 	}
 
 	return std::max(0, iUnhappiness);
@@ -5296,6 +5560,7 @@ int CvCity::happyLevel() const
 	iHappiness += std::max(0, getSpecialistGoodHappiness());	// added by this mod
 	iHappiness += std::max(0, getTraitReligionHappiness());	// added by this mod
 	iHappiness += getTraitBonusHappiness(true);	// added by this mod
+	iHappiness += std::max(0, getCityEffectHappiness());	// added by this mod
 	iHappiness += std::max(0, getReligionGoodHappiness());
 	iHappiness += std::max(0, getCommerceHappiness());
 	iHappiness += std::max(0, area()->getBuildingHappiness(getOwnerINLINE()));
@@ -5345,6 +5610,10 @@ int CvCity::totalFreeSpecialists() const
 				iCount += iNumSpecialistsPerImprovement * countNumImprovedPlots((ImprovementTypes)iImprovement);
 			}
 		}
+
+		// iFreeSpecialist of the CityEffects of the traits (added by this mod): a negative one takes free specialists away, but no
+		// citizens
+		iCount = std::max(0, iCount + getCityEffectFreeSpecialist());
 	}
 
 	return iCount;
@@ -5450,6 +5719,8 @@ int CvCity::goodHealth() const
 	}
 	iTotalHealth += getTraitBonusHealth(true);
 	iTotalHealth += std::max(0, getTraitCommerceHealth());	// CommerceHealths of the traits (added by this mod)
+	iTotalHealth += std::max(0, getCityEffectHealth());	// iHealth of the CityEffects of the traits (added by this mod)
+	iTotalHealth += std::max(0, getAqueductHealth());	// LongAqueduct/iHealthPerPlot of the traits (added by this mod)
 
 	iHealth = totalGoodBuildingHealth();
 	if (iHealth > 0)
@@ -5532,7 +5803,11 @@ int CvCity::badHealth(bool bNoAngry, int iExtra) const
 	}
 	iTotalHealth += getTraitBonusHealth(false);
 	iTotalHealth += std::min(0, getTraitCommerceHealth());	// CommerceHealths of the traits (added by this mod)
+	iTotalHealth += std::min(0, getCityEffectHealth());	// iHealth of the CityEffects of the traits (added by this mod)
+	iTotalHealth += std::min(0, getAqueductHealth());	// LongAqueduct/iHealthPerPlot of the traits (added by this mod)
 
+	// With getExtraBuildingBadHealth(). BtS added that once more at the end of this function, even with isBuildingOnlyHealthy()
+	// (fixed by this mod)
 	iHealth = totalBadBuildingHealth();
 	if (iHealth < 0)
 	{
@@ -5546,12 +5821,6 @@ int CvCity::badHealth(bool bNoAngry, int iExtra) const
 	}
 
 	iHealth = GC.getHandicapInfo(getHandicapType()).getHealthBonus();
-	if (iHealth < 0)
-	{
-		iTotalHealth += iHealth;
-	}
-
-	iHealth = getExtraBuildingBadHealth();
 	if (iHealth < 0)
 	{
 		iTotalHealth += iHealth;
@@ -6199,6 +6468,7 @@ void CvCity::setPopulation(int iNewValue)
 		plot()->updateYield();
 
 		updateMaintenance();
+		updateCityEffects();	// CityCondition/iMinPopulation of the traits (added by this mod)
 
 		if (((iOldPopulation == 1) && (getPopulation() > 1)) ||
 			  ((getPopulation() == 1) && (iOldPopulation > 1))
@@ -7356,6 +7626,7 @@ int CvCity::getBuildingGoodHealth(BuildingTypes eBuilding) const
 	iHealth += std::max(0, GET_PLAYER(getOwnerINLINE()).getExtraBuildingHealth(eBuilding));
 	iHealth += std::max(0, getBuildingChangeTotal(eBuilding, BUILDINGCHANGE_EFFECT_HEALTH, 0));
 	iHealth += std::max(0, getBuildingPopulationHealth(eBuilding));
+	iHealth += std::max(0, getAqueductHealth(eBuilding));	// LongAqueduct/iHealthPerPlot of the traits (added by this mod)
 
 	return iHealth;
 }
@@ -7372,6 +7643,7 @@ int CvCity::getBuildingBadHealth(BuildingTypes eBuilding) const
 	iHealth += std::min(0, GET_PLAYER(getOwnerINLINE()).getExtraBuildingHealth(eBuilding));
 	iHealth += std::min(0, getBuildingChangeTotal(eBuilding, BUILDINGCHANGE_EFFECT_HEALTH, 0));
 	iHealth += std::min(0, getBuildingPopulationHealth(eBuilding));
+	iHealth += std::min(0, getAqueductHealth(eBuilding));	// LongAqueduct/iHealthPerPlot of the traits (added by this mod)
 
 	return iHealth;
 }
@@ -8959,8 +9231,8 @@ void CvCity::setFormerCapitalOwner(PlayerTypes eNewValue)
 	m_eFormerCapitalOwner = eNewValue;
 }
 
-// A city that was the capital of a player other than the owner (FormerCapitalBuildingProductionModifiers of the traits,
-// added by this mod). The capital the owner itself left does not count
+// A city that was the capital of a player other than the owner (CityCondition/bFormerCapital of the CityEffects of the
+// traits, added by this mod). The capital the owner itself left does not count
 bool CvCity::isFormerForeignCapital() const
 {
 	return (m_eFormerCapitalOwner != NO_PLAYER && m_eFormerCapitalOwner != getOwnerINLINE());
@@ -8976,6 +9248,13 @@ bool CvCity::isAcquiredByConquest() const
 void CvCity::setAcquiredByConquest(bool bNewValue)
 {
 	m_bAcquiredByConquest = bNewValue;
+}
+
+// A city the owner conquered and another player founded (CityCondition/bConquered of the traits, added by this mod). A city
+// the owner founded, lost and took back does not count
+bool CvCity::isConqueredForeignCity() const
+{
+	return (isAcquiredByConquest() && getOriginalOwner() != getOwnerINLINE());
 }
 
 
@@ -9281,6 +9560,9 @@ int CvCity::getBaseYieldRateModifier(YieldTypes eIndex, int iExtra) const
 	{
 		iModifier += GET_PLAYER(getOwnerINLINE()).getCapitalYieldRateModifier(eIndex);
 	}
+
+	// YieldModifiers of the CityEffects of the traits of the owner (added by this mod)
+	iModifier += getCityEffectYieldModifier(eIndex);
 
 	iModifier += iExtra;
 
@@ -9692,6 +9974,7 @@ int CvCity::getBaseCommerceRateTimes100(CommerceTypes eIndex) const
 	iBaseCommerceRate += 100 * (getAngryCommerce(eIndex) + getUnhealthyCommerce(eIndex));	// added by this mod
 	iBaseCommerceRate += 100 * getTraitWorldWonderCommerce(eIndex);	// added by this mod
 	iBaseCommerceRate += 100 * getNearbyCityCommerce(eIndex);	// NearbyCityCommerce of the traits (added by this mod)
+	iBaseCommerceRate += 100 * getCityEffectCommerce(eIndex) + getPopulationCommerceTimes100(eIndex);	// CityEffects of the traits (added by this mod)
 
 	return iBaseCommerceRate;
 }
@@ -9768,7 +10051,10 @@ int CvCity::getTotalCommerceRateModifier(CommerceTypes eIndex) const
 	// CommercePercentPerReligion of the traits of the owner (added by this mod): for each religion in the city
 	int iReligionModifier = GET_PLAYER(getOwnerINLINE()).getCommercePercentPerReligion(eIndex) * getReligionCount();
 
-	return std::max(0, (getCommerceRateModifier(eIndex) + GET_PLAYER(getOwnerINLINE()).getCommerceRateModifier(eIndex) + ((isCapital()) ? GET_PLAYER(getOwnerINLINE()).getCapitalCommerceRateModifier(eIndex) : 0) + iReligionModifier + 100));
+	// CommerceModifiers of the CityEffects of the traits of the owner (added by this mod)
+	int iCityEffectModifier = getCityEffectCommerceModifier(eIndex);
+
+	return std::max(0, (getCommerceRateModifier(eIndex) + GET_PLAYER(getOwnerINLINE()).getCommerceRateModifier(eIndex) + ((isCapital()) ? GET_PLAYER(getOwnerINLINE()).getCapitalCommerceRateModifier(eIndex) : 0) + iReligionModifier + iCityEffectModifier + 100));
 }
 
 
@@ -10047,6 +10333,52 @@ int CvCity::getCorporationYield(YieldTypes eIndex) const
 	return m_aiCorporationYield[eIndex];
 }
 
+// BonusCountYields of the traits (added by this mod)
+int CvCity::getBonusCountYield(YieldTypes eIndex) const
+{
+	FAssertMsg(eIndex >= 0, "eIndex expected to be >= 0");
+	FAssertMsg(eIndex < NUM_YIELD_TYPES, "eIndex expected to be < NUM_YIELD_TYPES");
+	return m_aiBonusCountYield[eIndex];
+}
+
+// As the corporations, the base yields grow with the number of copies of each bonus the city has (getNumBonuses: connected,
+// imported, absorbed by the transform of an improvement). The traits give 1/100 per copy; the total of a yield is rounded up
+void CvCity::updateBonusCountYields()
+{
+	const CvPlayer& kOwner = GET_PLAYER(getOwnerINLINE());
+	bool bAny;
+	int iTotal;
+	int iNewYield;
+	int iOldYield;
+	int iI, iJ;
+
+	bAny = kOwner.hasTraitFlag(&CvTraitInfo::isAnyBonusCountYield);
+
+	for (iI = 0; iI < NUM_YIELD_TYPES; iI++)
+	{
+		iTotal = 0;
+		if (bAny)
+		{
+			for (iJ = 0; iJ < GC.getNumBonusInfos(); iJ++)
+			{
+				if (getNumBonuses((BonusTypes)iJ) > 0)
+				{
+					iTotal += kOwner.getBonusCountYield((BonusTypes)iJ, (YieldTypes)iI) * getNumBonuses((BonusTypes)iJ);
+				}
+			}
+		}
+
+		iNewYield = ((iTotal >= 0) ? ((iTotal + 99) / 100) : -((99 - iTotal) / 100));
+		iOldYield = m_aiBonusCountYield[iI];
+
+		if (iNewYield != iOldYield)
+		{
+			m_aiBonusCountYield[iI] = iNewYield;
+			changeBaseYieldRate((YieldTypes)iI, (iNewYield - iOldYield));
+		}
+	}
+}
+
 void CvCity::setCorporationYield(YieldTypes eIndex, int iNewValue)
 {
 	int iOldValue;
@@ -10260,6 +10592,8 @@ void CvCity::updateCorporationBonus()
 			updateBuildingChangesForBonus((BonusTypes)iI);	// added by this mod
 		}
 	}			
+
+	updateBonusCountYields();	// added by this mod
 }
 
 
@@ -10528,6 +10862,12 @@ int CvCity::getRevoltTestProbability(PlayerTypes eCulturalOwner) const
 	int iBaseProbability;
 
 	if (GET_PLAYER(getOwnerINLINE()).isNoRevoltAndNoCultureFlip())
+	{
+		return 0;
+	}
+
+	// bNoCityFlip of the traits of any player (added by this mod)
+	if (isBarbarian() && GC.getGameINLINE().hasPlayerTraitFlag(&CvTraitInfo::isBarbarianNoCityFlip))
 	{
 		return 0;
 	}
@@ -10836,6 +11176,28 @@ void CvCity::changeFreeBonus(BonusTypes eIndex, int iChange)
 	}
 }
 
+// Transform of the improvements (added by this mod): bonuses the city absorbed from transformed improvements. They count as free
+// bonuses of the city (so they move with RelocateDirection) and CvPlayer::acquireCity gives them to the new owner.
+int CvCity::getAbsorbedBonus(BonusTypes eIndex) const
+{
+	FAssertMsg(eIndex >= 0, "eIndex expected to be >= 0");
+	FAssertMsg(eIndex < GC.getNumBonusInfos(), "eIndex expected to be < GC.getNumBonusInfos()");
+	return m_paiAbsorbedBonus[eIndex];
+}
+
+void CvCity::changeAbsorbedBonus(BonusTypes eIndex, int iChange)
+{
+	FAssertMsg(eIndex >= 0, "eIndex expected to be >= 0");
+	FAssertMsg(eIndex < GC.getNumBonusInfos(), "eIndex expected to be < GC.getNumBonusInfos()");
+
+	if (iChange != 0)
+	{
+		m_paiAbsorbedBonus[eIndex] += iChange;
+		FAssert(getAbsorbedBonus(eIndex) >= 0);
+		changeFreeBonus(eIndex, iChange);
+	}
+}
+
 int CvCity::getNumBonuses(BonusTypes eIndex) const
 {
 	FAssertMsg(eIndex >= 0, "eIndex expected to be >= 0");
@@ -10923,6 +11285,7 @@ void CvCity::changeNumBonuses(BonusTypes eIndex, int iChange)
 		int iOldEffectCount = getBonusEffectCount(eIndex);	// added by this mod
 
 		m_paiNumBonuses[eIndex] += iChange;
+		updateBonusCountYields();	// added by this mod
 
 		// The effects count once, or once per copy with bModifierPerBonus (changed by this mod)
 		if (getBonusEffectCount(eIndex) != iOldEffectCount)
@@ -10934,6 +11297,13 @@ void CvCity::changeNumBonuses(BonusTypes eIndex, int iChange)
 		{
 			processBonusPresence(eIndex, (hasBonus(eIndex) ? 1 : -1));	// added by this mod
 			updateBuildingChangesForBonus(eIndex);	// added by this mod
+		}
+
+		// iBonusStackLimit of the traits: the happiness and health may change without a change of the effect count
+		if (GET_PLAYER(getOwnerINLINE()).getBonusStackLimit() != 0)
+		{
+			AI_setAssignWorkDirty(true);
+			setInfoDirty(true);
 		}
 
 		if (isCorporationBonus(eIndex))
@@ -11510,8 +11880,8 @@ bool CvCity::hasPrereqOrTerrains(const std::vector<int>& aiTerrains) const
 		return true;
 	}
 
-	eHillTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
-	ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	eHillTerrain = getHillTerrain();
+	ePeakTerrain = getPeakTerrain();
 
 	for (iI = 0; iI < getNumCityPlots(); iI++)
 	{
@@ -12576,6 +12946,7 @@ void CvCity::setHasReligion(ReligionTypes eIndex, bool bNewValue, bool bAnnounce
 		updateReligionHappiness();
 		updateReligionCommerce();
 		updateDynamicBuildingYields();	// YieldPerReligion of the traits (added by this mod)
+		updateCityEffects();	// CityCondition/bStateReligion of the traits (added by this mod)
 
 		AI_setAssignWorkDirty(true);
 
@@ -12850,8 +13221,9 @@ int CvCity::getTradeRoutes() const
 		iTradeRoutes += GET_PLAYER(getOwnerINLINE()).getCoastalTradeRoutes();
 	}
 	iTradeRoutes += getExtraTradeRoutes();
+	iTradeRoutes += getCityEffectTradeRoutes();	// iTradeRoutes of the CityEffects of the traits (added by this mod)
 
-	return std::min(iTradeRoutes, GC.getDefineINT("MAX_TRADE_ROUTES"));
+	return range(iTradeRoutes, 0, GC.getDefineINT("MAX_TRADE_ROUTES"));	// at least 0: changed by this mod
 }
 
 
@@ -13088,6 +13460,7 @@ void CvCity::pushOrder(OrderTypes eOrder, int iData1, int iData2, bool bSave, bo
 			gDLL->getInterfaceIFace()->setDirty(SelectionButtons_DIRTY_BIT, true);
 			gDLL->getInterfaceIFace()->setDirty(CityScreen_DIRTY_BIT, true);
 			gDLL->getInterfaceIFace()->setDirty(PlotListButtons_DIRTY_BIT, true);
+			gDLL->getInterfaceIFace()->setDirty(ColoredPlots_DIRTY_BIT, true);	// added by this mod: the destination of a move
 		}
 	}
 }
@@ -13111,6 +13484,8 @@ void CvCity::popOrder(int iNum, bool bFinish, bool bChoose)
 	int iCount;
 	int iProductionNeeded;
 	int iOverflow;
+	DirectionTypes eRelocateDirection = NO_DIRECTION;	// RelocateDirection of the project (added by this mod)
+	bool bRelocated = false;
 
 	bWasFoodProduction = isFoodProduction();
 
@@ -13349,10 +13724,20 @@ void CvCity::popOrder(int iNum, bool bFinish, bool bChoose)
 
 		if (bFinish)
 		{
-			// Event reported to Python before the project is built, so that we can show the movie before awarding free techs, for example
-			CvEventReporter::getInstance().projectBuilt(this, eCreateProject);
+			// RelocateDirection of the project (added by this mod): the city moves one plot. No projectBuilt event (the movie
+			// popup), no count for the team and no announcement to all the players
+			eRelocateDirection = (DirectionTypes)GC.getProjectInfo(eCreateProject).getRelocateDirection();
+			if (eRelocateDirection != NO_DIRECTION)
+			{
+				bRelocated = relocate(eRelocateDirection);
+			}
+			else
+			{
+				// Event reported to Python before the project is built, so that we can show the movie before awarding free techs, for example
+				CvEventReporter::getInstance().projectBuilt(this, eCreateProject);
 
-			GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1);
+				GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1);
+			}
 
 			// PyOnProjectBuilt of the traits of the owner (added by this mod): after the effects of the project
 			GET_PLAYER(getOwnerINLINE()).doTraitPythonHook(TRAIT_PYHOOK_PROJECT_BUILT, CvTraitHookArgs().addCity(this).addInt(eCreateProject));
@@ -13514,7 +13899,15 @@ void CvCity::popOrder(int iNum, bool bFinish, bool bChoose)
 		}
 		else if (eCreateProject != NO_PROJECT)
 		{
-			swprintf(szBuffer, gDLL->getText(((isLimitedProject(eCreateProject)) ? "TXT_KEY_MISC_CREATED_PROJECT_IN_LIMITED" : "TXT_KEY_MISC_CREATED_PROJECT_IN"), GC.getProjectInfo(eCreateProject).getTextKeyWide(), getNameKey()).GetCString());
+			if (eRelocateDirection != NO_DIRECTION)
+			{
+				// RelocateDirection of the project (added by this mod)
+				swprintf(szBuffer, gDLL->getText((bRelocated ? "TXT_KEY_MISC_CITY_RELOCATED" : "TXT_KEY_MISC_CITY_RELOCATE_FAILED"), getNameKey(), getRelocateDirectionTextKey(eRelocateDirection)).GetCString());
+			}
+			else
+			{
+				swprintf(szBuffer, gDLL->getText(((isLimitedProject(eCreateProject)) ? "TXT_KEY_MISC_CREATED_PROJECT_IN_LIMITED" : "TXT_KEY_MISC_CREATED_PROJECT_IN"), GC.getProjectInfo(eCreateProject).getTextKeyWide(), getNameKey()).GetCString());
+			}
 			strcpy(szSound, GC.getProjectInfo(eCreateProject).getCreateSound());
 			szIcon = GC.getProjectInfo(eCreateProject).getButton();
 		}
@@ -13536,6 +13929,7 @@ void CvCity::popOrder(int iNum, bool bFinish, bool bChoose)
 			gDLL->getInterfaceIFace()->setDirty(SelectionButtons_DIRTY_BIT, true);
 			gDLL->getInterfaceIFace()->setDirty(CityScreen_DIRTY_BIT, true);
 			gDLL->getInterfaceIFace()->setDirty(PlotListButtons_DIRTY_BIT, true);
+			gDLL->getInterfaceIFace()->setDirty(ColoredPlots_DIRTY_BIT, true);	// added by this mod: the destination of a move
 		}
 	}
 }
@@ -14440,10 +14834,16 @@ void CvCity::read(FDataStreamBase* pStream)
 	pStream->Read(GC.getNumBuildingInfos(), m_paiNumFreeBuilding);
 
 	// uiFlag 0: saved before the city plot radius existed, with the 21 plots of radius 2 (changed by this mod)
-	if (uiFlag > 0)
+	// uiFlag < 9: saved before the fourth ring existed, with the 37 plots of radius 3 (changed by this mod)
+	if (uiFlag > 8)
 	{
 		pStream->Read(&m_iPlotRadius);
 		pStream->Read(NUM_MAX_CITY_PLOTS, m_pabWorkingPlot);
+	}
+	else if (uiFlag > 0)
+	{
+		pStream->Read(&m_iPlotRadius);
+		pStream->Read(NUM_RADIUS_3_CITY_PLOTS, m_pabWorkingPlot);
 	}
 	else
 	{
@@ -14575,6 +14975,26 @@ void CvCity::read(FDataStreamBase* pStream)
 		pStream->Read(&m_bAcquiredByConquest);
 	}
 
+	// uiFlag < 10: saved before the absorbed bonuses existed (added by this mod). m_paiFreeBonus holds them too
+	if (uiFlag > 9)
+	{
+		pStream->Read(GC.getNumBonusInfos(), m_paiAbsorbedBonus);
+	}
+
+	// uiFlag < 11: saved before LongAqueduct of the traits existed (added by this mod)
+	if (uiFlag > 10)
+	{
+		pStream->Read(&m_iAqueductSourceX);
+		pStream->Read(&m_iAqueductSourceY);
+		pStream->Read(&m_bAqueductFreshWater);
+	}
+
+	// uiFlag < 12: saved before BonusCountYields of the traits existed (added by this mod)
+	if (uiFlag > 11)
+	{
+		pStream->Read(NUM_YIELD_TYPES, m_aiBonusCountYield);
+	}
+
 	// not saved (added by this mod): the wonder in production when the game was saved counts as announced
 	m_eRevealedWonderProduction = getProductionBuilding();
 	if (m_eRevealedWonderProduction != NO_BUILDING && !isWorldWonderClass((BuildingClassTypes)GC.getBuildingInfo(m_eRevealedWonderProduction).getBuildingClassType()))
@@ -14634,7 +15054,7 @@ void CvCity::write(FDataStreamBase* pStream)
 {
 	int iI;
 
-	uint uiFlag=8;	// 8: m_eFormerCapitalOwner, m_bAcquiredByConquest, 1: plot radius, 2: m_aiDynamicBuildingYield, 3: m_paiBuildingChangeSpecialist, 4: m_aiAngryYield, m_aiUnhealthyYield, m_aiAngryCommerce, m_aiUnhealthyCommerce, 5: m_iCultureRange, 6: m_eHurriedUnit, m_eHurriedUnitHurry, 7: m_iImprovementProduction (added by this mod)
+	uint uiFlag=12;	// 12: m_aiBonusCountYield, 11: m_iAqueductSourceX, m_iAqueductSourceY, m_bAqueductFreshWater, 10: m_paiAbsorbedBonus, 9: fourth ring of city plots, 8: m_eFormerCapitalOwner, m_bAcquiredByConquest, 1: plot radius, 2: m_aiDynamicBuildingYield, 3: m_paiBuildingChangeSpecialist, 4: m_aiAngryYield, m_aiUnhealthyYield, m_aiAngryCommerce, m_aiUnhealthyCommerce, 5: m_iCultureRange, 6: m_eHurriedUnit, m_eHurriedUnitHurry, 7: m_iImprovementProduction (added by this mod)
 	pStream->Write(uiFlag);		// flag for expansion
 
 	pStream->Write(m_iID);
@@ -14863,6 +15283,11 @@ void CvCity::write(FDataStreamBase* pStream)
 	pStream->Write(m_iImprovementProduction);
 	pStream->Write(m_eFormerCapitalOwner);
 	pStream->Write(m_bAcquiredByConquest);
+	pStream->Write(GC.getNumBonusInfos(), m_paiAbsorbedBonus);	// added by this mod
+	pStream->Write(m_iAqueductSourceX);	// added by this mod
+	pStream->Write(m_iAqueductSourceY);	// added by this mod
+	pStream->Write(m_bAqueductFreshWater);	// added by this mod
+	pStream->Write(NUM_YIELD_TYPES, m_aiBonusCountYield);	// added by this mod
 }
 
 
@@ -16399,7 +16824,7 @@ bool CvCity::isAutoRaze() const
 		}
 	}
 
-	if (GC.getGameINLINE().isOption(GAMEOPTION_ONE_CITY_CHALLENGE) && isHuman())
+	if (GET_PLAYER(getOwnerINLINE()).isOneCityChallenge())
 	{
 		return true;
 	}

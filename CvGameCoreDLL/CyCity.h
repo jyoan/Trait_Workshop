@@ -160,6 +160,7 @@ public:
 
 	int cultureDistance(int iDX, int iDY);
 	int cultureStrength(int /*PlayerTypes*/ ePlayer);
+	int getRevoltTestProbability(int /*PlayerTypes*/ ePlayer);	// added by this mod
 	int cultureGarrison(int /*PlayerTypes*/ ePlayer);	
 	int getNumBuilding(int /*BuildingTypes*/ iIndex);
 	bool isHasBuilding(int /*BuildingTypes*/ iIndex);		// This is a function to help modders out, since it was replaced with getNumBuildings() in the C++
@@ -276,7 +277,7 @@ public:
 	void changeImprovementProduction(int iChange);	// added by this mod
 	int countCityPlots(int /*TerrainTypes*/ eTerrain, int /*FeatureTypes*/ eFeature);	// added by this mod
 	int getCityPlotBuildingProductionModifier(int /*BuildingTypes*/ eBuilding);	// added by this mod
-	int getFormerCapitalBuildingProductionModifier(int /*BuildingTypes*/ eBuilding);	// added by this mod
+	int getCityEffectBuildingProductionModifier(int /*BuildingTypes*/ eBuilding);	// added by this mod
 	int getFormerCapitalOwner();	// added by this mod
 	bool isFormerForeignCapital();	// added by this mod
 	bool isAcquiredByConquest();	// added by this mod
@@ -444,6 +445,10 @@ public:
 	int getGreatPeopleHurryCost();	// added by this mod
 	bool canHurryGreatPeople();	// added by this mod
 	bool hurryGreatPeople();	// added by this mod
+	bool canRelocate(int /*DirectionTypes*/ eDirection);	// added by this mod
+	bool relocate(int /*DirectionTypes*/ eDirection);	// added by this mod
+	int getAbsorbedBonus(int /*BonusTypes*/ eIndex);	// added by this mod
+	int getAqueductLength();	// added by this mod
 	int getImprovementFreeSpecialists(int /*ImprovementTypes*/ iIndex);
 	void changeImprovementFreeSpecialists(int /*ImprovementTypes*/ iIndex, int iChange);
 	int getReligionInfluence(int /*ReligionTypes*/ iIndex);

@@ -662,6 +662,11 @@ bool CvXMLLoadUtility::LoadPreMenuGlobals()
 	LoadGlobalClassInfo(GC.getEffectInfo(), "CIV4EffectInfos", "Misc", "Civ4EffectInfos/EffectInfos/EffectInfo", false);
 	LoadGlobalClassInfo(GC.getEntityEventInfo(), "CIV4EntityEventInfos", "Units", "Civ4EntityEventInfos/EntityEventInfos/EntityEventInfo", false);
 	LoadGlobalClassInfo(GC.getBuildInfo(), "CIV4BuildInfos", "Units", "Civ4BuildInfos/BuildInfos/BuildInfo", false);
+	// Construction of the promotions (added by this mod)
+	for (int iConstructionPromotion = 0; iConstructionPromotion < GC.getNumPromotionInfos(); ++iConstructionPromotion)
+	{
+		GC.getPromotionInfo((PromotionTypes)iConstructionPromotion).readConstructionBuilds();
+	}
 	LoadGlobalClassInfo(GC.getUnitInfo(), "CIV4UnitInfos", "Units", "Civ4UnitInfos/UnitInfos/UnitInfo", false, &CvDLLUtilityIFaceBase::createUnitInfoCacheObject);
 	// UniqueUnits of the traits (added by this mod)
 	for (int iUniqueTrait = 0; iUniqueTrait < GC.getNumTraitInfos(); ++iUniqueTrait)
@@ -695,6 +700,16 @@ bool CvXMLLoadUtility::LoadPreMenuGlobals()
 
 	// Spells (added by this mod, same file as FFH2). They refer to promotions, units, techs and civilizations, so they are loaded after them
 	LoadGlobalClassInfo(GC.getSpellInfo(), "CIV4SpellInfos", "Units", "Civ4SpellInfos/SpellInfos/SpellInfo", false);
+
+	// Moved here from LoadPostMenuGlobals by this mod: the trait help lists the processes and the espionage missions of the
+	// trait, also in the Civilopedia of the main menu and when the player chooses a leader
+	LoadGlobalClassInfo(GC.getProcessInfo(), "CIV4ProcessInfo", "GameInfo", "Civ4ProcessInfo/ProcessInfos/ProcessInfo", false);
+	for (int iProcessTrait = 0; iProcessTrait < GC.getNumTraitInfos(); ++iProcessTrait)
+	{
+		// Trait NoTechProcesses (added by this mod): processes are loaded after traits
+		GC.getTraitInfo((TraitTypes)iProcessTrait).readPass4();
+	}
+	LoadGlobalClassInfo(GC.getEspionageMissionInfo(), "CIV4EspionageMissionInfo", "GameInfo", "Civ4EspionageMissionInfo/EspionageMissionInfos/EspionageMissionInfo", false);
 
 	// add types to global var system
 	for (int i = 0; i < GC.getNumCursorInfos(); ++i)
@@ -794,14 +809,7 @@ bool CvXMLLoadUtility::LoadPostMenuGlobals()
 	LoadGlobalClassInfo(GC.getCameraOverlayInfo(), "CIV4CameraOverlayInfos", "Misc", "Civ4CameraOverlayInfos/CameraOverlayInfos/CameraOverlayInfo", false);
 
 
-	UpdateProgressCB("Global Process");
-
-	LoadGlobalClassInfo(GC.getProcessInfo(), "CIV4ProcessInfo", "GameInfo", "Civ4ProcessInfo/ProcessInfos/ProcessInfo", false);
-	for (int iTrait = 0; iTrait < GC.getNumTraitInfos(); ++iTrait)
-	{
-		// Trait NoTechProcesses (added by this mod): processes are loaded after traits
-		GC.getTraitInfo((TraitTypes)iTrait).readPass4();
-	}
+	UpdateProgressCB("Global Process");	// this mod loads the processes in LoadPreMenuGlobals
 
 	UpdateProgressCB("Global Emphasize");
 
@@ -838,7 +846,7 @@ bool CvXMLLoadUtility::LoadPostMenuGlobals()
 	LoadGlobalClassInfo(GC.getQuestInfo(), "Civ4QuestInfos", "Misc", "Civ4QuestInfos/QuestInfo", false);
 	LoadGlobalClassInfo(GC.getTutorialInfo(), "Civ4TutorialInfos", "Misc", "Civ4TutorialInfos/TutorialInfo", false);
 
-	LoadGlobalClassInfo(GC.getEspionageMissionInfo(), "CIV4EspionageMissionInfo", "GameInfo", "Civ4EspionageMissionInfo/EspionageMissionInfos/EspionageMissionInfo", false);
+	// This mod loads the espionage missions in LoadPreMenuGlobals
 
 	DestroyFXml();
 	return true;
@@ -1408,18 +1416,24 @@ void CvXMLLoadUtility::SetGlobalClassInfo(std::vector<T*>& aInfos, const char* s
 				gDLL->getXMLIFace()->SetToParent(m_pFXml);
 				gDLL->getXMLIFace()->SetToChild(m_pFXml);
 
-				// loop through each tag
-				for (std::vector<T*>::iterator it = aInfos.begin(); it != aInfos.end(); ++it)
+				// loop through each tag of this file and find its info by the type (changed by this mod: the loop of BtS went
+				// through aInfos from the first one, so the second pass of a file of Assets\Modules landed on other infos, e.g.
+				// the improvements of a module took away the upgrades of the first improvements of the game)
+				do
 				{
-					SkipToNextVal();	// skip to the next non-comment node
-
-					(*it)->readPass2(this);
-
-					if (!gDLL->getXMLIFace()->NextSibling(m_pFXml))
+					if (!SkipToNextVal())	// skip to the next non-comment node
 					{
 						break;
 					}
-				}
+
+					CvString szType;
+					GetChildXmlValByName(szType, "Type");
+					int iInfo = GC.getInfoTypeForString(szType, true);
+					if (iInfo != -1)
+					{
+						aInfos[iInfo]->readPass2(this);
+					}
+				} while (gDLL->getXMLIFace()->NextSibling(m_pFXml));
 			}
 		}
 	}

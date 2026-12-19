@@ -543,6 +543,33 @@
 		<Japanese>[ICON_BULLET]&#29694;&#22312;&#12539;&#12363;&#12388;&#12390;&#12398;&#23447;&#20027;&#22269;&#12392;&#12398;&#25126;&#38360;&#12391;[ICON_STRENGTH] %D1%%</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TECH_GAP_PER_TECH_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each technology the enemy knows more than you</English>
+		<French>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each technology the enemy knows more than you</French>
+		<German>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each technology the enemy knows more than you</German>
+		<Italian>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each technology the enemy knows more than you</Italian>
+		<Spanish>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each technology the enemy knows more than you</Spanish>
+		<Japanese>[ICON_BULLET]&#30456;&#25163;&#12398;&#12411;&#12358;&#12364;&#22810;&#12367;&#25345;&#12388;&#25216;&#34899; 1 &#20491;&#12395;&#12388;&#12365;[ICON_STRENGTH] %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TECH_GAP_PER_COST_COMBAT</Tag>
+		<English>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each average technology of research cost the enemy knows more than you</English>
+		<French>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each average technology of research cost the enemy knows more than you</French>
+		<German>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each average technology of research cost the enemy knows more than you</German>
+		<Italian>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each average technology of research cost the enemy knows more than you</Italian>
+		<Spanish>[ICON_BULLET]%D1%%[ICON_STRENGTH] for each average technology of research cost the enemy knows more than you</Spanish>
+		<Japanese>[ICON_BULLET]&#30456;&#25163;&#12398;&#12411;&#12358;&#12364;&#22810;&#12367;&#25345;&#12388;&#25216;&#34899;&#12398;&#36027;&#29992;&#12364;&#12289;&#24179;&#22343;&#30340;&#12394;&#25216;&#34899; 1 &#20491;&#20998;&#12395;&#12388;&#12365;[ICON_STRENGTH] %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_TECH_GAP_MAX</Tag>
+		<English>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the technology gap</English>
+		<French>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the technology gap</French>
+		<German>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the technology gap</German>
+		<Italian>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the technology gap</Italian>
+		<Spanish>[ICON_BULLET]Up to +%d1%%[ICON_STRENGTH] from the technology gap</Spanish>
+		<Japanese>[ICON_BULLET]&#25216;&#34899;&#12398;&#24046;&#12395;&#12424;&#12427;[ICON_STRENGTH]&#12399;&#26368;&#22823;+%d1%%</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_PROMOTION_REVENGE_COMBAT</Tag>
 		<English>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</English>
 		<French>[ICON_BULLET]%D1%% [ICON_STRENGTH] against civilizations that have conquered a city of yours</French>
@@ -660,6 +687,24 @@
 		<Japanese>[ICON_BULLET]&#20316;&#26989;&#12364;&#12377;&#12368;&#12395;&#32066;&#12431;&#12426;&#12289;&#26412;&#26469;&#12363;&#12363;&#12387;&#12383;&#12479;&#12540;&#12531;&#25968;&#12384;&#12369;&#21205;&#12369;&#12394;&#12367;&#12394;&#12427;</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_CONSTRUCTION_BUILDS</Tag>
+		<English>[ICON_BULLET]Can do the work of workers: %s1</English>
+		<French>[ICON_BULLET]Can do the work of workers: %s1</French>
+		<German>[ICON_BULLET]Can do the work of workers: %s1</German>
+		<Italian>[ICON_BULLET]Can do the work of workers: %s1</Italian>
+		<Spanish>[ICON_BULLET]Can do the work of workers: %s1</Spanish>
+		<Japanese>[ICON_BULLET]&#21172;&#20685;&#32773;&#12398;&#20316;&#26989;&#12364;&#12391;&#12365;&#12427;: %s1</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_CONSTRUCTION_WORK_RATE</Tag>
+		<English>[ICON_BULLET]%D1 work rate (a worker has 100)</English>
+		<French>[ICON_BULLET]%D1 work rate (a worker has 100)</French>
+		<German>[ICON_BULLET]%D1 work rate (a worker has 100)</German>
+		<Italian>[ICON_BULLET]%D1 work rate (a worker has 100)</Italian>
+		<Spanish>[ICON_BULLET]%D1 work rate (a worker has 100)</Spanish>
+		<Japanese>[ICON_BULLET]&#20316;&#26989;&#36895;&#24230; %D1&#65288;&#21172;&#20685;&#32773;&#12399; 100&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_PROMOTION_COMBAT_GOLD_PER_STRENGTH</Tag>
 		<English>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</English>
 		<French>[ICON_BULLET]Each victory gives [ICON_GOLD] %d1%% of the base [ICON_STRENGTH] of the defeated unit (scaled by game speed)</French>
@@ -676,5 +721,32 @@
 		<Italian>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</Italian>
 		<Spanish>[ICON_BULLET]%D1_Bonus%% City Attack against cities taken from their founders</Spanish>
 		<Japanese>[ICON_BULLET]&#20803;&#12398;&#25345;&#12385;&#20027;&#12363;&#12425;&#22890;&#12431;&#12428;&#12383;&#37117;&#24066;&#12408;&#12398;&#25915;&#25731;%D1_Bonus%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_SHIPWRECK</Tag>
+		<English>[ICON_BULLET]When the ship is lost, its cargo washes ashore within %d1 [NUM1:tile:tiles] (aircraft go to a city)</English>
+		<French>[ICON_BULLET]When the ship is lost, its cargo washes ashore within %d1 [NUM1:tile:tiles] (aircraft go to a city)</French>
+		<German>[ICON_BULLET]When the ship is lost, its cargo washes ashore within %d1 [NUM1:tile:tiles] (aircraft go to a city)</German>
+		<Italian>[ICON_BULLET]When the ship is lost, its cargo washes ashore within %d1 [NUM1:tile:tiles] (aircraft go to a city)</Italian>
+		<Spanish>[ICON_BULLET]When the ship is lost, its cargo washes ashore within %d1 [NUM1:tile:tiles] (aircraft go to a city)</Spanish>
+		<Japanese>[ICON_BULLET]&#33337;&#12364;&#27784;&#12416;&#12392;&#12289;&#20055;&#12387;&#12390;&#12356;&#12427;&#12518;&#12491;&#12483;&#12488;&#12364; %d1 &#12479;&#12452;&#12523;&#20197;&#20869;&#12398;&#38520;&#12395;&#28418;&#30528;&#12377;&#12427;&#65288;&#33322;&#31354;&#27231;&#12399;&#37117;&#24066;&#12395;&#31227;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_SHIPWRECK_DEADLY</Tag>
+		<English>[ICON_BULLET]No survivors when the ship is lost on %s1</English>
+		<French>[ICON_BULLET]No survivors when the ship is lost on %s1</French>
+		<German>[ICON_BULLET]No survivors when the ship is lost on %s1</German>
+		<Italian>[ICON_BULLET]No survivors when the ship is lost on %s1</Italian>
+		<Spanish>[ICON_BULLET]No survivors when the ship is lost on %s1</Spanish>
+		<Japanese>[ICON_BULLET]%s1&#12391;&#27784;&#12435;&#12384;&#12392;&#12365;&#12399;&#28418;&#30528;&#12375;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PROMOTION_SHIPWRECK_HEALTH</Tag>
+		<English>[ICON_BULLET]Survivors keep %d1%% of their hit points</English>
+		<French>[ICON_BULLET]Survivors keep %d1%% of their hit points</French>
+		<German>[ICON_BULLET]Survivors keep %d1%% of their hit points</German>
+		<Italian>[ICON_BULLET]Survivors keep %d1%% of their hit points</Italian>
+		<Spanish>[ICON_BULLET]Survivors keep %d1%% of their hit points</Spanish>
+		<Japanese>[ICON_BULLET]&#28418;&#30528;&#12375;&#12383;&#12518;&#12491;&#12483;&#12488;&#12398;&#20307;&#21147;&#12399;&#20170;&#12398; %d1%% &#12395;&#12394;&#12427;</Japanese>
 	</TEXT>
 </Civ4GameText>

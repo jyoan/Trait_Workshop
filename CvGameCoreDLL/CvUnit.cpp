@@ -217,6 +217,9 @@ void CvUnit::init(int iID, UnitTypes eUnit, UnitAITypes eUnitAI, PlayerTypes eOw
 		}
 	}
 
+	// Crusade/PromotionType of the crusades the owner is on (added by this mod)
+	GET_PLAYER(getOwnerINLINE()).applyCrusadePromotions(this);
+
 	if (getDomainType() == DOMAIN_LAND)
 	{
 		if (baseCombatStr() > 0)
@@ -344,6 +347,8 @@ void CvUnit::reset(int iID, UnitTypes eUnit, PlayerTypes eOwner, bool bConstruct
 	m_iRiverNavigationCount = 0;
 	m_iRiverAttackCount = 0;
 	m_iForcedLaborCount = 0;
+	m_iConstructionCount = 0;
+	m_iConstructionWorkRate = 0;
 	m_iFreeEmbarkCount = 0;
 	m_iBuildingCombatCount = 0;
 	m_iEncirclementCount = 0;
@@ -355,6 +360,9 @@ void CvUnit::reset(int iID, UnitTypes eUnit, PlayerTypes eOwner, bool bConstruct
 	m_iFormerMasterCombatPercent = 0;
 	m_iRevengeCombatPercent = 0;
 	m_iDefenseCombatPercent = 0;
+	m_iTechGapPerTech = 0;
+	m_iTechGapPerTechCost = 0;
+	m_iTechGapMaxPercent = 0;
 	m_iAttitudeCombatCount = 0;
 	m_iAnarchyCombatPercent = 0;
 	m_iGoldenAgeCombatPercent = 0;
@@ -564,10 +572,27 @@ void CvUnit::kill(bool bDelay, PlayerTypes ePlayer)
 		pUnitNode = pPlot->nextUnitNode(pUnitNode);
 	}
 
+	// Shipwreck of the promotions (added by this mod): the cargo washes ashore instead of dying (shipwreckCargo), however the ship
+	// ends, unless it is lost on a deadly terrain. Not while the owner dies (it is no longer alive then) or in the world builder.
+	// An upgrade or a gift has moved the cargo off the ship before this
+	PromotionTypes eShipwreck = NO_PROMOTION;
+	CvPlot* pShipwreckPlot = NULL;
+	int iShipwreckSurvivors = 0;
+
+	if (hasCargo() && !gDLL->GetWorldBuilderMode() && GET_PLAYER(getOwnerINLINE()).isAlive())
+	{
+		eShipwreck = getShipwreckPromotion();
+
+		if (eShipwreck != NO_PROMOTION && GC.getPromotionInfo(eShipwreck).isShipwreckDeadlyTerrain(pPlot->getTerrainType()))
+		{
+			eShipwreck = NO_PROMOTION;
+		}
+	}
+
 	for (uint i = 0; i < oldUnits.size(); i++)
 	{
 		pLoopUnit = ::getUnit(oldUnits[i]);
-		
+
 		if (pLoopUnit != NULL)
 		{
 			if (pLoopUnit->getTransportUnit() == this)
@@ -575,16 +600,34 @@ void CvUnit::kill(bool bDelay, PlayerTypes ePlayer)
 				//save old units because kill will clear the static list
 				std::vector<IDInfo> tempUnits = oldUnits;
 
-				if (pPlot->isValidDomainForLocation(*pLoopUnit))
+				if (eShipwreck != NO_PROMOTION && shipwreckCargo(pLoopUnit, eShipwreck))
 				{
-					pLoopUnit->setCapturingPlayer(NO_PLAYER);
+					iShipwreckSurvivors++;
+
+					if (pShipwreckPlot == NULL)
+					{
+						pShipwreckPlot = pLoopUnit->plot();
+					}
 				}
-				
-				pLoopUnit->kill(false, ePlayer);
+				else
+				{
+					if (pPlot->isValidDomainForLocation(*pLoopUnit))
+					{
+						pLoopUnit->setCapturingPlayer(NO_PLAYER);
+					}
+
+					pLoopUnit->kill(false, ePlayer);
+				}
 
 				oldUnits = tempUnits;
 			}
 		}
+	}
+
+	if (iShipwreckSurvivors > 0)
+	{
+		szBuffer = gDLL->getText("TXT_KEY_MISC_SHIPWRECK_SURVIVORS", getNameKey(), iShipwreckSurvivors);
+		gDLL->getInterfaceIFace()->addMessage(getOwnerINLINE(), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, NULL, MESSAGE_TYPE_INFO, getButton(), (ColorTypes)GC.getInfoTypeForString("COLOR_WHITE"), pShipwreckPlot->getX_INLINE(), pShipwreckPlot->getY_INLINE(), true, true);
 	}
 
 	// iMinUnitsKilled of ConditionalFreeTraits (added by this mod). Once for a unit that is already about to die
@@ -4894,7 +4937,8 @@ bool CvUnit::jumpToNearestValidPlot()
 	{
 		pLoopPlot = GC.getMapINLINE().plotByIndexINLINE(iI);
 
-		if (pLoopPlot->isValidDomainForLocation(*this))
+		// Not inside a tunnel (added by this mod)
+		if (pLoopPlot->isValidDomainForLocation(*this) && !isTunnelOnlyPlot(pLoopPlot))
 		{
 			if (canMoveInto(pLoopPlot))
 			{
@@ -5188,7 +5232,8 @@ bool CvUnit::canLendLease(bool bTestVisible)
 
 // The text key of the reason why eTarget cannot receive this unit by lend-lease now, NULL if it can (added by this mod).
 // The conditions of canGift that do not depend on the plot, the unit in a city of its owner, and a coastal capital for
-// ships. The civilization itself is checked by CvPlayer::canLendLeaseTo
+// ships. The civilization itself is checked by CvPlayer::canLendLeaseTo; the conditions of bOpenBordersOnly and
+// bMilitaryOnly are here, so that the popup lists the civilization with the reason
 const char* CvUnit::getLendLeaseDenial(PlayerTypes eTarget)
 {
 	CvPlayerAI& kTarget = GET_PLAYER(eTarget);
@@ -5199,6 +5244,13 @@ const char* CvUnit::getLendLeaseDenial(PlayerTypes eTarget)
 	if (pCapital == NULL)
 	{
 		return "TXT_KEY_LEND_LEASE_DENIAL_NO_CAPITAL";
+	}
+
+	// LendLease/bOpenBordersOnly: team mates and the vassals of the owner need no Open Borders
+	if (GET_PLAYER(getOwnerINLINE()).isLendLeaseOpenBordersOnly() && kTarget.getTeam() != getTeam() &&
+		!GET_TEAM(kTarget.getTeam()).isVassal(getTeam()) && !GET_TEAM(getTeam()).isOpenBorders(kTarget.getTeam()))
+	{
+		return "TXT_KEY_LEND_LEASE_DENIAL_OPEN_BORDERS";
 	}
 
 	if (isDelayedDeath() || !pPlot->isCity() || pPlot->getOwnerINLINE() != getOwnerINLINE())
@@ -5212,6 +5264,12 @@ const char* CvUnit::getLendLeaseDenial(PlayerTypes eTarget)
 		{
 			return "TXT_KEY_LEND_LEASE_DENIAL_EXECUTIVE";
 		}
+	}
+
+	// LendLease/bMilitaryOnly: military as for the production modifiers (bMilitaryProduction)
+	if (GET_PLAYER(getOwnerINLINE()).isLendLeaseMilitaryOnly() && !m_pUnitInfo->isMilitaryProduction())
+	{
+		return "TXT_KEY_LEND_LEASE_DENIAL_NOT_MILITARY";
 	}
 
 	if (getDomainType() == DOMAIN_SEA && !pCapital->isCoastal(GC.getMIN_WATER_SIZE_FOR_OCEAN()))
@@ -5269,6 +5327,40 @@ CvUnit* CvUnit::lendLease(PlayerTypes eTarget)
 	{
 		CvEventReporter::getInstance().unitGifted(pNewUnit, eOwner, pOldPlot);
 	}
+
+	return pNewUnit;
+}
+
+// A unit of the barbarians becomes a unit of eNewOwner (Barbarian/bUnitsJoin of the traits, added by this mod): the same
+// type on the same plot, with its experience, promotions and damage, and the default unit AI of the type. It has the free
+// promotions of the new owner too. Returns the new unit; this one is gone
+CvUnit* CvUnit::joinPlayer(PlayerTypes eNewOwner)
+{
+	std::vector<bool> abFreePromotion;
+	CvUnit* pNewUnit;
+	int iI;
+
+	s_bReplacingUnit = true;	// no PyOnCreated / PyOnDeath
+	pNewUnit = GET_PLAYER(eNewOwner).initUnit(getUnitType(), getX_INLINE(), getY_INLINE(), ((UnitAITypes)(m_pUnitInfo->getDefaultUnitAIType())));
+	if (pNewUnit != NULL)
+	{
+		// The free promotions of the new owner, which convert takes away
+		for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
+		{
+			abFreePromotion.push_back(pNewUnit->isHasPromotion((PromotionTypes)iI));
+		}
+
+		pNewUnit->convert(this);
+
+		for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
+		{
+			if (abFreePromotion[iI])
+			{
+				pNewUnit->setHasPromotion(((PromotionTypes)iI), true);
+			}
+		}
+	}
+	s_bReplacingUnit = false;
 
 	return pNewUnit;
 }
@@ -5745,9 +5837,12 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 
 	iTotalHeal = 0;
 
+	// bHeal of the traits (added by this mod): the barbarian lands and cities count as friendly
+	bool bFriendly = GET_TEAM(getTeam()).isFriendlyTerritory(pPlot->getTeam()) || (pPlot->getTeam() == BARBARIAN_TEAM && GET_TEAM(getTeam()).isBarbarianHeal());
+
 	if (pPlot->isCity(true, getTeam()))
 	{
-		iTotalHeal += GC.getDefineINT("CITY_HEAL_RATE") + (GET_TEAM(getTeam()).isFriendlyTerritory(pPlot->getTeam()) ? getExtraFriendlyHeal() : getExtraNeutralHeal());
+		iTotalHeal += GC.getDefineINT("CITY_HEAL_RATE") + (bFriendly ? getExtraFriendlyHeal() : getExtraNeutralHeal());
 		if (pCity && !pCity->isOccupation())
 		{
 			iTotalHeal += pCity->getHealRate();
@@ -5755,7 +5850,7 @@ int CvUnit::healRate(const CvPlot* pPlot) const
 	}
 	else
 	{
-		if (!GET_TEAM(getTeam()).isFriendlyTerritory(pPlot->getTeam()))
+		if (!bFriendly)
 		{
 			if (isEnemy(pPlot->getTeam(), pPlot))
 			{
@@ -8773,7 +8868,7 @@ bool CvUnit::goldenAge()
 bool CvUnit::canBuild(const CvPlot* pPlot, BuildTypes eBuild, bool bTestVisible) const
 {
     FAssertMsg(eBuild < GC.getNumBuildInfos(), "Index out of bounds");
-	if (!(m_pUnitInfo->getBuilds(eBuild)))
+	if (!hasBuild(eBuild))	// changed by this mod: Construction of the promotions
 	{
 		return false;
 	}
@@ -8792,31 +8887,42 @@ bool CvUnit::canBuild(const CvPlot* pPlot, BuildTypes eBuild, bool bTestVisible)
 }
 
 // Returns true if build finished...
-bool CvUnit::build(BuildTypes eBuild)
+// pPlot (added by this mod): an adjacent plot for a build with bFromAdjacentPlot, NULL for the plot of the unit
+bool CvUnit::build(BuildTypes eBuild, CvPlot* pPlot)
 {
 	bool bFinished;
 
 	FAssertMsg(eBuild < GC.getNumBuildInfos(), "Invalid Build");
 
-	if (!canBuild(plot(), eBuild))
+	if (pPlot == NULL)
+	{
+		pPlot = plot();
+	}
+
+	if (!canBuild(pPlot, eBuild))
 	{
 		return false;
 	}
 
 	// Note: notify entity must come before changeBuildProgress - because once the unit is done building,
 	// that function will notify the entity to stop building.
-	NotifyEntity((MissionTypes)GC.getBuildInfo(eBuild).getMissionType());
+	// (added by this mod) The exe asks getBuildType() for the animation, which reads the mission of the group. Without a
+	// build mission (AI_soldierFort) it would look up NO_BUILD and crash, so the entity is not notified then
+	if (getBuildType() != NO_BUILD)
+	{
+		NotifyEntity((MissionTypes)GC.getBuildInfo(eBuild).getMissionType());
+	}
 
-	GET_PLAYER(getOwnerINLINE()).changeGold(-(GET_PLAYER(getOwnerINLINE()).getBuildCost(plot(), eBuild)));
+	GET_PLAYER(getOwnerINLINE()).changeGold(-(GET_PLAYER(getOwnerINLINE()).getBuildCost(pPlot, eBuild)));
 
 	// bForcedLabor of the promotions (added by this mod)
 	if (isForcedLabor())
 	{
-		bFinished = forcedLaborBuild(eBuild);
+		bFinished = forcedLaborBuild(eBuild, pPlot);
 	}
 	else
 	{
-		bFinished = plot()->changeBuildProgress(eBuild, workRate(false), getTeam());
+		bFinished = pPlot->changeBuildProgress(eBuild, workRate(false), getTeam());
 	}
 
 	finishMoves(); // needs to be at bottom because movesLeft() can affect workRate()...
@@ -8836,53 +8942,75 @@ bool CvUnit::build(BuildTypes eBuild)
 }
 
 
-// bForcedLabor of the promotions (added by this mod): the build finishes at once. This unit and the other units of the owner
-// on the plot with bForcedLabor that work on the same build stay immobile for the turns the build would still have taken
-// at their combined work rate (this turn counts as one), so a stack shares the turns evenly and moves again on the same turn
-// as without forced labor
-bool CvUnit::forcedLaborBuild(BuildTypes eBuild)
+// bForcedLabor of the promotions (added by this mod): the build on pPlot finishes at once. This unit and the other units of
+// the owner with bForcedLabor that work on the same build of pPlot (on pPlot, or next to it for a build with
+// bFromAdjacentPlot) stay immobile for the turns the build would still have taken at their combined work rate (this turn
+// counts as one), so they share the turns evenly and move again on the same turn as without forced labor
+bool CvUnit::forcedLaborBuild(BuildTypes eBuild, CvPlot* pPlot)
 {
 	std::vector<CvUnit*> apWorkers;
 	CLLNode<IDInfo>* pUnitNode;
+	CvPlot* pLoopPlot;
 	CvUnit* pLoopUnit;
 	bool bFinished;
+	int iNumPlots;
 	int iRate;
 	int iBuildLeft;
 	int iTurns;
+	int iI;
 	uint uiI;
 
-	iRate = 0;
+	apWorkers.push_back(this);
+	iRate = workRate(true);
 
-	pUnitNode = plot()->headUnitNode();
+	iNumPlots = (GC.getBuildInfo(eBuild).isFromAdjacentPlot() ? (NUM_DIRECTION_TYPES + 1) : 1);
 
-	while (pUnitNode != NULL)
+	for (iI = 0; iI < iNumPlots; iI++)
 	{
-		pLoopUnit = ::getUnit(pUnitNode->m_data);
-		pUnitNode = plot()->nextUnitNode(pUnitNode);
+		pLoopPlot = ((iI == 0) ? pPlot : plotDirection(pPlot->getX_INLINE(), pPlot->getY_INLINE(), (DirectionTypes)(iI - 1)));
 
-		if (pLoopUnit == this || (pLoopUnit->getOwnerINLINE() == getOwnerINLINE() && pLoopUnit->isForcedLabor() && pLoopUnit->getImmobileTimer() == 0 && pLoopUnit->getBuildType() == eBuild))
+		if (pLoopPlot == NULL)
 		{
-			apWorkers.push_back(pLoopUnit);
-			iRate += pLoopUnit->workRate(true);
+			continue;
+		}
+
+		pUnitNode = pLoopPlot->headUnitNode();
+
+		while (pUnitNode != NULL)
+		{
+			pLoopUnit = ::getUnit(pUnitNode->m_data);
+			pUnitNode = pLoopPlot->nextUnitNode(pUnitNode);
+
+			if (pLoopUnit != this && pLoopUnit->getOwnerINLINE() == getOwnerINLINE() && pLoopUnit->isForcedLabor() && pLoopUnit->getImmobileTimer() == 0 && pLoopUnit->getBuildType() == eBuild && pLoopUnit->getBuildPlot() == pPlot)
+			{
+				apWorkers.push_back(pLoopUnit);
+				iRate += pLoopUnit->workRate(true);
+			}
 		}
 	}
 
-	iBuildLeft = plot()->getBuildTime(eBuild) - plot()->getBuildProgress(eBuild);
+	iBuildLeft = pPlot->getBuildTime(eBuild) - pPlot->getBuildProgress(eBuild);
 
 	if (iRate <= 0 || iBuildLeft <= 0 || workRate(false) <= 0)
 	{
-		return plot()->changeBuildProgress(eBuild, workRate(false), getTeam());
+		return pPlot->changeBuildProgress(eBuild, workRate(false), getTeam());
 	}
 
 	iTurns = (iBuildLeft + iRate - 1) / iRate;
 
-	bFinished = plot()->changeBuildProgress(eBuild, iBuildLeft, getTeam());
+	bFinished = pPlot->changeBuildProgress(eBuild, iBuildLeft, getTeam());
 
 	for (uiI = 0; uiI < apWorkers.size(); uiI++)
 	{
 		if (apWorkers[uiI] != this)
 		{
 			apWorkers[uiI]->finishMoves();
+
+			// Their build is done: the mission of another group would stay in its queue while it cannot move
+			if (apWorkers[uiI]->getGroup() != getGroup() && apWorkers[uiI]->getGroup()->getLengthMissionQueue() == 1)
+			{
+				apWorkers[uiI]->getGroup()->clearMissionQueue();
+			}
 		}
 
 		// The timer drops by one at the end of this turn, so the units move again on the turn after the build would have finished
@@ -9267,7 +9395,8 @@ bool CvUnit::canUpgrade(UnitTypes eUnit, bool bTestVisible) const
 
 bool CvUnit::isReadyForUpgrade() const
 {
-	if (!canMove())
+	// bUpgradeWithoutMoves of the traits (added by this mod) lifts the need for moves left
+	if (!canMove() && !GET_PLAYER(getOwnerINLINE()).isUpgradeWithoutMoves())
 	{
 		return false;
 	}
@@ -9533,7 +9662,11 @@ void CvUnit::upgrade(UnitTypes eUnit)
 	pUpgradeUnit->convert(this);
 	s_bReplacingUnit = false;
 
-	pUpgradeUnit->finishMoves();
+	// bUpgradeKeepMoves of the traits (added by this mod): convert() has copied the moves of the old unit
+	if (!GET_PLAYER(getOwnerINLINE()).isUpgradeKeepMoves())
+	{
+		pUpgradeUnit->finishMoves();
+	}
 
 	if (pUpgradeUnit->getLeaderUnitType() == NO_UNIT)
 	{
@@ -9644,6 +9777,16 @@ int CvUnit::baseMoves() const
 		iMoves += GET_PLAYER(getOwnerINLINE()).getGoldenAgeMovesChange(getDomainType());
 	}
 
+	// iLandMovesChange / iSeaMovesChange of the traits of the owner (added by this mod), never below one move
+	if (m_pUnitInfo->getMoves() > 0)
+	{
+		int iTraitMoves = GET_PLAYER(getOwnerINLINE()).getTraitMovesChange(getDomainType());
+		if (iTraitMoves != 0)
+		{
+			iMoves = std::max(1, iMoves + iTraitMoves);
+		}
+	}
+
 	return iMoves;
 }
 
@@ -9708,7 +9851,7 @@ bool CvUnit::canBuildRoute() const
 	{
 		if (GC.getBuildInfo((BuildTypes)iI).getRoute() != NO_ROUTE)
 		{
-			if (m_pUnitInfo->getBuilds(iI))
+			if (hasBuild((BuildTypes)iI))	// changed by this mod
 			{
 				if (GET_TEAM(getTeam()).isHasTech((TechTypes)(GC.getBuildInfo((BuildTypes)iI).getTechPrereq())))
 				{
@@ -9789,6 +9932,26 @@ BuildTypes CvUnit::getBuildType() const
 }
 
 
+// Added by this mod: the plot of the build in the mission. iData2 of MISSION_BUILD is the plot picked for a build with
+// bFromAdjacentPlot, -1 otherwise
+CvPlot* CvUnit::getBuildPlot() const
+{
+	CLLNode<MissionData>* pMissionNode = getGroup()->headMissionQueueNode();
+
+	if (pMissionNode != NULL && pMissionNode->m_data.eMissionType == MISSION_BUILD && pMissionNode->m_data.iData2 >= 0)
+	{
+		CvPlot* pBuildPlot = GC.getMapINLINE().plotByIndexINLINE(pMissionNode->m_data.iData2);
+
+		if (pBuildPlot != NULL)
+		{
+			return pBuildPlot;
+		}
+	}
+
+	return plot();
+}
+
+
 int CvUnit::workRate(bool bMax) const
 {
 	int iRate;
@@ -9801,7 +9964,7 @@ int CvUnit::workRate(bool bMax) const
 		}
 	}
 
-	iRate = m_pUnitInfo->getWorkRate();
+	iRate = m_pUnitInfo->getWorkRate() + m_iConstructionWorkRate;	// Construction of the promotions (added by this mod)
 
 	iRate *= std::max(0, (GET_PLAYER(getOwnerINLINE()).getWorkerSpeedModifier() + 100));
 	iRate /= 100;
@@ -9869,6 +10032,36 @@ bool CvUnit::isRiverAttack() const
 bool CvUnit::isForcedLabor() const
 {
 	return (m_iForcedLaborCount > 0);
+}
+
+// With Construction of the promotions (added by this mod): a soldier that can build
+bool CvUnit::isConstruction() const
+{
+	return (m_iConstructionCount > 0);
+}
+
+// A build of the unit type, or of Construction of the promotions (added by this mod)
+bool CvUnit::hasBuild(BuildTypes eBuild) const
+{
+	int iI;
+
+	if (m_pUnitInfo->getBuilds(eBuild))
+	{
+		return true;
+	}
+
+	if (isConstruction())
+	{
+		for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
+		{
+			if (GC.getPromotionInfo((PromotionTypes)iI).isConstruction() && isHasPromotion((PromotionTypes)iI) && GC.getPromotionInfo((PromotionTypes)iI).isConstructionBuild(eBuild))
+			{
+				return true;
+			}
+		}
+	}
+
+	return false;
 }
 
 // bInlandCanals of the traits of the owner (added by this mod): this ship may enter a fort (bActsAsCity) outside the territory
@@ -10198,7 +10391,8 @@ int CvUnit::maxCombatStr(const CvPlot* pPlot, const CvUnit* pAttacker, CombatDet
 					pCombatDetails->iBarbarianCombatModifierTB = iExtraModifier;
 				}
 			}
-			else
+			// bNoAIBonus of the traits (added by this mod): not against the animals
+			else if (isAnimal() || !GC.getGameINLINE().hasPlayerTraitFlag(&CvTraitInfo::isBarbarianNoAIBonus))
 			{
 				iExtraModifier = GC.getHandicapInfo(GET_PLAYER(pAttacker->getOwnerINLINE()).getAIHandicapType()).getAIBarbarianCombatModifier();
 				iModifier += iExtraModifier;
@@ -10220,7 +10414,8 @@ int CvUnit::maxCombatStr(const CvPlot* pPlot, const CvUnit* pAttacker, CombatDet
 					pCombatDetails->iBarbarianCombatModifierAB = iExtraModifier;
 				}
 			}
-			else
+			// bNoAIBonus of the traits (added by this mod): not against the animals
+			else if (pAttacker->isAnimal() || !GC.getGameINLINE().hasPlayerTraitFlag(&CvTraitInfo::isBarbarianNoAIBonus))
 			{
 				iExtraModifier = -GC.getHandicapInfo(GET_PLAYER(getOwnerINLINE()).getAIHandicapType()).getAIBarbarianCombatModifier();
 				iModifier += iExtraModifier;
@@ -10454,6 +10649,10 @@ int CvUnit::maxCombatStr(const CvPlot* pPlot, const CvUnit* pAttacker, CombatDet
 			// iFormerMasterCombatPercent of the promotions of both units (added by this mod)
 			iTempModifier += getFormerMasterCombatModifier(pAttacker->getOwnerINLINE());
 			iTempModifier -= pAttacker->getFormerMasterCombatModifier(getOwnerINLINE());
+
+			// ConditionalCombat/TechGap of the promotions of both units (added by this mod)
+			iTempModifier += getTechGapCombatModifier(pAttacker->getOwnerINLINE());
+			iTempModifier -= pAttacker->getTechGapCombatModifier(getOwnerINLINE());
 
 			if (pAttacker->isAnimal())
 			{
@@ -11151,7 +11350,7 @@ int CvUnit::getImpassablePlotPassageDamage(const CvPlot* pPlot) const
 		return 0;
 	}
 
-	ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	ePeakTerrain = getPeakTerrain();
 
 	for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
 	{
@@ -11190,7 +11389,7 @@ int CvUnit::getImpassablePlotPassageMoveCost(const CvPlot* pPlot) const
 		return 0;
 	}
 
-	ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	ePeakTerrain = getPeakTerrain();
 
 	for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
 	{
@@ -11420,6 +11619,8 @@ void CvUnit::updatePromotionCounts()
 	m_iRiverNavigationCount = countPromotions(&CvPromotionInfo::isRiverNavigation);
 	m_iRiverAttackCount = countPromotions(&CvPromotionInfo::isRiverAttack);
 	m_iForcedLaborCount = countPromotions(&CvPromotionInfo::isForcedLabor);
+	m_iConstructionCount = countPromotions(&CvPromotionInfo::isConstruction);
+	m_iConstructionWorkRate = sumPromotionValues(&CvPromotionInfo::getConstructionWorkRate);
 	m_iFreeEmbarkCount = countPromotions(&CvPromotionInfo::isFreeEmbark);
 	m_iBuildingCombatCount = countPromotions(&CvPromotionInfo::isBuildingCombat);
 	m_iEncirclementCount = countPromotions(&CvPromotionInfo::isEncirclement);
@@ -11431,6 +11632,9 @@ void CvUnit::updatePromotionCounts()
 	m_iFormerMasterCombatPercent = sumPromotionValues(&CvPromotionInfo::getFormerMasterCombatPercent);
 	m_iRevengeCombatPercent = sumPromotionValues(&CvPromotionInfo::getRevengeCombatPercent);
 	m_iDefenseCombatPercent = sumPromotionValues(&CvPromotionInfo::getDefenseCombatPercent);
+	m_iTechGapPerTech = sumPromotionValues(&CvPromotionInfo::getTechGapPerTech);
+	m_iTechGapPerTechCost = sumPromotionValues(&CvPromotionInfo::getTechGapPerTechCost);
+	m_iTechGapMaxPercent = sumPromotionValues(&CvPromotionInfo::getTechGapMaxPercent);
 	m_iAttitudeCombatCount = countPromotions(&CvPromotionInfo::isAttitudeCombat);
 	m_iAnarchyCombatPercent = sumPromotionValues(&CvPromotionInfo::getAnarchyCombatPercent);
 	m_iGoldenAgeCombatPercent = sumPromotionValues(&CvPromotionInfo::getGoldenAgeCombatPercent);
@@ -11611,8 +11815,8 @@ int CvUnit::getAttackFromPlotPercent(const CvPlot* pPlot) const
 		return 0;
 	}
 
-	eHillTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
-	ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+	eHillTerrain = getHillTerrain();
+	ePeakTerrain = getPeakTerrain();
 
 	for (iPromotion = 0; iPromotion < GC.getNumPromotionInfos(); iPromotion++)
 	{
@@ -11709,6 +11913,95 @@ int CvUnit::getRevengeCombatModifier(PlayerTypes ePlayer) const
 	}
 
 	return GET_PLAYER(getOwnerINLINE()).isCityConqueredBy(ePlayer) ? m_iRevengeCombatPercent : 0;
+}
+
+// ConditionalCombat/TechGap of the promotions (added by this mod): combat % against the units of ePlayer when its team knows
+// more technologies than the team of the owner. The technologies are counted twice: iPerTech is the % for each technology of
+// the difference of their numbers; iPerTechCost is the % for each average technology of the difference of their research costs
+// (the base costs of the XML, not CvTeam::getResearchCost, which changes with the handicap, the cities and the game speed). The
+// average technology is the total cost of all the technologies / their number. iMax caps the total (0: no cap). The barbarians
+// are a team like any other. A technology with no cost cannot be researched and is not counted
+int CvUnit::getTechGapCombatModifier(PlayerTypes ePlayer) const
+{
+	int iNumTechs;
+	int iTotalCost;
+	int iOwnCount;
+	int iEnemyCount;
+	int iOwnCost;
+	int iEnemyCost;
+	int iCost;
+	int iAverageCost;
+	int iPercent;
+	int iI;
+
+	if ((m_iTechGapPerTech == 0 && m_iTechGapPerTechCost == 0) || getOwnerINLINE() == NO_PLAYER || ePlayer == NO_PLAYER || ePlayer == getOwnerINLINE())
+	{
+		return 0;
+	}
+
+	if (GET_PLAYER(ePlayer).getTeam() == getTeam())
+	{
+		return 0;
+	}
+
+	const CvTeam& kOwnTeam = GET_TEAM(getTeam());
+	const CvTeam& kEnemyTeam = GET_TEAM(GET_PLAYER(ePlayer).getTeam());
+
+	iNumTechs = 0;
+	iTotalCost = 0;
+	iOwnCount = 0;
+	iEnemyCount = 0;
+	iOwnCost = 0;
+	iEnemyCost = 0;
+
+	for (iI = 0; iI < GC.getNumTechInfos(); iI++)
+	{
+		iCost = GC.getTechInfo((TechTypes)iI).getResearchCost();
+
+		if (iCost > 0)
+		{
+			iNumTechs++;
+			iTotalCost += iCost;
+
+			if (kOwnTeam.isHasTech((TechTypes)iI))
+			{
+				iOwnCount++;
+				iOwnCost += iCost;
+			}
+
+			if (kEnemyTeam.isHasTech((TechTypes)iI))
+			{
+				iEnemyCount++;
+				iEnemyCost += iCost;
+			}
+		}
+	}
+
+	if (iNumTechs == 0)
+	{
+		return 0;
+	}
+
+	iPercent = 0;
+
+	if (iEnemyCount > iOwnCount)
+	{
+		iPercent += (iEnemyCount - iOwnCount) * m_iTechGapPerTech;
+	}
+
+	if (iEnemyCost > iOwnCost)
+	{
+		// the difference in hundredths of an average technology
+		iAverageCost = std::max(1, iTotalCost / iNumTechs);
+		iPercent += ((iEnemyCost - iOwnCost) * 100 / iAverageCost) * m_iTechGapPerTechCost / 100;
+	}
+
+	if (m_iTechGapMaxPercent > 0 && iPercent > m_iTechGapMaxPercent)
+	{
+		iPercent = m_iTechGapMaxPercent;
+	}
+
+	return iPercent;
 }
 
 // ConditionalCombat/iDefense of the promotions (added by this mod): combat % when this unit defends (CvUnit::maxCombatStr)
@@ -11944,9 +12237,16 @@ bool CvUnit::isNoDamagePenalty() const
 	return (m_iNoDamagePenaltyCount > 0 && getDomainType() != DOMAIN_AIR);
 }
 
-bool CvUnit::canEnterImpassablePlot(const CvPlot* pPlot) const
+// bTunnel: false to leave out the tunnels (isTunnelOnlyPlot)
+bool CvUnit::canEnterImpassablePlot(const CvPlot* pPlot, bool bTunnel) const
 {
 	int iI;
+
+	// Through a tunnel (added by this mod)
+	if (bTunnel && canUseTunnel(pPlot))
+	{
+		return true;
+	}
 
 	// bMakesPassable of the improvement, on impassable and water plots, and the workers that can build it there and could not
 	// get there otherwise (added by this mod). On water only from land or the plot they are on, or a worker of a civilization
@@ -11962,7 +12262,10 @@ bool CvUnit::canEnterImpassablePlot(const CvPlot* pPlot) const
 		{
 			for (iI = 0; iI < GC.getNumBuildInfos(); iI++)
 			{
-				if (m_pUnitInfo->getBuilds(iI) && GC.getBuildInfo((BuildTypes)iI).getImprovement() != NO_IMPROVEMENT && GC.getImprovementInfo((ImprovementTypes)GC.getBuildInfo((BuildTypes)iI).getImprovement()).isMakesPassable())
+				// bTunnel too (added by this mod): the entrance is built on the peak. Human units build the ones with
+				// bFromAdjacentPlot from the plot next to it
+				if (hasBuild((BuildTypes)iI) && GC.getBuildInfo((BuildTypes)iI).getImprovement() != NO_IMPROVEMENT && (GC.getImprovementInfo((ImprovementTypes)GC.getBuildInfo((BuildTypes)iI).getImprovement()).isMakesPassable() || GC.getImprovementInfo((ImprovementTypes)GC.getBuildInfo((BuildTypes)iI).getImprovement()).isTunnel()) &&
+					!(isHuman() && GC.getBuildInfo((BuildTypes)iI).isFromAdjacentPlot()))
 				{
 					if (GET_PLAYER(getOwnerINLINE()).canBuild(pPlot, (BuildTypes)iI))
 					{
@@ -11974,6 +12277,158 @@ bool CvUnit::canEnterImpassablePlot(const CvPlot* pPlot) const
 	}
 
 	return (getImpassablePlotPassageDamage(pPlot) >= 0);
+}
+
+// A tunnel (bTunnel of the improvements, added by this mod): a land unit goes through the peaks of a range with two entrances
+// or more, as on a road: not in the territory of an enemy at war, unless it can use enemy roads (CvPlot::getUnitRouteType)
+bool CvUnit::canUseTunnel(const CvPlot* pPlot) const
+{
+	if (getDomainType() != DOMAIN_LAND || !pPlot->isTunnelActive())
+	{
+		return false;
+	}
+
+	return (!isEnemy(pPlot->getTeam(), pPlot) || isEnemyRoute());
+}
+
+// A plot that the unit can enter only through the tunnel (added by this mod): it cannot stop there (pathDestValid) and goes in
+// and out of the range only at an entrance (pathValid)
+bool CvUnit::isTunnelOnlyPlot(const CvPlot* pPlot) const
+{
+	return (pPlot->isImpassable() && canUseTunnel(pPlot) && !canMoveImpassable() && !canEnterImpassablePlot(pPlot, false));
+}
+
+// Shipwreck (added by this mod): the promotion of the unit with the longest Shipwreck/iRange (the first one on a tie), whose
+// values all count; NO_PROMOTION if none has one
+PromotionTypes CvUnit::getShipwreckPromotion() const
+{
+	PromotionTypes eBest = NO_PROMOTION;
+	int iBestRange = 0;
+	int iI;
+
+	for (iI = 0; iI < GC.getNumPromotionInfos(); iI++)
+	{
+		if (isHasPromotion((PromotionTypes)iI) && GC.getPromotionInfo((PromotionTypes)iI).getShipwreckRange() > iBestRange)
+		{
+			iBestRange = GC.getPromotionInfo((PromotionTypes)iI).getShipwreckRange();
+			eBest = (PromotionTypes)iI;
+		}
+	}
+
+	return eBest;
+}
+
+// Shipwreck (added by this mod): whether this unit, the cargo of a lost ship, may wash ashore on pPlot. Land units: a land plot
+// they could move into (not one passable only through a tunnel). Air units: a city or fort where they could be based, as when
+// they rebase. Never an enemy city or a plot with a visible enemy unit. The plot of the ship counts: on a river or in a city
+// it is land, and canMoveInto says no for the plot of the unit
+bool CvUnit::canShipwreckInto(const CvPlot* pPlot) const
+{
+	if (pPlot->isEnemyCity(*this) || pPlot->isVisibleEnemyUnit(this))
+	{
+		return false;
+	}
+
+	if (getDomainType() == DOMAIN_LAND)
+	{
+		if (pPlot->isWater() || isTunnelOnlyPlot(pPlot))
+		{
+			return false;
+		}
+
+		return (atPlot(pPlot) || canMoveInto(pPlot, false, false, true));
+	}
+
+	if (getDomainType() == DOMAIN_AIR)
+	{
+		if (!pPlot->isFriendlyCity(*this, true))
+		{
+			return false;
+		}
+
+		if (atPlot(pPlot))
+		{
+			// countNumAirUnits leaves out the cargo
+			return (m_pUnitInfo->getAirUnitCap() == 0 || pPlot->airUnitSpaceAvailable(getTeam()) > 0);
+		}
+
+		return canMoveInto(pPlot, false, false, true);
+	}
+
+	return false;
+}
+
+// Shipwreck (added by this mod): moves pCargo, carried by this ship that is being lost, to the nearest plot within the range of
+// eShipwreck where it may wash ashore (canShipwreckInto): the fewest steps first, then a plot outside the territories at war
+// with it, then the order of the loop (no random numbers). The ship's own plot is nearest. It keeps iHealthPercent of its
+// hit points (at least 1) and cannot move this turn. False if there is no such plot: then it dies with the ship.
+// The ship is still on its plot; CvUnit::kill calls this for each cargo unit before it kills the rest
+bool CvUnit::shipwreckCargo(CvUnit* pCargo, PromotionTypes eShipwreck)
+{
+	const CvPromotionInfo& kShipwreck = GC.getPromotionInfo(eShipwreck);
+	CvPlot* pLoopPlot;
+	CvPlot* pBestPlot = NULL;
+	int iRange = kShipwreck.getShipwreckRange();
+	int iBestValue = MAX_INT;
+	int iValue;
+	int iPercent;
+	int iHitPoints;
+	int iDX;
+	int iDY;
+
+	if (pCargo->getDomainType() != DOMAIN_LAND && pCargo->getDomainType() != DOMAIN_AIR)
+	{
+		return false;
+	}
+
+	for (iDX = -iRange; iDX <= iRange; iDX++)
+	{
+		for (iDY = -iRange; iDY <= iRange; iDY++)
+		{
+			pLoopPlot = plotXY(getX_INLINE(), getY_INLINE(), iDX, iDY);
+
+			if (pLoopPlot != NULL && pCargo->canShipwreckInto(pLoopPlot))
+			{
+				iValue = std::max(abs(iDX), abs(iDY)) * 2;
+
+				if (pLoopPlot->isOwned() && atWar(pCargo->getTeam(), pLoopPlot->getTeam()))
+				{
+					iValue++;
+				}
+
+				if (iValue < iBestValue)
+				{
+					iBestValue = iValue;
+					pBestPlot = pLoopPlot;
+				}
+			}
+		}
+	}
+
+	if (pBestPlot == NULL)
+	{
+		return false;
+	}
+
+	if (pCargo->atPlot(pBestPlot))
+	{
+		pCargo->setTransportUnit(NULL);
+	}
+	else
+	{
+		pCargo->setXY(pBestPlot->getX_INLINE(), pBestPlot->getY_INLINE());
+	}
+
+	iPercent = kShipwreck.getShipwreckHealthPercent();
+	if (iPercent > 0 && iPercent < 100)
+	{
+		iHitPoints = std::max(1, (pCargo->currHitPoints() * iPercent) / 100);
+		pCargo->setDamage(pCargo->maxHitPoints() - iHitPoints);
+	}
+
+	pCargo->finishMoves();
+
+	return true;
 }
 
 bool CvUnit::canMoveImpassable() const
@@ -12667,7 +13122,9 @@ void CvUnit::setXY(int iX, int iY, bool bGroup, bool bUpdate, bool bShow, bool b
 				pLoopUnit = ::getUnit(pUnitNode->m_data);
 				pUnitNode = oldUnits.next(pUnitNode);
 
-				if (pLoopUnit != NULL)
+				// Not a unit that has left the plot in the meantime (added by this mod): the cargo of a ship that jumped away
+				// or was lost (Shipwreck) above. BtS captured it where it had gone
+				if (pLoopUnit != NULL && pLoopUnit->atPlot(pNewPlot))
 				{
 					if (isEnemy(pLoopUnit->getTeam(), pNewPlot) || pLoopUnit->isEnemy(getTeam()))
 					{
@@ -14846,6 +15303,8 @@ void CvUnit::setHasPromotion(PromotionTypes eIndex, bool bNewValue)
 		m_iRiverNavigationCount += (GC.getPromotionInfo(eIndex).isRiverNavigation() ? iChange : 0);
 		m_iRiverAttackCount += (GC.getPromotionInfo(eIndex).isRiverAttack() ? iChange : 0);
 		m_iForcedLaborCount += (GC.getPromotionInfo(eIndex).isForcedLabor() ? iChange : 0);
+		m_iConstructionCount += (GC.getPromotionInfo(eIndex).isConstruction() ? iChange : 0);
+		m_iConstructionWorkRate += GC.getPromotionInfo(eIndex).getConstructionWorkRate() * iChange;
 		m_iFreeEmbarkCount += (GC.getPromotionInfo(eIndex).isFreeEmbark() ? iChange : 0);
 		m_iBuildingCombatCount += (GC.getPromotionInfo(eIndex).isBuildingCombat() ? iChange : 0);
 		m_iEncirclementCount += (GC.getPromotionInfo(eIndex).isEncirclement() ? iChange : 0);
@@ -14857,6 +15316,9 @@ void CvUnit::setHasPromotion(PromotionTypes eIndex, bool bNewValue)
 		m_iFormerMasterCombatPercent += GC.getPromotionInfo(eIndex).getFormerMasterCombatPercent() * iChange;
 		m_iRevengeCombatPercent += GC.getPromotionInfo(eIndex).getRevengeCombatPercent() * iChange;
 		m_iDefenseCombatPercent += GC.getPromotionInfo(eIndex).getDefenseCombatPercent() * iChange;
+		m_iTechGapPerTech += GC.getPromotionInfo(eIndex).getTechGapPerTech() * iChange;
+		m_iTechGapPerTechCost += GC.getPromotionInfo(eIndex).getTechGapPerTechCost() * iChange;
+		m_iTechGapMaxPercent += GC.getPromotionInfo(eIndex).getTechGapMaxPercent() * iChange;
 		m_iAttitudeCombatCount += (GC.getPromotionInfo(eIndex).isAttitudeCombat() ? iChange : 0);
 		m_iAnarchyCombatPercent += GC.getPromotionInfo(eIndex).getAnarchyCombatPercent() * iChange;
 		m_iGoldenAgeCombatPercent += GC.getPromotionInfo(eIndex).getGoldenAgeCombatPercent() * iChange;

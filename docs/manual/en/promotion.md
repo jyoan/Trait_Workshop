@@ -225,6 +225,37 @@ When the unit wins, each promotion with this node is tried in turn, and the kill
 </Pillage>
 ```
 
+## Cargo of lost ships
+
+### PromotionInfo/Shipwreck
+
+When a ship with this promotion is lost, the units aboard do not die: they wash ashore on land or go to a city nearby.
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `iRange` | int | How many tiles from the tile of the ship (steps across, along or diagonal) the units can go. 1 or more turns it on. |
+| `iHealthPercent` | int (%) | The units keep this percent of their current hit points (at least 1). Left out, 0 or 100: they keep all of them. |
+| `DeadlyTerrains` | a list of `<TerrainType>` | When the ship is lost on a tile of one of these terrains, everyone dies as in the base game. On other terrains (also the land tiles of rivers and cities) they survive. |
+
+- It works however the ship is lost (combat, air strikes, nukes, disbanding, disbanding for lack of gold, events). Not when its owner is destroyed, and not when it is deleted in the world builder.
+- Land units (non-combat units too) go to a land tile they could move into. They go into the territory of a civilization at war with them, but not into the territory of one at peace without open borders.
+- Aircraft and missiles go to a city of the owner or an ally where they can be based (with room left).
+- They never go to an enemy city, or to a tile with a visible enemy unit. A unit that has no tile to go to dies.
+- The nearest tile wins. Between tiles at the same distance, a tile outside the territory of a civilization at war with them wins. A ship on the land tile of a river or a city just lets them off there.
+- The units cannot move in that turn. The owner gets a message.
+- The promotion of the ship decides. To give it to every ship, use `FreePromotionSets` of a trait with `bFreePromotionAllUnitCombats`, `bFreePromotionNoUnitCombat` and `DOMAIN_SEA` in `FreePromotionDomains`.
+- Python: `CvPromotionInfo.getShipwreckRange()`, `getShipwreckHealthPercent()`, `getNumShipwreckDeadlyTerrains()`, `getShipwreckDeadlyTerrain(i)`.
+
+```xml
+<Shipwreck>
+	<iRange>3</iRange>
+	<iHealthPercent>50</iHealthPercent>
+	<DeadlyTerrains>
+		<TerrainType>TERRAIN_OCEAN</TerrainType>
+	</DeadlyTerrains>
+</Shipwreck>
+```
+
 ## Other abilities
 
 ### PromotionInfo/bNoDamagePenalty
@@ -316,6 +347,25 @@ The same node and the same tags exist in `UnitInfo` (`CIV4UnitInfos.xml`). The n
 		<iAffinity>1</iAffinity>
 	</BonusAffinity>
 </BonusAffinities>
+```
+
+### PromotionInfo/Construction
+
+- Value: a node with `<BuildTypes>` (a list of `<BuildType>`) and `<iWorkRate>`.
+- A unit with this promotion can do the jobs of `BuildTypes` as well as the `Builds` of its unit type (used to let units with a combat class build roads and forts).
+- `iWorkRate` is added to the work rate of the unit (a worker has 100; a unit with a combat class has 0, so without it the work never progresses). Technology prerequisites, territory and worker speed modifiers work as for workers.
+- The unique jobs that replace the listed jobs (`ReplacedBuild`, `UnitsFromBuild`) can be done too.
+- The AI does not give such a unit the role of a worker: in peacetime it builds roads in its land, and in a war it builds a `bEnemyTerritory` improvement when it cannot take an enemy city.
+- There is no button to automate it.
+- Python: `CvPromotionInfo.isConstruction()`, `getConstructionWorkRate()`, `getNumConstructionBuilds()`, `getConstructionBuild(i)`, `isConstructionBuild(iBuild)`.
+
+```xml
+<Construction>
+	<BuildTypes>
+		<BuildType>BUILD_ROAD</BuildType>
+	</BuildTypes>
+	<iWorkRate>100</iWorkRate>
+</Construction>
 ```
 
 ## Python hooks

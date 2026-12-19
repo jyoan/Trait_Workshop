@@ -9,12 +9,12 @@
 ### TraitInfo/iCityRadiusChange、CityRadiusCultureLevel
 
 - 値: `iCityRadiusChange` は整数、`CityRadiusCultureLevel` は `CULTURELEVEL_...`（省略できる）。
-- 都市圏の半径が、この値だけ広がる。本体は全都市が半径 2（21 タイル）固定。この Mod では都市ごとに半径を持ち、既定は 2、最大は 3（37 タイル。3 周目が加わる）。都市の半径は、持ち主の半径（2 + 志向の `iCityRadiusChange` の合計、1〜3）と、その都市の建物の `iPlotRadius` の大きい方。
+- 都市圏の半径が、この値だけ広がる。本体は全都市が半径 2（21 タイル）固定。この Mod では都市ごとに半径を持ち、既定は 2、最大は 4（57 タイル。3 周目と 4 周目が加わる）。都市の半径は、持ち主の半径（2 + 志向の `iCityRadiusChange` の合計、1〜4）と、その都市の建物の `iPlotRadius` の大きい方。
 - `CityRadiusCultureLevel` を書くと、都市の文化レベルがそれ以上のときだけ効く（文化の量でなく文化レベルなのは、文化レベルの閾値がゲーム速度ごとに決まっているため）。反乱中の都市は文化レベル 0 なので、条件のある広がりは、反乱が終わるまで効かない。基本の半径（2）は文化レベルで変わらない。
 - 新しい都市と占領した都市は、新しい持ち主の半径になる。既存の都市は、次のターンに合わせる（既存のセーブでも効く）。半径が狭まるときは、外れるタイルの市民を外す。
-- 3 周目のタイルは、本体と同じく、自分の国境の中でないと働かせられない。国境は文化レベル 3（標準速度で文化 100）で 3 タイルまで広がる。
-- 都市画面の文化のバーのマウスオーバーに、「都市圏の半径: 2（文化レベル未熟で 3）」と出る。都市画面を開くときのカメラは、3 周目のタイルを働かせられる都市では、少し遠くなる。
-- 説明文は、たとえば「都市圏の半径 +1（最大 3）」。
+- 3・4 周目のタイルは、本体と同じく、自分の国境の中でないと働かせられない。国境が 3 タイルまで広がるのは文化レベル 3（標準速度で文化 100）、4 タイルまでは文化レベル 4（文化 500）。
+- 都市画面の文化のバーのマウスオーバーに、「都市圏の半径: 2（文化レベル未熟で 3）」と出る。都市画面を開くときのカメラは、3 周目や 4 周目のタイルを働かせられる都市では、その分遠くなる。
+- 説明文は、たとえば「都市圏の半径+1（最大4）」。
 - Python: `CyCity.getPlotRadius()`、`getNumCityPlots()`。
 
 ```xml
@@ -49,6 +49,14 @@
 <iMaxCitiesPercent>50</iMaxCitiesPercent>
 ```
 
+### TraitInfo/bOneCityChallenge
+
+- 値: boolean。
+- この志向を持つプレイヤーは、ゲームオプション「1つの都市でチャレンジ」を選んだのと同じになります。**AI にも効き**、ほかのプレイヤーには効きません。
+- 2 つ目の都市を建設できず、取引で受け取れず、占領した都市は自動で破壊します。国家遺産の上限などのオプションの規則も同じです（国家遺産の上限は志向の `iMaxNationalWondersPerCityForOCC` で変えられます）。
+- ゲーム中に得た・失った志向にもすぐ効きます（すでに持っている都市はそのままです）。
+- Python: `CyPlayer.isOneCityChallenge()`。
+
 ### TraitInfo/iMinCityRangeChange、bFoundInForeignTerritory
 
 - `iMinCityRangeChange`（整数）: 都市どうしの最低距離 `MIN_CITY_RANGE`（`GlobalDefines.xml`。本体は 2 で、間に 2 マス必要）に足す。志向の合計で、0 未満にはならない。-1 で間に 1 マス、-2 で隣接も可。正の値で厳しくもできる。範囲内に都市があると建てられないこと（同じ大陸の都市だけ数える）は本体と同じ。建設のボタンの説明（「N マス以内に都市がある」）も、この値を使う。
@@ -76,11 +84,14 @@
 
 ### TraitInfo/CityFoundedUnits
 
-- 値: `<CityFoundedUnit>`（`<UnitClassType>`、`<iNumUnits>`（省略できる。既定 1）、`<bCoastalOnly>`（省略できる））のリスト。
+- 値: `<CityFoundedUnit>`（`<UnitClassType>`、`<iNumUnits>`（省略できる。既定 1）、`<CityCondition>`（v2。省略できる））のリスト。
 - 都市を建設するたびに得るユニット。ユニットはそのプレイヤーの文明のユニット（文明や志向の固有ユニットに置き換わる）。`PyOnCityFounded` の後に、建設した都市に作る。
-- `bCoastalOnly`: 沿岸の都市のときだけ（`MIN_WATER_SIZE_FOR_OCEAN` 以上の水域に面していること）。艦船は、`bCoastalOnly` がなくても沿岸の都市のときだけ（内陸の都市では動けないため）。
+- `CityCondition`: 建設した都市が、書いた条件をすべて満たすときだけ。条件の種類は [CityEffects](#traitinfocityeffects) と同じ。新しい都市の人口と国教が決まった後に判定する。建設した都市なので、`bFormerCapital` と `bConquered` には当てはまらない。
+- 艦船は、条件がなくても、海に面した都市のときだけ（内陸の都市では動けないため）。
 - 最初の都市も含む。占領や取引で得た都市には付かない。
-- 説明文はユニットごとに 1 行（ユニット名は既定のユニット。艦船と `bCoastalOnly` は「沿岸の都市」と添える）。
+- 説明文はユニットごとに 1 行（ユニット名は既定のユニット）。条件があれば行末に付く（「（海に面した都市で）」など。艦船にはいつも付く）。
+- **v1.0 の `bCoastalOnly`（v2 で非推奨）**: v2 でも読めて、`CityCondition` の `bCoastal` として扱う。志向ごとに xml.log に `Deprecated tag: ...` の行が出る。次の版で削除するので、`CityCondition` に書き直す。
+- Python: `CvTraitInfo.getNumCityFoundedUnits()`、`getCityFoundedUnitClass(i)`、`getCityFoundedUnitNum(i)`。v2 で `isCityFoundedUnitCoastalOnly(i)` を削除した。
 
 ```xml
 <CityFoundedUnits>
@@ -89,10 +100,31 @@
 		<iNumUnits>1</iNumUnits>
 	</CityFoundedUnit>
 	<CityFoundedUnit>
-		<UnitClassType>UNITCLASS_WORK_BOAT</UnitClassType>
-		<bCoastalOnly>1</bCoastalOnly>
+		<UnitClassType>UNITCLASS_ARCHER</UnitClassType>
+		<CityCondition>
+			<bCoastal>1</bCoastal>
+		</CityCondition>
 	</CityFoundedUnit>
 </CityFoundedUnits>
+```
+
+### TraitInfo/RelocateWaterRanges
+
+都市の移動（`ProjectInfo/RelocateDirection`）が、技術に応じて水タイルを越えられます（v2）。
+
+- 値: `<RelocateWaterRange>`（`<TechType>` と `<iWaterPlots>`）のリスト。持っている技術の中で最も大きい値を使います。
+- 移動する方向の隣が水なら、その直線上で `iWaterPlots` 以下の水を越えた、最初の陸へ移ります。隣が陸なら 1 タイルです。
+- 水を越える移転先は、一度見たことのあるタイルに限ります。都市を建てられる条件は、1 タイルの移動と同じです。
+- 首都と別の大陸の都市には、元のゲームの植民地の維持費がかかります。
+- Python は `CvTraitInfo.getRelocateWaterPlots(iTech)`。
+
+```xml
+<RelocateWaterRanges>
+	<RelocateWaterRange>
+		<TechType>TECH_SAILING</TechType>
+		<iWaterPlots>1</iWaterPlots>
+	</RelocateWaterRange>
+</RelocateWaterRanges>
 ```
 
 ## 占領した都市と文化による寝返り
@@ -152,14 +184,10 @@
 </CityPlotBuildingProductionModifiers>
 ```
 
-### TraitInfo/FormerCapitalBuildingProductionModifiers
+### TraitInfo/FormerCapitalBuildingProductionModifiers（v2 で非推奨）
 
-- 値: `<FormerCapitalBuildingProductionModifier>`（`<BuildingClassType>` と `<iProductionModifier>`）のリスト。
-- ほかの文明の首都だった都市での、建物クラスの生産（%）。
-- 都市は、最後にその都市を首都にしたプレイヤーを覚える。首都にしたときに記録し、都市の持ち主が変わるとき（征服・取引・文化による寝返り・解放）に、新しい持ち主へ引き継ぐ。記録が今の持ち主以外の都市が対象。占領した首都も、相手が遷都する前の古い首都も入る。自分が遷都で離れた首都は入らない。自分の首都を奪われて取り返したときも入らない。
-- このタグより前のセーブでは、読み込んだあとに首都が変わった都市しか記録がない。
-- 生産の内訳に行が出る。
-- Python: `CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`、`getFormerCapitalOwner()`、`isFormerForeignCapital()`。
+- ほかの文明の首都だった都市での、建物クラスの生産（%）。v2 では [CityEffects](#traitinfocityeffects) の `bFormerCapital` の項目の `BuildingProductionModifiers` に書く（`<FormerCapitalBuildingProductionModifier>` が `<BuildingProductionModifier>` になる）。
+- 古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
 
 ### TraitInfo/iWonderGreatPeopleTurns、iWonderProductionCulturePercent
 
@@ -188,4 +216,104 @@
 		<iMaxChange>2</iMaxChange>
 	</NationalWonderMaxChange>
 </NationalWonderMaxChanges>
+```
+
+## 都市の条件ごとの効果（v2）
+
+### TraitInfo/CityEffects
+
+- 値: `<CityEffect>` のリスト。各項目は、条件 `<CityCondition>` と効果のタグを持つ。条件を満たす都市にだけ、その項目の効果が出る。
+- `CityCondition`（`iMinPopulation` は整数、ほかは真偽。書いたものをすべて満たす都市。`CityCondition` を書かなければ全都市）:
+  - `bCapital`: 首都。
+  - `bCoastal`: 海に面した都市（港を建てられるのと同じ判定。小さい湖は入らない）。
+  - `bFreshWater`: 淡水のある都市（川・湖・オアシス）。
+  - `bRiver`: 川沿いの都市。
+  - `bFormerCapital`: ほかの文明の首都だった都市。都市は、最後にその都市を首都にしたプレイヤーを覚える。首都にしたときに記録し、都市の持ち主が変わるとき（征服・取引・文化による寝返り・解放）に、新しい持ち主へ引き継ぐ。記録が今の持ち主以外の都市が対象。占領した首都も、相手が遷都する前の古い首都も入る。自分が遷都で離れた首都は入らない。自分の首都を奪われて取り返したときも入らない。
+  - `bHills`: 丘陵の都市。
+  - `bOverseas`: 海外の都市（首都と別の地域。地域は [trait-territory.md](trait-territory.md)）。遷都すると、どの都市が海外かも変わる。
+  - `bConquered`: 占領した都市。今の持ち主が征服で得た、ほかのプレイヤー（蛮族も）が建てた都市。取引・贈与・文化による寝返りで得た都市は入らない。自分が建てた都市を奪われて取り返したときも入らない。
+  - `bStateReligion`: 持ち主の国教が広まっている都市。国教がなければ、どの都市も当てはまらない。
+  - `iMinPopulation`: 人口が N 以上の都市（0 は条件なし）。
+- 効果のタグ（社会制度・建物と同じ名前のものは、効果も同じ）。同じ効果を持つ項目がいくつも当てはまる都市では、値を合計する:
+  - `iHappiness`（整数）: 幸福。合計がマイナスなら不満になる。
+  - `iHealth`（整数）: 衛生。合計がマイナスなら不衛生になる。
+  - `iFreeSpecialist`（整数）: 無償の専門家（種類は自由）。マイナスの値は、建物などで得たほかの無償の専門家を減らす。市民は減らない。
+  - `iTradeRoutes`（整数）: 交易路の数。ほかの交易路と合わせて、`MAX_TRADE_ROUTES` が上限。
+  - `YieldChanges`（`<iYield>` のリスト）: 都市の産出に足す固定値。建物などの % が掛かる。
+  - `CommerceChanges`（`<iCommerce>` のリスト）: 都市の商業に足す固定値。建物などの % が掛かる。
+  - `PopulationYieldPercents`（`<iYield>` のリスト）: その都市の人口 1 につき足す産出。単位は 1/100（50 なら人口 2 につき +1）。合計してから切り捨てる。怒っている市民も数える。
+  - `PopulationCommercePercents`（`<iCommerce>` のリスト）: その都市の人口 1 につき足す商業。単位は 1/100。商業は端数も数えるので、切り捨てない。
+  - `YieldModifiers`（`<iYield>` のリスト）: 産出の補正（%）。
+  - `CommerceModifiers`（`<iCommerce>` のリスト）: 商業の補正（%）。
+  - `TerrainYieldPercents`: `<TerrainYieldPercent>`（`<TerrainType>` と `<Yields>`）のリスト。単位は 1/100。都市圏にあるその地形のタイル（自国の領土だけ。都市のタイルも数える）1 つにつき、都市の産出に足す（合計してから切り捨て）。タイルそのものの産出は変わらない。ターンの初めと、志向や都市の条件（首都・人口・宗教など）が変わったときに更新される。
+  - `BuildingProductionModifiers`: `<BuildingProductionModifier>`（`<BuildingClassType>` と `<iProductionModifier>`）のリスト。建物クラスの生産（%）。
+  - `NearbyCityCommerce`: 志向の直下の同名のタグ（[経済](trait-economy.md#traitinfonearbycitycommerce)）と同じ。条件を満たす都市だけが受け取る。
+- そのつど計算するので、既存のセーブにも効き、遷都・都市の獲得・人口や宗教の変化にすぐに従う。
+- 説明文は効果ごとに 1 行で、行末に条件が付く（「（首都で）」「（全都市で）」「（次のすべてに当てはまる都市で: 海に面した都市、川沿いの都市）」）。都市の内訳にも行が出る。
+- **v1.0 の旧タグ（v2 で非推奨）**: 次のタグは v2 でも読めて、読み込むときに `CityEffects` の項目に読み替える。志向ごとに xml.log に `Deprecated tag: ...` の行が出る。次の版で削除するので、`CityEffects` に書き直す。新旧を両方書くと、効果は足される。（[CityFoundedUnits](#traitinfocityfoundedunits) の `bCoastalOnly` も非推奨。）
+  - `CapitalYieldModifiers`・`CapitalCommerceModifiers`・`CapitalTerrainYieldPercents` → `bCapital` の項目の `YieldModifiers`・`CommerceModifiers`・`TerrainYieldPercents`
+  - `FormerCapitalBuildingProductionModifiers` → `bFormerCapital` の項目の `BuildingProductionModifiers`
+  - `NearbyCityCommerce` の `bDoubleInCapital` → 同じ `NearbyCityCommerce` を持つ `bCapital` の項目をもう 1 つ
+- v1.0 の `CapitalYieldModifiers`・`CapitalCommerceModifiers` を持つ志向で始めた v1.0 のセーブを v2 で続けると、首都の分が二重になる。新しいゲームで始める。
+- Python: `CvTraitInfo.getNumCityEffects()`、`CyCity.getCityEffectBuildingProductionModifier(eBuilding)`、`getFormerCapitalOwner()`、`isFormerForeignCapital()`。v2 で次を削除した: `CvTraitInfo.getCapitalYieldModifier(i)`、`getCapitalCommerceModifier(i)`、`getCapitalTerrainYieldPercent(iTerrain, iYield)`、`getFormerCapitalBuildingProductionModifier(iBuildingClass)`、`getNearbyCityRange()`、`getNearbyCityCommerce(i)`、`isNearbyCityDoubleInCapital()`、`CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`。
+
+```xml
+<CityEffects>
+	<CityEffect>
+		<CityCondition>
+			<bCapital>1</bCapital>
+		</CityCondition>
+		<iHappiness>2</iHappiness>
+		<iTradeRoutes>1</iTradeRoutes>
+		<YieldModifiers>
+			<iYield>0</iYield>
+			<iYield>25</iYield>
+		</YieldModifiers>
+		<TerrainYieldPercents>
+			<TerrainYieldPercent>
+				<TerrainType>TERRAIN_DESERT</TerrainType>
+				<Yields>
+					<iYield>50</iYield>
+					<iYield>0</iYield>
+					<iYield>100</iYield>
+				</Yields>
+			</TerrainYieldPercent>
+		</TerrainYieldPercents>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bCoastal>1</bCoastal>
+			<bRiver>1</bRiver>
+		</CityCondition>
+		<CommerceModifiers>
+			<iCommerce>0</iCommerce>
+			<iCommerce>50</iCommerce>
+		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bStateReligion>1</bStateReligion>
+			<iMinPopulation>6</iMinPopulation>
+		</CityCondition>
+		<iFreeSpecialist>1</iFreeSpecialist>
+		<PopulationCommercePercents>
+			<iCommerce>0</iCommerce>
+			<iCommerce>50</iCommerce>
+		</PopulationCommercePercents>
+		<CommerceModifiers>
+			<iCommerce>10</iCommerce>
+		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bFormerCapital>1</bFormerCapital>
+		</CityCondition>
+		<BuildingProductionModifiers>
+			<BuildingProductionModifier>
+				<BuildingClassType>BUILDINGCLASS_GREAT_PALACE</BuildingClassType>
+				<iProductionModifier>100</iProductionModifier>
+			</BuildingProductionModifier>
+		</BuildingProductionModifiers>
+	</CityEffect>
+</CityEffects>
 ```

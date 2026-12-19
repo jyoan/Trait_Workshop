@@ -4,15 +4,15 @@
 
 ## 社会制度
 
-### TraitInfo/ForbiddenCivics
+### TraitInfo/ForbiddenCivics（v2 で非推奨）
 
 - 値: `<CivicType>` のリスト。省略可。
+- **v2 では、禁止される社会制度の側に志向を書きます**（社会制度の [DisableTraits](improvement-civic.md#civicinfodisabletraits)）。この旧タグも v2 では読めて、書かれた社会制度の `DisableTraits` にこの志向を書いたのと同じになります。志向ごとに xml.log に `Deprecated tag: ForbiddenCivics of ...` の行が出ます。次の版で削除します。
 - この志向を持つプレイヤーは、書かれた社会制度を採用できません。社会制度の分野を 1 つに固定したいときは、その分野の残りの社会制度をすべて書きます。
-- 社会制度の画面では採用できない社会制度として表示されます。技術を覚えたときの社会制度の確認ポップアップは、その社会制度には出ません。
-- ゲーム中に志向を得たときは、次のターンの開始時に、その分野の社会制度が採用できる最初のものに無政府状態なしで変わります（採用できるものがなければそのまま）。ゲーム開始時の社会制度は止められません。
-- 志向の説明文に「採用できない社会制度: 奴隷制」と出ます。社会制度の説明文には「次の志向では採用できない: …」と出ます（ペディアはすべての志向、ゲーム中は自分の志向だけ）。
+- 効果と説明文は `DisableTraits` と同じです。
 
 ```xml
+<!-- v1.0 -->
 <ForbiddenCivics>
 	<CivicType>CIVIC_SLAVERY</CivicType>
 </ForbiddenCivics>
@@ -106,10 +106,11 @@
 | `bAllowsNukes` | boolean | 核兵器を使えるようになる。建物やプロジェクトと同じく全プレイヤーに効き、あとで志向を失っても戻らない。核ユニットの技術は別に必要。 |
 | `bNukeImmuneBuildings` | boolean | このプレイヤーの都市が核攻撃を受けても建物が壊れない（建物のタグ `bNukeImmune` を都市全体に与える）。ユニットと人口は影響を受ける。 |
 | `GlobalSeaPlotYieldChanges` | `<iYield>` のリスト | 全都市の海タイルの産出（食料・生産・商業）。 |
+| `iGlobalSpaceProductionModifier` | int（%） | 全都市で、宇宙船の部品（`bSpaceship` のプロジェクト）の生産に足す補正。都市の生産の説明にも出る。 |
 
 - 都市ごとの値（急使による不満・航空ユニット・空輸）はそのつど合計するので、志向を得たあとに建てた都市にも、失ったときにも効きます。
 - 航空ユニットの上限が下がっても、超えた分は追い出されません。急使による不満の残りターンは、志向を得たとき・失ったときに調整されません。
-- Python: `CvTraitInfo.getAnarchyModifier()`・`getHurryAngerModifier()`・`getAirUnitCapacity()`・`getAirlift()`・`isAllowsNukes()`・`isNukeImmuneBuildings()`・`getGlobalSeaPlotYieldChange(i)`。
+- Python: `CvTraitInfo.getAnarchyModifier()`・`getHurryAngerModifier()`・`getAirUnitCapacity()`・`getAirlift()`・`isAllowsNukes()`・`isNukeImmuneBuildings()`・`getGlobalSeaPlotYieldChange(i)`・`getGlobalSpaceProductionModifier()`。
 
 ```xml
 <BuildingEffects>
@@ -122,21 +123,60 @@
 </BuildingEffects>
 ```
 
+### TraitInfo/Spaceship
+
+- 宇宙船（プロジェクトの部品をそろえて打ち上げ、到着すると勝つ勝利条件）の打ち上げに関するノードです。どのタグも省略できます。値は志向の合計で、同じチームの生存しているプレイヤーの分も足します。部品の生産の補正は、上の `BuildingEffects` の `iGlobalSpaceProductionModifier` です。
+
+| タグ | 値 | 意味 |
+|---|---|---|
+| `iLaunchDelayPercent` | int（%） | 打ち上げから到着（勝利）までのターン数の増減。-50 で半分、+50 で 1.5 倍。 |
+| `iLaunchSuccessChange` | int | 到着の判定の成功率に足す値（パーセントポイント）。成功率は 100% が上限。負の値で下がる。 |
+
+- 到着までのターン数: 元の計算（勝利タイプの `VictoryDelayTurns` に、ゲームスピードと、エンジンやスラスターが不足したときの遅れを掛けたもの）の結果に、さらに掛けます。元の 10% より短くはならず、最低 1 ターンです。元から 0 ターンの勝利は 0 のままです。打ち上げの瞬間に決まり、そのあとに志向を失っても変わりません。打ち上げ確認の画面の到着予定日と、宇宙船の画面の日数にも反映されます。
+- 成功率: 元の計算（100% から、ケーシングなどの不足 1 個につき `iSuccessRate` を引く）に足します。最小の部品数に満たないときは 0% のままです。判定は到着のときに 1 回で、そのときのチームの志向で計算します。宇宙船の画面の「成功率」にも反映されます。
+- AI は、打ち上げの判断に同じ計算を使うので、成功率が足りるなら部品が不足していても打ち上げます。
+- 説明文に 1 行ずつ出ます。
+- Python: `CvTraitInfo.getLaunchDelayPercent()`・`getLaunchSuccessChange()`。
+
+```xml
+<Spaceship>
+	<iLaunchDelayPercent>-25</iLaunchDelayPercent>
+	<iLaunchSuccessChange>20</iLaunchSuccessChange>
+</Spaceship>
+```
+
 ## 技術と研究
 
 ### TraitInfo/KnownTechCost
 
-- 値: `iModifier`（必須）と `iLimit`（省略可）を持つノード。
+- 値: `iModifier`・`iLimit`・`iUnknownModifier`（v2）を持つノード。どれも省略できます。
 - 研究コスト（%）です。その技術を持っていて、出会っているほかのチーム（生存しているもの。小さい文明と蛮族は除く）ごとに、コストが `iModifier` ずつ変わります（-10 なら -10%）。合計は `iLimit` で止まります（-75 なら -75% まで）。`iLimit` が 0 なら上限なしです（研究コストは最低 1）。
+- `iUnknownModifier`: 出会っているほかのチームが、まだ 1 つもその技術を持っていないときの研究コスト（%）です（-15 なら -15%）。まだ誰とも出会っていなければ、すべての技術に効きます。
 - チームの研究コストに掛けます。チームのメンバーのうち、最も安くなるものを使います。
 - 元のゲームの「その技術を知っているチームの数による研究速度」（研究力に加わるもの）とは別に、上乗せで働きます。
-- 説明文に 1 行出ます。
+- 説明文に 1 行ずつ出ます。
 
 ```xml
 <KnownTechCost>
 	<iModifier>-10</iModifier>
 	<iLimit>-75</iLimit>
+	<iUnknownModifier>-15</iUnknownModifier>
 </KnownTechCost>
+```
+
+### TraitInfo/IgnoreTechPrereqs
+
+- 値: `iEras`（v2）を持つノード。省略か 0 なら効きません。
+- 技術の時代が、今の時代（持っている技術のいちばん新しい時代）から `iEras` 先の時代まででなら、前提技術を持っていなくても研究できます。1 なら、今の時代と次の時代の技術です。次の時代の技術を得ると今の時代が上がるので、さらに先まで届きます。研究コストは変わりません。
+- 無料の技術（オラクルなど）の選択と、偉人の技術発見にも効きます。技術の取引と部族集落の技術には効きません。
+- 研究の予約は、前提を飛ばせる技術の前提を入れません。AI もそのまま使います。
+- 説明文に 1 行出ます。
+- Python: `CyPlayer.getIgnoreTechPrereqEras()`・`canIgnoreTechPrereqs(eTech)`・`isTechPrereqsKnown(eTech, bTrade)`。
+
+```xml
+<IgnoreTechPrereqs>
+	<iEras>1</iEras>
+</IgnoreTechPrereqs>
 ```
 
 ### TraitInfo/iTechCostModifier
@@ -157,8 +197,7 @@
 - 値: `<ProcessType>`（富・研究・文化）のリスト。
 - 都市が、その `TechPrereq` なしでその仕事を選べます（アルファベットなしで研究、通貨なしで富）。
 - 志向を失うと、都市が続けられるかを次に調べたときに、その仕事が外れます（元のゲームと同じ）。
-- 仕事の情報はゲーム開始時に読み込まれるので、ゲーム開始前（文明選択画面など）では説明文が出ません。
-- 説明文に「技術なしで選べる仕事: 富、研究」と出ます。
+- 説明文に「技術なしで選べる仕事: 富、研究」と出ます（文明選択の画面など、ゲーム開始前にも出ます）。
 - Python: `CyPlayer.isNoTechProcess(eProcess)`、`CvTraitInfo.isNoTechProcess(eProcess)`。
 
 ### TraitInfo/Abilities
@@ -343,25 +382,36 @@
 
 ### TraitInfo/Events
 
-3 つのタグを持つノードです。
+7 つのタグを持つノードです。
 
 | タグ | 値 | 意味 |
 |---|---|---|
-| `bIgnore` | boolean | ランダムイベントのウィンドウに「このイベントを無視する」という選択肢が加わる。選べる選択肢がなく、ウィンドウが出ないイベントには加わらない。イベントの XML は変えず、良いイベントにも出る。 |
+| `bIgnore` | boolean | ランダムイベントのウィンドウに「このイベントを無視する」という選択肢が加わる。選べる選択肢がなく、ウィンドウが出ないイベントには加わらない。イベントの XML は変えず、良いイベントにも出る。`bNoIgnore` のトリガーには加わらない。 |
+| `bAvoidBad` | boolean | 悪いイベント（いちばん良い選択肢でも AI の評価がマイナス）を、新しいイベントの抽選の前に候補から外す。代わりにほかのイベントが選ばれる。ウィンドウは出ず、発生率も下がらない。すぐ起きるトリガー（`iWeight` -1: クエストの完了、連続イベントの続き）と `bNoIgnore` のトリガーは外さない。効果を Python で書いたイベント（BtS の蛮族の来襲など）は、評価がマイナスにならないので外れない。 |
 | `iChanceChange` | int | 毎ターンの新しいイベントの確率に足す（時代の `iEventChancePerTurn`。100 分の 1 の単位で、古代 1 から未来 10）。100 以上なら毎ターン判定を通る（そのうえで、起きうるトリガーから重みで 1 つが選ばれる）。最初の 20 ターン（`FIRST_EVENT_DELAY_TURNS`）は、それでもイベントが起きない。 |
 | `bNoFirstDelay` | boolean | 最初の 20 ターンの待ち時間をなくす。ゲーム開始直後からイベントを判定する。 |
+| `iChancePercent` | int | 新しいイベントの確率（時代の値 + `iChanceChange`）に掛ける %。200 で 3 倍（古代 1% → 3%、未来 10% → 30%）。`iChanceChange` と違い、どの時代でも同じ倍率になる。 |
+| `IgnoreButton` | テキストキー | `bIgnore` の選択肢の文言（元は「このイベントを無視する（何も起きない）」）。色はテキストに書く。複数の志向にあれば XML で先の志向のもの。 |
+| `IgnoreMessages` | `<IgnoreMessage>` のリスト（テキストキー） | イベントを無視したときに、小さなウィンドウで出す文言。持っている志向すべての文言から 1 つをランダムに選ぶ。 |
 
 - **無視:** 選択肢の効果は何も適用されず、トリガーは、選択肢を選んだときと同じく起きたものとして数えます（繰り返さないトリガーは二度と来ない。世界・チームのトリガーはほかのプレイヤーにも数えられる。世界ニュースは出ない。トリガーの `PythonCallback` は呼ばれる。ただし BtS のトリガーにはない）。
 - 無視できないもの: クエスト（無視は辞退を意味する。報酬のウィンドウで選ぶと報酬を失う）、前の選択で予約された後続のイベント（`AdditionalEvent` のカウントダウン。ウィンドウなしで適用される）、他国の選択による効果。
-- マルチプレイでは同期されます。AI は使いません（`AI_chooseEvent` で選ぶ）。
-- 説明文にそれぞれ 1 行出ます（`bNoFirstDelay` は `FIRST_EVENT_DELAY_TURNS` の値を表示）。
-- Python: `CvTraitInfo.isIgnoreEvents()`・`getEventChanceChange()`・`isNoFirstEventDelay()`、`CyPlayer.isIgnoreEvents()`・`getEventChanceChange()`・`isNoFirstEventDelay()`・`ignoreEvent(iEventTriggeredId)`（マルチプレイでは全員のコンピュータで呼ぶ）。
+- マルチプレイでは同期されます。AI は、いちばん良い選択肢でも評価がマイナスのときに無視します。
+- `IgnoreMessages` のウィンドウは、無視したプレイヤーのコンピューターだけに出ます（表示だけなので同期しません）。AI が無視したときは出ません。
+- 説明文にそれぞれ 1 行出ます（`bNoFirstDelay` は `FIRST_EVENT_DELAY_TURNS` の値を表示）。`IgnoreButton` と `IgnoreMessages` は出ません。
+- Python: `CvTraitInfo.isIgnoreEvents()`・`isAvoidBadEvents()`・`getEventChanceChange()`・`isNoFirstEventDelay()`・`getEventChancePercent()`・`getIgnoreEventButton()`・`getNumIgnoreEventMessages()`・`getIgnoreEventMessage(i)`、`CyPlayer.isIgnoreEvents()`・`getEventChanceChange()`・`isNoFirstEventDelay()`・`getEventChancePercent()`・`ignoreEvent(iEventTriggeredId)`（マルチプレイでは全員のコンピュータで呼ぶ）。
 
 ```xml
 <Events>
 	<bIgnore>1</bIgnore>
 	<iChanceChange>10</iChanceChange>
 	<bNoFirstDelay>1</bNoFirstDelay>
+	<iChancePercent>200</iChancePercent>
+	<IgnoreButton>TXT_KEY_MY_IGNORE_EVENT</IgnoreButton>
+	<IgnoreMessages>
+		<IgnoreMessage>TXT_KEY_MY_IGNORE_EVENT_MESSAGE_1</IgnoreMessage>
+		<IgnoreMessage>TXT_KEY_MY_IGNORE_EVENT_MESSAGE_2</IgnoreMessage>
+	</IgnoreMessages>
 </Events>
 ```
 
@@ -377,3 +427,9 @@
 ### TraitInfo/iAttitudeChange
 
 - 値: int。ほかのプレイヤー（AI）のこのプレイヤーに対する態度が +N されます。外交画面の態度の一覧に「志向による印象」の行が出ます。
+
+### TraitInfo/bGraphicalOnly（v2）
+
+- 値: boolean。`Help` のすぐ後に書きます。
+- シヴィロペディアの志向の一覧に出しません。効果は変わりません。
+- どの指導者も文明も持たない志向を、XML に残したまま隠すのに使います。元のゲームの Info に共通のタグで、v2 で志向にも書けるようになりました。

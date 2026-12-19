@@ -32,7 +32,8 @@ set "LIB="
 set "EDITION="
 if /i "%~1"=="en" (
 	set "EDITION=EN"
-	shift
+	rem /1 keeps %0, so that %~dp0 stays the folder of this script whatever the current folder is
+	shift /1
 )
 
 set "SRCDIR=%~dp0CvGameCoreDLL"
@@ -82,6 +83,9 @@ rem The errors are reported but do not stop the deploy.
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\check_refs.ps1" -Bts "%BTS%" || echo WARNING: tools\check_refs.ps1 found errors, see above. Deploying anyway.
 
 :deploy
+rem The plot L-system with the improvements of the mod next to the base game improvements whose art they use, so that a
+rem unique farm shows the fields (generated: Assets\XML\Buildings\CIV4PlotLSystem.xml, ignored by git).
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\make_plot_lsystem.ps1" -Bts "%BTS%" || echo WARNING: tools\make_plot_lsystem.ps1 failed; the plot L-system is not updated.
 if not exist "%BTS%\Mods" goto nodeploy
 rem A running Civ4 keeps CvGameCoreDLL.dll open, so do not even try to copy.
 tasklist /NH /FI "IMAGENAME eq %CIV4EXE%" | findstr /i /c:"%CIV4EXE%" >nul && goto civ4running
@@ -89,6 +93,11 @@ rem /R:2 /W:1 fails fast instead of retrying for a long time if a file is locked
 robocopy "%ASSETS%" "%MODDIR%\Assets" /MIR /R:2 /W:1 /NJH /NJS /NP /NDL
 if errorlevel 8 goto deployfail
 copy /y "%~dp0%MODNAME%.ini" "%MODDIR%\%MODNAME%.ini" >nul || goto deployfail
+rem Test scenarios (Single Player > Play a Scenario), such as the one of tools\make_wall_test_map.py
+if not exist "%~dp0PublicMaps" goto deployed
+robocopy "%~dp0PublicMaps" "%MODDIR%\PublicMaps" /MIR /R:2 /W:1 /NJH /NJS /NP /NDL
+if errorlevel 8 goto deployfail
+:deployed
 echo Deployed to:     %MODDIR%
 goto done
 

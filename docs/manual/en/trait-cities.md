@@ -9,12 +9,12 @@ Some tags have a building version with the same name; it is noted where it appli
 ### TraitInfo/iCityRadiusChange, CityRadiusCultureLevel
 
 - Value: `iCityRadiusChange` is an int, `CityRadiusCultureLevel` is a `CULTURELEVEL_...` (optional).
-- The radius of the city area grows by this value. In the base game every city has radius 2 (21 tiles). In this mod each city has its own radius: the default is 2 and the largest is 3 (37 tiles; the third ring is added). The radius of a city is the radius of its owner (2 plus the sum of `iCityRadiusChange` of the traits, between 1 and 3), or the `iPlotRadius` of a building that the city has if that is larger.
+- The radius of the city area grows by this value. In the base game every city has radius 2 (21 tiles). In this mod each city has its own radius: the default is 2 and the largest is 4 (57 tiles; the third and fourth rings are added). The radius of a city is the radius of its owner (2 plus the sum of `iCityRadiusChange` of the traits, between 1 and 4), or the `iPlotRadius` of a building that the city has if that is larger.
 - With `CityRadiusCultureLevel`, the change works only for cities whose culture level is at least that level. (The culture level is used, not the culture points, because the thresholds differ with the game speed.) A city in revolt has culture level 0, so such a change does not work until the revolt ends. The base radius (2) does not depend on the culture level.
 - New cities and conquered cities get the radius of the new owner. Existing cities change in their next turn (also in existing saved games). When the radius becomes smaller, the citizens on the tiles that fall out are removed from them.
-- A tile of the third ring can be worked only inside your own borders, as in the base game. The borders grow to 3 tiles at culture level 3 (culture 100 on normal speed).
-- The culture bar of the city screen shows "City radius: 2 (3 at culture level Fledgling)" in its help text. When the city screen opens, the camera zooms out a little more for a city that can work a tile of the third ring.
-- The text shows, for example, "City radius +1 (at most 3)".
+- A tile of the third or fourth ring can be worked only inside your own borders, as in the base game. The borders grow to 3 tiles at culture level 3 (culture 100 on normal speed) and to 4 tiles at culture level 4 (culture 500).
+- The culture bar of the city screen shows "City radius: 2 (3 at culture level Fledgling)" in its help text. When the city screen opens, the camera zooms out further for a city that can work a tile of the third or fourth ring.
+- The text shows, for example, "+1 city radius (up to 4)".
 - Python: `CyCity.getPlotRadius()`, `getNumCityPlots()`.
 
 ```xml
@@ -49,6 +49,14 @@ Some tags have a building version with the same name; it is noted where it appli
 <iMaxCitiesPercent>50</iMaxCitiesPercent>
 ```
 
+### TraitInfo/bOneCityChallenge
+
+- Value: boolean.
+- A player with this trait is in the same position as with the game option "One City Challenge". **It applies to the AI as well**, and not to other players.
+- They cannot found a second city, cannot receive one in a trade, and a city they capture is razed automatically. The other rules of the option (such as the limit of national wonders) apply too (the limit of national wonders can be changed with the trait tag `iMaxNationalWondersPerCityForOCC`).
+- It takes effect at once when the trait is gained or lost during the game (cities they already have stay).
+- Python: `CyPlayer.isOneCityChallenge()`.
+
 ### TraitInfo/iMinCityRangeChange, bFoundInForeignTerritory
 
 - `iMinCityRangeChange` (int): added to the least distance between cities, `MIN_CITY_RANGE` (`GlobalDefines.xml`; 2 in the base game, which needs 2 tiles between cities). The sum of the traits; never below 0. -1 means 1 tile between cities, -2 means adjacent cities are allowed. A positive value makes it stricter. A city within the range still blocks founding (only cities on the same continent are counted), as in the base game. The text of the found button ("a city within N tiles") uses the value.
@@ -76,11 +84,14 @@ Some tags have a building version with the same name; it is noted where it appli
 
 ### TraitInfo/CityFoundedUnits
 
-- Value: a list of `<CityFoundedUnit>`, each with `<UnitClassType>`, `<iNumUnits>` (optional, default 1) and `<bCoastalOnly>` (optional).
+- Value: a list of `<CityFoundedUnit>`, each with `<UnitClassType>`, `<iNumUnits>` (optional, default 1) and `<CityCondition>` (v2, optional).
 - A unit that you get each time you found a city. The unit is a unit of your civilization (a unique unit of the civilization or the trait replaces it). It appears in the new city after `PyOnCityFounded`.
-- `bCoastalOnly`: only when the city is coastal (next to water of at least `MIN_WATER_SIZE_FOR_OCEAN`). A ship is given only to a coastal city, even without `bCoastalOnly`, because it cannot move in an inland city.
+- `CityCondition`: only when the new city meets every condition that is set. The conditions are those of [CityEffects](#traitinfocityeffects). They are checked after the new city has its population and its state religion. A city that you found never meets `bFormerCapital` or `bConquered`.
+- A ship is given only to a city on the sea, even without a condition, because it cannot move in an inland city.
 - The first city is counted too. A city that you conquered or got by a trade does not give it.
-- The text shows a line for each unit (the unit name is that of the default unit; ships and `bCoastalOnly` say "coastal cities").
+- The text shows a line for each unit (the unit name is that of the default unit). A condition is at the end of the line (" in Coastal Cities"; a ship always has this one).
+- **`bCoastalOnly` of v1.0 (deprecated in v2)**: v2 still reads it, as `bCoastal` of `CityCondition`, with a `Deprecated tag: ...` line in xml.log for each trait. It will be removed in the next release, so rewrite it as `CityCondition`.
+- Python: `CvTraitInfo.getNumCityFoundedUnits()`, `getCityFoundedUnitClass(i)`, `getCityFoundedUnitNum(i)`. Removed in v2: `isCityFoundedUnitCoastalOnly(i)`.
 
 ```xml
 <CityFoundedUnits>
@@ -89,10 +100,31 @@ Some tags have a building version with the same name; it is noted where it appli
 		<iNumUnits>1</iNumUnits>
 	</CityFoundedUnit>
 	<CityFoundedUnit>
-		<UnitClassType>UNITCLASS_WORK_BOAT</UnitClassType>
-		<bCoastalOnly>1</bCoastalOnly>
+		<UnitClassType>UNITCLASS_ARCHER</UnitClassType>
+		<CityCondition>
+			<bCoastal>1</bCoastal>
+		</CityCondition>
 	</CityFoundedUnit>
 </CityFoundedUnits>
+```
+
+### TraitInfo/RelocateWaterRanges
+
+A moving city (`ProjectInfo/RelocateDirection`) can cross water, depending on the techs (v2).
+
+- Value: a list of `<RelocateWaterRange>` (`<TechType>` and `<iWaterPlots>`). The largest value among the known techs is used.
+- When the adjacent tile in the direction is water, the city moves to the first land in that straight line past at most `iWaterPlots` water tiles. When it is land, the city moves one tile.
+- Across water the destination must be a tile you have seen. The founding rules are the same as for a one-tile move.
+- A city on another landmass than the capital pays the colony maintenance of the base game.
+- Python: `CvTraitInfo.getRelocateWaterPlots(iTech)`.
+
+```xml
+<RelocateWaterRanges>
+	<RelocateWaterRange>
+		<TechType>TECH_SAILING</TechType>
+		<iWaterPlots>1</iWaterPlots>
+	</RelocateWaterRange>
+</RelocateWaterRanges>
 ```
 
 ## Conquered cities and culture flip
@@ -152,14 +184,10 @@ A node about revolts and culture flips caused by culture. In the base game, a ci
 </CityPlotBuildingProductionModifiers>
 ```
 
-### TraitInfo/FormerCapitalBuildingProductionModifiers
+### TraitInfo/FormerCapitalBuildingProductionModifiers (deprecated in v2)
 
-- Value: a list of `<FormerCapitalBuildingProductionModifier>` with `<BuildingClassType>` and `<iProductionModifier>`.
-- Production (%) of a building class in a city that was the capital of another civilization.
-- Each city remembers the player who last made it a capital. The record is made when the capital is set, and it goes to the new owner when the city changes hands (conquest, a trade, a culture flip, liberation). A city counts if the record is a player other than the present owner. A captured capital counts, and an old capital of the enemy from before he moved the capital counts too. A capital that you left yourself by moving the capital does not count, and neither does your own capital that was taken and then taken back.
-- Saved games from before this tag have a record only for cities whose capital changed after loading.
-- The production breakdown has a line for it.
-- Python: `CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`, `getFormerCapitalOwner()`, `isFormerForeignCapital()`.
+- Production (%) of a building class in a city that was the capital of another civilization. In v2, write `BuildingProductionModifiers` in a `bFormerCapital` item of [CityEffects](#traitinfocityeffects) (with `<BuildingProductionModifier>` for `<FormerCapitalBuildingProductionModifier>`).
+- The old form is still read, with a line in xml.log, and it will be removed in the next release.
 
 ### TraitInfo/iWonderGreatPeopleTurns, iWonderProductionCulturePercent
 
@@ -188,4 +216,104 @@ When a world wonder is completed by production in a city of the player:
 		<iMaxChange>2</iMaxChange>
 	</NationalWonderMaxChange>
 </NationalWonderMaxChanges>
+```
+
+## Effects by city condition (v2)
+
+### TraitInfo/CityEffects
+
+- Value: a list of `<CityEffect>`. Each item has a condition `<CityCondition>` and effect tags. Only the cities that meet the condition get the effects of the item.
+- `CityCondition` (`iMinPopulation` is an integer, the others are booleans; a city must meet every one that is set; without `CityCondition`, every city):
+  - `bCapital`: the capital.
+  - `bCoastal`: a city on the sea (the same check as for building a harbor; a small lake does not count).
+  - `bFreshWater`: a city with fresh water (a river, a lake or an oasis).
+  - `bRiver`: a city on a river.
+  - `bFormerCapital`: a city that was the capital of another civilization. Each city remembers the player who last made it a capital. The record is made when the capital is set, and it goes to the new owner when the city changes hands (conquest, a trade, a culture flip, liberation). A city counts if the record is a player other than the present owner. A captured capital counts, and an old capital of the enemy from before it moved its capital counts too. A capital that you left yourself by moving the capital does not count, and neither does your own capital that was taken and then taken back.
+  - `bHills`: a city on hills.
+  - `bOverseas`: an overseas city (in another region than the capital; the regions are described in [trait-territory.md](trait-territory.md)). When the capital moves, which cities are overseas changes too.
+  - `bConquered`: a conquered city: the present owner took it by conquest, and another player (or the barbarians) founded it. A city from a trade, a gift or a culture flip does not count, and neither does a city that you founded, lost and then took back.
+  - `bStateReligion`: a city that has the state religion of its owner. Without a state religion, no city meets it.
+  - `iMinPopulation`: a city with a population of N or more (0 is no condition).
+- Effect tags (a tag with the name of a civic or building tag has the same effect). When a city meets several items with the same effect, the values are added:
+  - `iHappiness` (integer): happiness. A negative sum is unhappiness.
+  - `iHealth` (integer): health. A negative sum is unhealthiness.
+  - `iFreeSpecialist` (integer): free specialists of any type. A negative value takes away other free specialists, such as those from buildings, but never citizens.
+  - `iTradeRoutes` (integer): number of trade routes. `MAX_TRADE_ROUTES` still limits the total of the city.
+  - `YieldChanges` (`<iYield>` list): flat yield of the city. The modifiers (%) of buildings and the like apply to it.
+  - `CommerceChanges` (`<iCommerce>` list): flat commerce of the city. The modifiers (%) of buildings and the like apply to it.
+  - `PopulationYieldPercents` (`<iYield>` list): yield for each population of the city, in 1/100 (50 is +1 for every 2 population), summed and then rounded down. Angry citizens count too.
+  - `PopulationCommercePercents` (`<iCommerce>` list): commerce for each population of the city, in 1/100. The game keeps fractions of commerce, so it is not rounded.
+  - `YieldModifiers` (`<iYield>` list): yield modifier (%).
+  - `CommerceModifiers` (`<iCommerce>` list): commerce modifier (%).
+  - `TerrainYieldPercents`: a list of `<TerrainYieldPercent>` with `<TerrainType>` and `<Yields>`, in 1/100. For each tile of that terrain in the area of the city (only in your territory; the city tile counts too), the city gets the yield, summed and then rounded down. The yield of the tiles themselves does not change. It is updated at the start of the turn, and when the trait or a condition of the city (the capital, the population, a religion and so on) changes.
+  - `BuildingProductionModifiers`: a list of `<BuildingProductionModifier>` with `<BuildingClassType>` and `<iProductionModifier>`. Production (%) of the building class.
+  - `NearbyCityCommerce`: the same as the tag directly under the trait ([economy](trait-economy.md#traitinfonearbycitycommerce)). Only the cities that meet the condition get it.
+- It is computed each time, so it works in existing saved games, and it follows at once when the capital moves, a city is captured, or the population or a religion of a city changes.
+- The text has one line for each effect, ending with the condition (" in Capital", " in All Cities", " in Cities That Are All of: Coastal Cities, Cities on a River"). The city breakdowns have lines for it too.
+- **Old tags of v1.0 (deprecated in v2)**: v2 still reads these tags and turns them into items of `CityEffects`, with a `Deprecated tag: ...` line in xml.log for each trait. They will be removed in the next release, so rewrite them as `CityEffects`. If you write both forms, the effects are added. (`bCoastalOnly` of [CityFoundedUnits](#traitinfocityfoundedunits) is deprecated too.)
+  - `CapitalYieldModifiers`, `CapitalCommerceModifiers`, `CapitalTerrainYieldPercents` → `YieldModifiers`, `CommerceModifiers`, `TerrainYieldPercents` in a `bCapital` item
+  - `FormerCapitalBuildingProductionModifiers` → `BuildingProductionModifiers` in a `bFormerCapital` item
+  - `bDoubleInCapital` of `NearbyCityCommerce` → one more `bCapital` item with the same `NearbyCityCommerce`
+- A v1.0 saved game started with a trait that has `CapitalYieldModifiers` or `CapitalCommerceModifiers` counts the capital part twice in v2. Start a new game.
+- Python: `CvTraitInfo.getNumCityEffects()`, `CyCity.getCityEffectBuildingProductionModifier(eBuilding)`, `getFormerCapitalOwner()`, `isFormerForeignCapital()`. Removed in v2: `CvTraitInfo.getCapitalYieldModifier(i)`, `getCapitalCommerceModifier(i)`, `getCapitalTerrainYieldPercent(iTerrain, iYield)`, `getFormerCapitalBuildingProductionModifier(iBuildingClass)`, `getNearbyCityRange()`, `getNearbyCityCommerce(i)`, `isNearbyCityDoubleInCapital()`, `CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`.
+
+```xml
+<CityEffects>
+	<CityEffect>
+		<CityCondition>
+			<bCapital>1</bCapital>
+		</CityCondition>
+		<iHappiness>2</iHappiness>
+		<iTradeRoutes>1</iTradeRoutes>
+		<YieldModifiers>
+			<iYield>0</iYield>
+			<iYield>25</iYield>
+		</YieldModifiers>
+		<TerrainYieldPercents>
+			<TerrainYieldPercent>
+				<TerrainType>TERRAIN_DESERT</TerrainType>
+				<Yields>
+					<iYield>50</iYield>
+					<iYield>0</iYield>
+					<iYield>100</iYield>
+				</Yields>
+			</TerrainYieldPercent>
+		</TerrainYieldPercents>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bCoastal>1</bCoastal>
+			<bRiver>1</bRiver>
+		</CityCondition>
+		<CommerceModifiers>
+			<iCommerce>0</iCommerce>
+			<iCommerce>50</iCommerce>
+		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bStateReligion>1</bStateReligion>
+			<iMinPopulation>6</iMinPopulation>
+		</CityCondition>
+		<iFreeSpecialist>1</iFreeSpecialist>
+		<PopulationCommercePercents>
+			<iCommerce>0</iCommerce>
+			<iCommerce>50</iCommerce>
+		</PopulationCommercePercents>
+		<CommerceModifiers>
+			<iCommerce>10</iCommerce>
+		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<CityCondition>
+			<bFormerCapital>1</bFormerCapital>
+		</CityCondition>
+		<BuildingProductionModifiers>
+			<BuildingProductionModifier>
+				<BuildingClassType>BUILDINGCLASS_GREAT_PALACE</BuildingClassType>
+				<iProductionModifier>100</iProductionModifier>
+			</BuildingProductionModifier>
+		</BuildingProductionModifiers>
+	</CityEffect>
+</CityEffects>
 ```

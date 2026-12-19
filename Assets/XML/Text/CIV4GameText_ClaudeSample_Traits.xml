@@ -66,6 +66,33 @@
 		<Japanese>[ICON_BULLET]&#24314;&#35373;&#12391;&#12365;&#12427;&#37117;&#24066;&#12399; %d1 &#37117;&#24066;&#12414;&#12391;</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_ONE_CITY_CHALLENGE</Tag>
+		<English>[ICON_BULLET]One-City Challenge (also for the AI): cannot found or receive more cities, captured cities are razed</English>
+		<French>[ICON_BULLET]One-City Challenge (also for the AI): cannot found or receive more cities, captured cities are razed</French>
+		<German>[ICON_BULLET]One-City Challenge (also for the AI): cannot found or receive more cities, captured cities are razed</German>
+		<Italian>[ICON_BULLET]One-City Challenge (also for the AI): cannot found or receive more cities, captured cities are razed</Italian>
+		<Spanish>[ICON_BULLET]One-City Challenge (also for the AI): cannot found or receive more cities, captured cities are razed</Spanish>
+		<Japanese>[ICON_BULLET]1&#12388;&#12398;&#37117;&#24066;&#12391;&#12481;&#12515;&#12524;&#12531;&#12472;&#65288;AI &#12418;&#65289;: 2 &#12388;&#30446;&#12398;&#37117;&#24066;&#12434;&#24314;&#35373;&#12539;&#35698;&#21463;&#12391;&#12365;&#12378;&#12289;&#21344;&#38936;&#12375;&#12383;&#37117;&#24066;&#12399;&#30772;&#22730;&#12373;&#12428;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BONUS_STACK_LIMIT</Tag>
+		<English>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for up to %d1 [NUM1:copy:copies]</English>
+		<French>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for up to %d1 [NUM1:copy:copies]</French>
+		<German>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for up to %d1 [NUM1:copy:copies]</German>
+		<Italian>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for up to %d1 [NUM1:copy:copies]</Italian>
+		<Spanish>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for up to %d1 [NUM1:copy:copies]</Spanish>
+		<Japanese>[ICON_BULLET]&#21516;&#12376;&#36039;&#28304;&#12398;[ICON_HAPPY]&#12392;[ICON_HEALTHY]&#12434; %d1 &#20491;&#12414;&#12391;&#37325;&#12397;&#12390;&#25968;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BONUS_STACK_NO_LIMIT</Tag>
+		<English>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for every copy</English>
+		<French>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for every copy</French>
+		<German>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for every copy</German>
+		<Italian>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for every copy</Italian>
+		<Spanish>[ICON_BULLET]The [ICON_HAPPY] and [ICON_HEALTHY] of a resource count for every copy</Spanish>
+		<Japanese>[ICON_BULLET]&#21516;&#12376;&#36039;&#28304;&#12398;[ICON_HAPPY]&#12392;[ICON_HEALTHY]&#12434;&#25345;&#12387;&#12390;&#12356;&#12427;&#25968;&#12384;&#12369;&#37325;&#12397;&#12390;&#25968;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_MAX_CITIES_MAP</Tag>
 		<English>[ICON_BULLET]Can found up to %d1 [NUM1:city:cities] (depends on the map size)</English>
 		<French>[ICON_BULLET]Can found up to %d1 [NUM1:city:cities] (depends on the map size)</French>
@@ -129,13 +156,22 @@
 		<Japanese>[ICON_BULLET]&#27598;&#12479;&#12540;&#12531;&#22269;&#24235;&#12398;%d1_Percent%%&#12398;[ICON_GOLD]&#12434;&#24471;&#12427;&#65288;&#26368;&#22823;%d2&#65289;</Japanese>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_TRAIT_FORBIDDEN_CIVICS</Tag>
+		<Tag>TXT_KEY_TRAIT_DISABLED_CIVICS</Tag>
 		<English>[ICON_BULLET]Cannot adopt: </English>
 		<French>[ICON_BULLET]Cannot adopt: </French>
 		<German>[ICON_BULLET]Cannot adopt: </German>
 		<Italian>[ICON_BULLET]Cannot adopt: </Italian>
 		<Spanish>[ICON_BULLET]Cannot adopt: </Spanish>
 		<Japanese>[ICON_BULLET]&#25505;&#29992;&#12391;&#12365;&#12394;&#12356;&#31038;&#20250;&#21046;&#24230;: </Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_DISABLED_TECHS</Tag>
+		<English>[ICON_BULLET]Techs that do not exist (no research, trade or theft; the techs after them do not need them): </English>
+		<French>[ICON_BULLET]Techs that do not exist (no research, trade or theft; the techs after them do not need them): </French>
+		<German>[ICON_BULLET]Techs that do not exist (no research, trade or theft; the techs after them do not need them): </German>
+		<Italian>[ICON_BULLET]Techs that do not exist (no research, trade or theft; the techs after them do not need them): </Italian>
+		<Spanish>[ICON_BULLET]Techs that do not exist (no research, trade or theft; the techs after them do not need them): </Spanish>
+		<Japanese>[ICON_BULLET]&#23384;&#22312;&#12375;&#12394;&#12356;&#25216;&#34899;&#65288;&#30740;&#31350;&#12539;&#20132;&#25563;&#12539;&#31363;&#30423;&#12391;&#12365;&#12378;&#12289;&#24460;&#12398;&#25216;&#34899;&#12398;&#21069;&#25552;&#12395;&#12418;&#12394;&#12425;&#12394;&#12356;&#65289;: </Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_MAINTAIN_FEATURES</Tag>
@@ -453,6 +489,24 @@
 		<Japanese>[ICON_BULLET]&#40644;&#37329;&#26399;&#12398;&#38291;&#12289;&#33382;&#33337;&#12398;&#31227;&#21205;&#21147;%D1_Num[ICON_MOVES]</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LAND_MOVES</Tag>
+		<English>[ICON_BULLET]%D1_Num[ICON_MOVES] for land units</English>
+		<French>[ICON_BULLET]%D1_Num[ICON_MOVES] for land units</French>
+		<German>[ICON_BULLET]%D1_Num[ICON_MOVES] for land units</German>
+		<Italian>[ICON_BULLET]%D1_Num[ICON_MOVES] for land units</Italian>
+		<Spanish>[ICON_BULLET]%D1_Num[ICON_MOVES] for land units</Spanish>
+		<Japanese>[ICON_BULLET]&#38520;&#19978;&#12518;&#12491;&#12483;&#12488;&#12398;&#31227;&#21205;&#21147;%D1_Num[ICON_MOVES]</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_SEA_MOVES</Tag>
+		<English>[ICON_BULLET]%D1_Num[ICON_MOVES] for naval units</English>
+		<French>[ICON_BULLET]%D1_Num[ICON_MOVES] for naval units</French>
+		<German>[ICON_BULLET]%D1_Num[ICON_MOVES] for naval units</German>
+		<Italian>[ICON_BULLET]%D1_Num[ICON_MOVES] for naval units</Italian>
+		<Spanish>[ICON_BULLET]%D1_Num[ICON_MOVES] for naval units</Spanish>
+		<Japanese>[ICON_BULLET]&#33382;&#33337;&#12398;&#31227;&#21205;&#21147;%D1_Num[ICON_MOVES]</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_GOLDEN_AGE_UNIT_CLASSES</Tag>
 		<English>[ICON_BULLET]%s1 can start a golden age like great people (each counts as another kind)</English>
 		<French>[ICON_BULLET]%s1 can start a golden age like great people (each counts as another kind)</French>
@@ -571,21 +625,12 @@
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_CITY_FOUNDED_UNIT</Tag>
-		<English>[ICON_BULLET]Each city founded gets %d2_Num %s1_Unit</English>
-		<French>[ICON_BULLET]Each city founded gets %d2_Num %s1_Unit</French>
-		<German>[ICON_BULLET]Each city founded gets %d2_Num %s1_Unit</German>
-		<Italian>[ICON_BULLET]Each city founded gets %d2_Num %s1_Unit</Italian>
-		<Spanish>[ICON_BULLET]Each city founded gets %d2_Num %s1_Unit</Spanish>
-		<Japanese>[ICON_BULLET]&#37117;&#24066;&#12434;&#24314;&#35373;&#12377;&#12427;&#12392;%s1_Unit&#12434;%d2_Num&#20307;&#24471;&#12427;</Japanese>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_TRAIT_CITY_FOUNDED_UNIT_COASTAL</Tag>
-		<English> (cities on the coast only)</English>
-		<French> (cities on the coast only)</French>
-		<German> (cities on the coast only)</German>
-		<Italian> (cities on the coast only)</Italian>
-		<Spanish> (cities on the coast only)</Spanish>
-		<Japanese>&#65288;&#27839;&#23736;&#12398;&#37117;&#24066;&#12398;&#12415;&#65289;</Japanese>
+		<English>[ICON_BULLET]Founding a city gives %d2_Num %s1_Unit%s3</English>
+		<French>[ICON_BULLET]Founding a city gives %d2_Num %s1_Unit%s3</French>
+		<German>[ICON_BULLET]Founding a city gives %d2_Num %s1_Unit%s3</German>
+		<Italian>[ICON_BULLET]Founding a city gives %d2_Num %s1_Unit%s3</Italian>
+		<Spanish>[ICON_BULLET]Founding a city gives %d2_Num %s1_Unit%s3</Spanish>
+		<Japanese>[ICON_BULLET]&#37117;&#24066;&#12434;&#24314;&#35373;&#12377;&#12427;&#12392;%s1_Unit&#12434;%d2_Num&#20307;&#24471;&#12427;%s3</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_DIG_RIVER</Tag>
@@ -1038,6 +1083,15 @@
 		<Japanese>&#12473;&#12467;&#12450;&#12364;%d1_Num&#20301;&#20197;&#19979;</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_STOCK_ESPIONAGE_BEFORE_CONTACT</Tag>
+		<English>[ICON_BULLET][ICON_ESPIONAGE] made before the first contact with another civilization is saved, and can be used after the contact</English>
+		<French>[ICON_BULLET][ICON_ESPIONAGE] made before the first contact with another civilization is saved, and can be used after the contact</French>
+		<German>[ICON_BULLET][ICON_ESPIONAGE] made before the first contact with another civilization is saved, and can be used after the contact</German>
+		<Italian>[ICON_BULLET][ICON_ESPIONAGE] made before the first contact with another civilization is saved, and can be used after the contact</Italian>
+		<Spanish>[ICON_BULLET][ICON_ESPIONAGE] made before the first contact with another civilization is saved, and can be used after the contact</Spanish>
+		<Japanese>[ICON_BULLET]&#20182;&#12398;&#25991;&#26126;&#12392;&#25509;&#35302;&#12377;&#12427;&#21069;&#12398;[ICON_ESPIONAGE]&#12418;&#33988;&#31309;&#12373;&#12428;&#12289;&#25509;&#35302;&#12375;&#12383;&#24460;&#12395;&#20351;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_HUMAN_CAN_BE_VASSAL</Tag>
 		<English>[ICON_BULLET]Can become the vassal of an AI civilization, also as a human player</English>
 		<French>[ICON_BULLET]Can become the vassal of an AI civilization, also as a human player</French>
@@ -1083,22 +1137,184 @@
 		<Japanese>[ICON_BULLET]&#21508;&#37117;&#24066;&#12391;&#12289;&#12381;&#12398;&#37117;&#24066;&#12398;&#19990;&#30028;&#36986;&#29987;1&#12388;&#12395;&#12388;&#12365;%D1%F2</Japanese>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_TRAIT_NEARBY_CITY_COMMERCE</Tag>
-		<English>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles]</English>
-		<French>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles]</French>
-		<German>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles]</German>
-		<Italian>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles]</Italian>
-		<Spanish>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles]</Spanish>
-		<Japanese>[ICON_BULLET]&#21508;&#37117;&#24066;&#12391;&#12289;%d3&#12479;&#12452;&#12523;&#20197;&#20869;&#12395;&#12354;&#12427;&#33258;&#20998;&#12398;&#12411;&#12363;&#12398;&#37117;&#24066;1&#12388;&#12395;&#12388;&#12365;%D1%F2</Japanese>
+		<Tag>TXT_KEY_CITY_CONDITION_CAPITAL</Tag>
+		<English>Capital</English>
+		<French>Capital</French>
+		<German>Capital</German>
+		<Italian>Capital</Italian>
+		<Spanish>Capital</Spanish>
+		<Japanese>&#39318;&#37117;</Japanese>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_TRAIT_NEARBY_CITY_COMMERCE_CAPITAL</Tag>
-		<English>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles] (doubled in the capital)</English>
-		<French>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles] (doubled in the capital)</French>
-		<German>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles] (doubled in the capital)</German>
-		<Italian>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles] (doubled in the capital)</Italian>
-		<Spanish>[ICON_BULLET]%D1%F2 in each city for each other city of yours within %d3 [NUM3:tile:tiles] (doubled in the capital)</Spanish>
-		<Japanese>[ICON_BULLET]&#21508;&#37117;&#24066;&#12391;&#12289;%d3&#12479;&#12452;&#12523;&#20197;&#20869;&#12395;&#12354;&#12427;&#33258;&#20998;&#12398;&#12411;&#12363;&#12398;&#37117;&#24066;1&#12388;&#12395;&#12388;&#12365;%D1%F2&#65288;&#39318;&#37117;&#12391;&#12399;2&#20493;&#65289;</Japanese>
+		<Tag>TXT_KEY_CITY_CONDITION_FORMER_CAPITAL</Tag>
+		<English>Former Capitals of Other Civilizations</English>
+		<French>Former Capitals of Other Civilizations</French>
+		<German>Former Capitals of Other Civilizations</German>
+		<Italian>Former Capitals of Other Civilizations</Italian>
+		<Spanish>Former Capitals of Other Civilizations</Spanish>
+		<Japanese>&#20182;&#22269;&#12398;&#39318;&#37117;&#12384;&#12387;&#12383;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_COASTAL</Tag>
+		<English>Coastal Cities</English>
+		<French>Coastal Cities</French>
+		<German>Coastal Cities</German>
+		<Italian>Coastal Cities</Italian>
+		<Spanish>Coastal Cities</Spanish>
+		<Japanese>&#28023;&#12395;&#38754;&#12375;&#12383;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_FRESH_WATER</Tag>
+		<English>Cities with Fresh Water</English>
+		<French>Cities with Fresh Water</French>
+		<German>Cities with Fresh Water</German>
+		<Italian>Cities with Fresh Water</Italian>
+		<Spanish>Cities with Fresh Water</Spanish>
+		<Japanese>&#28129;&#27700;&#12398;&#12354;&#12427;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_RIVER</Tag>
+		<English>Cities on a River</English>
+		<French>Cities on a River</French>
+		<German>Cities on a River</German>
+		<Italian>Cities on a River</Italian>
+		<Spanish>Cities on a River</Spanish>
+		<Japanese>&#24029;&#27839;&#12356;&#12398;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_HILLS</Tag>
+		<English>Cities on Hills</English>
+		<French>Cities on Hills</French>
+		<German>Cities on Hills</German>
+		<Italian>Cities on Hills</Italian>
+		<Spanish>Cities on Hills</Spanish>
+		<Japanese>&#19992;&#38517;&#12398;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_OVERSEAS</Tag>
+		<English>Overseas Cities</English>
+		<French>Overseas Cities</French>
+		<German>Overseas Cities</German>
+		<Italian>Overseas Cities</Italian>
+		<Spanish>Overseas Cities</Spanish>
+		<Japanese>&#28023;&#22806;&#12398;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_CONQUERED</Tag>
+		<English>Conquered Cities</English>
+		<French>Conquered Cities</French>
+		<German>Conquered Cities</German>
+		<Italian>Conquered Cities</Italian>
+		<Spanish>Conquered Cities</Spanish>
+		<Japanese>&#21344;&#38936;&#12375;&#12383;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_STATE_RELIGION</Tag>
+		<English>Cities with State [ICON_RELIGION]</English>
+		<French>Cities with State [ICON_RELIGION]</French>
+		<German>Cities with State [ICON_RELIGION]</German>
+		<Italian>Cities with State [ICON_RELIGION]</Italian>
+		<Spanish>Cities with State [ICON_RELIGION]</Spanish>
+		<Japanese>&#22269;&#25945;[ICON_RELIGION]&#12434;&#25345;&#12388;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_MIN_POPULATION</Tag>
+		<English>Cities of Population %d1 or More</English>
+		<French>Cities of Population %d1 or More</French>
+		<German>Cities of Population %d1 or More</German>
+		<Italian>Cities of Population %d1 or More</Italian>
+		<Spanish>Cities of Population %d1 or More</Spanish>
+		<Japanese>&#20154;&#21475;%d1&#20197;&#19978;&#12398;&#37117;&#24066;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_IN</Tag>
+		<English>[SPACE]in %s1</English>
+		<French>[SPACE]in %s1</French>
+		<German>[SPACE]in %s1</German>
+		<Italian>[SPACE]in %s1</Italian>
+		<Spanish>[SPACE]in %s1</Spanish>
+		<Japanese>[SPACE]&#65288;%s1&#12391;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CITY_CONDITION_IN_ALL</Tag>
+		<English>[SPACE]in Cities That Are All of: %s1</English>
+		<French>[SPACE]in Cities That Are All of: %s1</French>
+		<German>[SPACE]in Cities That Are All of: %s1</German>
+		<Italian>[SPACE]in Cities That Are All of: %s1</Italian>
+		<Spanish>[SPACE]in Cities That Are All of: %s1</Spanish>
+		<Japanese>[SPACE]&#65288;&#27425;&#12398;&#12377;&#12409;&#12390;&#12395;&#24403;&#12390;&#12399;&#12414;&#12427;&#37117;&#24066;&#12391;: %s1&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_HAPPINESS</Tag>
+		<English>[ICON_BULLET]%D1[ICON_HAPPY]%s2</English>
+		<French>[ICON_BULLET]%D1[ICON_HAPPY]%s2</French>
+		<German>[ICON_BULLET]%D1[ICON_HAPPY]%s2</German>
+		<Italian>[ICON_BULLET]%D1[ICON_HAPPY]%s2</Italian>
+		<Spanish>[ICON_BULLET]%D1[ICON_HAPPY]%s2</Spanish>
+		<Japanese>[ICON_BULLET]%D1[ICON_HAPPY]%s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_HEALTH</Tag>
+		<English>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</English>
+		<French>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</French>
+		<German>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</German>
+		<Italian>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</Italian>
+		<Spanish>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</Spanish>
+		<Japanese>[ICON_BULLET]%D1[ICON_HEALTHY]%s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_FREE_SPECIALIST</Tag>
+		<English>[ICON_BULLET]%D1 Free [NUM1:Specialist:Specialists]%s2</English>
+		<French>[ICON_BULLET]%D1 Free [NUM1:Specialist:Specialists]%s2</French>
+		<German>[ICON_BULLET]%D1 Free [NUM1:Specialist:Specialists]%s2</German>
+		<Italian>[ICON_BULLET]%D1 Free [NUM1:Specialist:Specialists]%s2</Italian>
+		<Spanish>[ICON_BULLET]%D1 Free [NUM1:Specialist:Specialists]%s2</Spanish>
+		<Japanese>[ICON_BULLET]&#28961;&#20767;&#12398;&#23554;&#38272;&#23478;%D1%s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_TRADE_ROUTES</Tag>
+		<English>[ICON_BULLET]%D1 Trade [NUM1:Route:Routes] ([ICON_TRADE])%s2</English>
+		<French>[ICON_BULLET]%D1 Trade [NUM1:Route:Routes] ([ICON_TRADE])%s2</French>
+		<German>[ICON_BULLET]%D1 Trade [NUM1:Route:Routes] ([ICON_TRADE])%s2</German>
+		<Italian>[ICON_BULLET]%D1 Trade [NUM1:Route:Routes] ([ICON_TRADE])%s2</Italian>
+		<Spanish>[ICON_BULLET]%D1 Trade [NUM1:Route:Routes] ([ICON_TRADE])%s2</Spanish>
+		<Japanese>[ICON_BULLET]&#20132;&#26131;&#36335;&#65288;[ICON_TRADE]&#65289;%D1%s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_PER_POPULATION</Tag>
+		<English>[ICON_BULLET]%s1_Yields per population%s2</English>
+		<French>[ICON_BULLET]%s1_Yields per population%s2</French>
+		<German>[ICON_BULLET]%s1_Yields per population%s2</German>
+		<Italian>[ICON_BULLET]%s1_Yields per population%s2</Italian>
+		<Spanish>[ICON_BULLET]%s1_Yields per population%s2</Spanish>
+		<Japanese>[ICON_BULLET]&#37117;&#24066;&#12398;&#20154;&#21475;1&#12395;&#12388;&#12365;%s1_Yields%s2</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_TERRAIN_YIELD</Tag>
+		<English>[ICON_BULLET]%s2_Yields for each %s1_Terrain in the city radius%s3</English>
+		<French>[ICON_BULLET]%s2_Yields for each %s1_Terrain in the city radius%s3</French>
+		<German>[ICON_BULLET]%s2_Yields for each %s1_Terrain in the city radius%s3</German>
+		<Italian>[ICON_BULLET]%s2_Yields for each %s1_Terrain in the city radius%s3</Italian>
+		<Spanish>[ICON_BULLET]%s2_Yields for each %s1_Terrain in the city radius%s3</Spanish>
+		<Japanese>[ICON_BULLET]&#37117;&#24066;&#22287;&#12398;%s1_Terrain 1 &#12479;&#12452;&#12523;&#12395;&#12388;&#12365;%s2_Yields%s3</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_BUILDING_PRODUCTION</Tag>
+		<English>[ICON_BULLET]%D2%% production of %s1%s3</English>
+		<French>[ICON_BULLET]%D2%% production of %s1%s3</French>
+		<German>[ICON_BULLET]%D2%% production of %s1%s3</German>
+		<Italian>[ICON_BULLET]%D2%% production of %s1%s3</Italian>
+		<Spanish>[ICON_BULLET]%D2%% production of %s1%s3</Spanish>
+		<Japanese>[ICON_BULLET]%s1&#12398;&#29983;&#29987; %D2%%%s3</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_CITY_NEARBY_CITY_COMMERCE</Tag>
+		<English>[ICON_BULLET]%D1%F2 for each other city of yours within %d3 [NUM3:tile:tiles]%s4</English>
+		<French>[ICON_BULLET]%D1%F2 for each other city of yours within %d3 [NUM3:tile:tiles]%s4</French>
+		<German>[ICON_BULLET]%D1%F2 for each other city of yours within %d3 [NUM3:tile:tiles]%s4</German>
+		<Italian>[ICON_BULLET]%D1%F2 for each other city of yours within %d3 [NUM3:tile:tiles]%s4</Italian>
+		<Spanish>[ICON_BULLET]%D1%F2 for each other city of yours within %d3 [NUM3:tile:tiles]%s4</Spanish>
+		<Japanese>[ICON_BULLET]%d3&#12479;&#12452;&#12523;&#20197;&#20869;&#12395;&#12354;&#12427;&#33258;&#20998;&#12398;&#12411;&#12363;&#12398;&#37117;&#24066;1&#12388;&#12395;&#12388;&#12365;%D1%F2%s4</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_PER_WORLD_WONDER</Tag>
@@ -1180,6 +1396,15 @@
 		<Italian>[ICON_BULLET]%D1%% research cost of a technology for each known civilization that has it</Italian>
 		<Spanish>[ICON_BULLET]%D1%% research cost of a technology for each known civilization that has it</Spanish>
 		<Japanese>[ICON_BULLET]&#12381;&#12398;&#25216;&#34899;&#12434;&#25345;&#12388;&#26082;&#30693;&#12398;&#25991;&#26126; 1 &#12388;&#12395;&#12388;&#12365;&#12289;&#30740;&#31350;&#36027; %D1%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_UNKNOWN_TECH_COST</Tag>
+		<English>[ICON_BULLET]%D1%% research cost of a technology that no known civilization has yet</English>
+		<French>[ICON_BULLET]%D1%% research cost of a technology that no known civilization has yet</French>
+		<German>[ICON_BULLET]%D1%% research cost of a technology that no known civilization has yet</German>
+		<Italian>[ICON_BULLET]%D1%% research cost of a technology that no known civilization has yet</Italian>
+		<Spanish>[ICON_BULLET]%D1%% research cost of a technology that no known civilization has yet</Spanish>
+		<Japanese>[ICON_BULLET]&#26082;&#30693;&#12398;&#25991;&#26126;&#12364;&#12414;&#12384;&#35504;&#12418;&#25345;&#12387;&#12390;&#12356;&#12394;&#12356;&#25216;&#34899;&#12398;&#30740;&#31350;&#36027; %D1%%</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_CONQUEST_HEAL</Tag>
@@ -1270,6 +1495,24 @@
 		<Italian>[ICON_BULLET]Units keep all their experience when upgraded</Italian>
 		<Spanish>[ICON_BULLET]Units keep all their experience when upgraded</Spanish>
 		<Japanese>[ICON_BULLET]&#12450;&#12483;&#12503;&#12464;&#12524;&#12540;&#12489;&#12375;&#12390;&#12418;&#32076;&#39443;&#20516;&#12364;&#12377;&#12409;&#12390;&#27531;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_UPGRADE_KEEP_MOVES</Tag>
+		<English>[ICON_BULLET]Units keep their movement points when upgraded</English>
+		<French>[ICON_BULLET]Units keep their movement points when upgraded</French>
+		<German>[ICON_BULLET]Units keep their movement points when upgraded</German>
+		<Italian>[ICON_BULLET]Units keep their movement points when upgraded</Italian>
+		<Spanish>[ICON_BULLET]Units keep their movement points when upgraded</Spanish>
+		<Japanese>[ICON_BULLET]&#12450;&#12483;&#12503;&#12464;&#12524;&#12540;&#12489;&#12375;&#12390;&#12418;&#31227;&#21205;&#21147;&#12364;&#27531;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_UPGRADE_WITHOUT_MOVES</Tag>
+		<English>[ICON_BULLET]Units can upgrade with no movement points left</English>
+		<French>[ICON_BULLET]Units can upgrade with no movement points left</French>
+		<German>[ICON_BULLET]Units can upgrade with no movement points left</German>
+		<Italian>[ICON_BULLET]Units can upgrade with no movement points left</Italian>
+		<Spanish>[ICON_BULLET]Units can upgrade with no movement points left</Spanish>
+		<Japanese>[ICON_BULLET]&#31227;&#21205;&#21147;&#12434;&#20351;&#12356;&#20999;&#12387;&#12383;&#12518;&#12491;&#12483;&#12488;&#12418;&#12450;&#12483;&#12503;&#12464;&#12524;&#12540;&#12489;&#12391;&#12365;&#12427;</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_MAX_UPGRADE_EXPERIENCE</Tag>
@@ -1596,15 +1839,6 @@
 		<Japanese>[ICON_BULLET]&#20132;&#26131;&#32178;&#12434;&#12388;&#12394;&#12368;&#22320;&#24418;: </Japanese>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_TRAIT_CAPITAL_TERRAIN_YIELD</Tag>
-		<English>[ICON_BULLET]%s2_Yields in the capital for each %s1_Terrain in its city radius</English>
-		<French>[ICON_BULLET]%s2_Yields in the capital for each %s1_Terrain in its city radius</French>
-		<German>[ICON_BULLET]%s2_Yields in the capital for each %s1_Terrain in its city radius</German>
-		<Italian>[ICON_BULLET]%s2_Yields in the capital for each %s1_Terrain in its city radius</Italian>
-		<Spanish>[ICON_BULLET]%s2_Yields in the capital for each %s1_Terrain in its city radius</Spanish>
-		<Japanese>[ICON_BULLET]&#39318;&#37117;&#12398;&#37117;&#24066;&#22287;&#12398;%s1_Terrain 1 &#12479;&#12452;&#12523;&#12395;&#12388;&#12365;&#12289;&#39318;&#37117;&#12391;%s2_Yields</Japanese>
-	</TEXT>
-	<TEXT>
 		<Tag>TXT_KEY_TRAIT_TURNS_LEFT</Tag>
 		<English> (%d1 [NUM1:turn:turns] left)</English>
 		<French> (%d1 [NUM1:turn:turns] left)</French>
@@ -1621,6 +1855,132 @@
 		<Italian>[ICON_BULLET]Sees what the barbarians see (their units, animals included, and their cities)</Italian>
 		<Spanish>[ICON_BULLET]Sees what the barbarians see (their units, animals included, and their cities)</Spanish>
 		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12398;&#35222;&#30028;&#12434;&#20849;&#26377;&#12377;&#12427;&#65288;&#34542;&#26063;&#12398;&#12518;&#12491;&#12483;&#12488;&#12539;&#21205;&#29289;&#12539;&#37117;&#24066;&#12364;&#35211;&#12390;&#12356;&#12427;&#12479;&#12452;&#12523;&#12364;&#35211;&#12360;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_PERMANENT_ALLIANCE</Tag>
+		<English>[ICON_BULLET]Permanent alliance with the barbarians: neither side can declare war</English>
+		<French>[ICON_BULLET]Permanent alliance with the barbarians: neither side can declare war</French>
+		<German>[ICON_BULLET]Permanent alliance with the barbarians: neither side can declare war</German>
+		<Italian>[ICON_BULLET]Permanent alliance with the barbarians: neither side can declare war</Italian>
+		<Spanish>[ICON_BULLET]Permanent alliance with the barbarians: neither side can declare war</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12392;&#27704;&#20037;&#21516;&#30431;&#65288;&#12393;&#12385;&#12425;&#12363;&#12425;&#12418;&#23459;&#25126;&#12391;&#12365;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_NO_AI_BONUS</Tag>
+		<English>[ICON_BULLET]The AI has no combat bonus against the barbarians</English>
+		<French>[ICON_BULLET]The AI has no combat bonus against the barbarians</French>
+		<German>[ICON_BULLET]The AI has no combat bonus against the barbarians</German>
+		<Italian>[ICON_BULLET]The AI has no combat bonus against the barbarians</Italian>
+		<Spanish>[ICON_BULLET]The AI has no combat bonus against the barbarians</Spanish>
+		<Japanese>[ICON_BULLET]AI&#12398;&#34542;&#26063;&#12395;&#23550;&#12377;&#12427;&#25126;&#38360;&#12508;&#12540;&#12490;&#12473;&#12364;&#12394;&#12367;&#12394;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_NO_CITY_FLIP</Tag>
+		<English>[ICON_BULLET]Barbarian cities never revolt or flip because of culture</English>
+		<French>[ICON_BULLET]Barbarian cities never revolt or flip because of culture</French>
+		<German>[ICON_BULLET]Barbarian cities never revolt or flip because of culture</German>
+		<Italian>[ICON_BULLET]Barbarian cities never revolt or flip because of culture</Italian>
+		<Spanish>[ICON_BULLET]Barbarian cities never revolt or flip because of culture</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12398;&#37117;&#24066;&#12399;&#25991;&#21270;&#12391;&#21453;&#20081;&#12539;&#23517;&#36820;&#12426;&#12434;&#12375;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_HEAL</Tag>
+		<English>[ICON_BULLET]Units heal in barbarian lands and cities as in your own</English>
+		<French>[ICON_BULLET]Units heal in barbarian lands and cities as in your own</French>
+		<German>[ICON_BULLET]Units heal in barbarian lands and cities as in your own</German>
+		<Italian>[ICON_BULLET]Units heal in barbarian lands and cities as in your own</Italian>
+		<Spanish>[ICON_BULLET]Units heal in barbarian lands and cities as in your own</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12398;&#38936;&#22303;&#12392;&#37117;&#24066;&#12391;&#12289;&#33258;&#22269;&#12392;&#21516;&#12376;&#12424;&#12358;&#12395;&#22238;&#24489;&#12377;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_HAND_OVER_CITIES</Tag>
+		<English>[ICON_BULLET]Can hand captured cities to the barbarians</English>
+		<French>[ICON_BULLET]Can hand captured cities to the barbarians</French>
+		<German>[ICON_BULLET]Can hand captured cities to the barbarians</German>
+		<Italian>[ICON_BULLET]Can hand captured cities to the barbarians</Italian>
+		<Spanish>[ICON_BULLET]Can hand captured cities to the barbarians</Spanish>
+		<Japanese>[ICON_BULLET]&#21344;&#38936;&#12375;&#12383;&#37117;&#24066;&#12434;&#34542;&#26063;&#12395;&#24341;&#12365;&#28193;&#12379;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_CITY_VIEW</Tag>
+		<English>[ICON_BULLET]Can view barbarian cities</English>
+		<French>[ICON_BULLET]Can view barbarian cities</French>
+		<German>[ICON_BULLET]Can view barbarian cities</German>
+		<Italian>[ICON_BULLET]Can view barbarian cities</Italian>
+		<Spanish>[ICON_BULLET]Can view barbarian cities</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12398;&#37117;&#24066;&#12398;&#27096;&#23376;&#12434;&#35211;&#12425;&#12428;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_UNITS_JOIN</Tag>
+		<English>[ICON_BULLET]Barbarians in your territory join you at the start of your turn</English>
+		<French>[ICON_BULLET]Barbarians in your territory join you at the start of your turn</French>
+		<German>[ICON_BULLET]Barbarians in your territory join you at the start of your turn</German>
+		<Italian>[ICON_BULLET]Barbarians in your territory join you at the start of your turn</Italian>
+		<Spanish>[ICON_BULLET]Barbarians in your territory join you at the start of your turn</Spanish>
+		<Japanese>[ICON_BULLET]&#38936;&#22303;&#20869;&#12398;&#34542;&#26063;&#12399;&#12289;&#12479;&#12540;&#12531;&#12398;&#22987;&#12417;&#12395;&#37197;&#19979;&#12395;&#12394;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_GATHER_RANGE</Tag>
+		<English>[ICON_BULLET]Barbarians with nothing to raid come to your cities within %d1 [NUM1:tile:tiles]</English>
+		<French>[ICON_BULLET]Barbarians with nothing to raid come to your cities within %d1 [NUM1:tile:tiles]</French>
+		<German>[ICON_BULLET]Barbarians with nothing to raid come to your cities within %d1 [NUM1:tile:tiles]</German>
+		<Italian>[ICON_BULLET]Barbarians with nothing to raid come to your cities within %d1 [NUM1:tile:tiles]</Italian>
+		<Spanish>[ICON_BULLET]Barbarians with nothing to raid come to your cities within %d1 [NUM1:tile:tiles]</Spanish>
+		<Japanese>[ICON_BULLET]&#35186;&#12358;&#30456;&#25163;&#12364;&#36817;&#12367;&#12395;&#12356;&#12394;&#12356;&#34542;&#26063;&#12399;&#12289;%d1&#12479;&#12452;&#12523;&#20197;&#20869;&#12398;&#37117;&#24066;&#12395;&#23492;&#12387;&#12390;&#12367;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_SHARE_MILITARY_TECH</Tag>
+		<English>[ICON_BULLET]The barbarians learn your military technologies</English>
+		<French>[ICON_BULLET]The barbarians learn your military technologies</French>
+		<German>[ICON_BULLET]The barbarians learn your military technologies</German>
+		<Italian>[ICON_BULLET]The barbarians learn your military technologies</Italian>
+		<Spanish>[ICON_BULLET]The barbarians learn your military technologies</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12364;&#36557;&#20107;&#25216;&#34899;&#12434;&#35226;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_TRADE</Tag>
+		<English>[ICON_BULLET]Trade routes with the barbarian cities</English>
+		<French>[ICON_BULLET]Trade routes with the barbarian cities</French>
+		<German>[ICON_BULLET]Trade routes with the barbarian cities</German>
+		<Italian>[ICON_BULLET]Trade routes with the barbarian cities</Italian>
+		<Spanish>[ICON_BULLET]Trade routes with the barbarian cities</Spanish>
+		<Japanese>[ICON_BULLET]&#34542;&#26063;&#12398;&#37117;&#24066;&#12392;&#20132;&#26131;&#36335;&#12364;&#12391;&#12365;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_USE_BONUSES</Tag>
+		<English>[ICON_BULLET]Uses the resources of the connected barbarian cities</English>
+		<French>[ICON_BULLET]Uses the resources of the connected barbarian cities</French>
+		<German>[ICON_BULLET]Uses the resources of the connected barbarian cities</German>
+		<Italian>[ICON_BULLET]Uses the resources of the connected barbarian cities</Italian>
+		<Spanish>[ICON_BULLET]Uses the resources of the connected barbarian cities</Spanish>
+		<Japanese>[ICON_BULLET]&#12388;&#12394;&#12364;&#12427;&#34542;&#26063;&#12398;&#37117;&#24066;&#12398;&#36039;&#28304;&#12434;&#20351;&#12360;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BARBARIAN_SPAWN_IN_SIGHT</Tag>
+		<English>[ICON_BULLET]Barbarians can appear in your sight</English>
+		<French>[ICON_BULLET]Barbarians can appear in your sight</French>
+		<German>[ICON_BULLET]Barbarians can appear in your sight</German>
+		<Italian>[ICON_BULLET]Barbarians can appear in your sight</Italian>
+		<Spanish>[ICON_BULLET]Barbarians can appear in your sight</Spanish>
+		<Japanese>[ICON_BULLET]&#33258;&#20998;&#12398;&#35222;&#30028;&#12398;&#20013;&#12395;&#12418;&#34542;&#26063;&#12364;&#29694;&#12428;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_UNIT_SUPPLY</Tag>
+		<English>[ICON_BULLET]%D1_Percent%% unit supply cost</English>
+		<French>[ICON_BULLET]%D1_Percent%% unit supply cost</French>
+		<German>[ICON_BULLET]%D1_Percent%% unit supply cost</German>
+		<Italian>[ICON_BULLET]%D1_Percent%% unit supply cost</Italian>
+		<Spanish>[ICON_BULLET]%D1_Percent%% unit supply cost</Spanish>
+		<Japanese>[ICON_BULLET]&#12518;&#12491;&#12483;&#12488;&#35036;&#32102;&#36027;%D1_Percent%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_UNIT_UPKEEP</Tag>
+		<English>[ICON_BULLET]%D1_Percent%% unit cost</English>
+		<French>[ICON_BULLET]%D1_Percent%% unit cost</French>
+		<German>[ICON_BULLET]%D1_Percent%% unit cost</German>
+		<Italian>[ICON_BULLET]%D1_Percent%% unit cost</Italian>
+		<Spanish>[ICON_BULLET]%D1_Percent%% unit cost</Spanish>
+		<Japanese>[ICON_BULLET]&#12518;&#12491;&#12483;&#12488;&#36027;%D1_Percent%%</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_YIELD_CHANGE_PER_ERA</Tag>
@@ -1657,6 +2017,42 @@
 		<Italian>Lake Tiles for each era after the first</Italian>
 		<Spanish>Lake Tiles for each era after the first</Spanish>
 		<Japanese>&#26178;&#20195;&#12364; 1 &#12388;&#36914;&#12416;&#12372;&#12392;&#12395;&#28246;&#12473;&#12463;&#12456;&#12450;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LONG_AQUEDUCT</Tag>
+		<English>[ICON_BULLET]%s1_Building: water from the farthest peak, lake or oasis within %d2 [NUM2:tile:tiles], or else from an adjacent hill</English>
+		<French>[ICON_BULLET]%s1_Building: water from the farthest peak, lake or oasis within %d2 [NUM2:tile:tiles], or else from an adjacent hill</French>
+		<German>[ICON_BULLET]%s1_Building: water from the farthest peak, lake or oasis within %d2 [NUM2:tile:tiles], or else from an adjacent hill</German>
+		<Italian>[ICON_BULLET]%s1_Building: water from the farthest peak, lake or oasis within %d2 [NUM2:tile:tiles], or else from an adjacent hill</Italian>
+		<Spanish>[ICON_BULLET]%s1_Building: water from the farthest peak, lake or oasis within %d2 [NUM2:tile:tiles], or else from an adjacent hill</Spanish>
+		<Japanese>[ICON_BULLET]%s1_Building: %d2&#12479;&#12452;&#12523;&#20197;&#20869;&#12391;&#26368;&#12418;&#36960;&#12356;&#23665;&#23731;&#12539;&#28246;&#12539;&#12458;&#12450;&#12471;&#12473;&#65288;&#12394;&#12369;&#12428;&#12400;&#38563;&#12398;&#19992;&#38517;&#65289;&#12363;&#12425;&#27700;&#12434;&#24341;&#12367;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LONG_AQUEDUCT_HEALTH</Tag>
+		<English>[ICON_BULLET]%D1[ICON_HEALTHY] in the city for each tile to the source</English>
+		<French>[ICON_BULLET]%D1[ICON_HEALTHY] in the city for each tile to the source</French>
+		<German>[ICON_BULLET]%D1[ICON_HEALTHY] in the city for each tile to the source</German>
+		<Italian>[ICON_BULLET]%D1[ICON_HEALTHY] in the city for each tile to the source</Italian>
+		<Spanish>[ICON_BULLET]%D1[ICON_HEALTHY] in the city for each tile to the source</Spanish>
+		<Japanese>[ICON_BULLET]&#27700;&#28304;&#12414;&#12391;&#12398;&#36317;&#38626;1&#12479;&#12452;&#12523;&#12395;&#12388;&#12365;&#37117;&#24066;&#12395;%D1[ICON_HEALTHY]</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LONG_AQUEDUCT_FRESH_WATER</Tag>
+		<English>[ICON_BULLET]Fresh water on the tiles it crosses and the tiles next to them</English>
+		<French>[ICON_BULLET]Fresh water on the tiles it crosses and the tiles next to them</French>
+		<German>[ICON_BULLET]Fresh water on the tiles it crosses and the tiles next to them</German>
+		<Italian>[ICON_BULLET]Fresh water on the tiles it crosses and the tiles next to them</Italian>
+		<Spanish>[ICON_BULLET]Fresh water on the tiles it crosses and the tiles next to them</Spanish>
+		<Japanese>[ICON_BULLET]&#27700;&#36947;&#12364;&#36890;&#12427;&#12479;&#12452;&#12523;&#12392;&#12381;&#12398;&#38563;&#12398;&#12479;&#12452;&#12523;&#12395;&#28129;&#27700;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LONG_AQUEDUCT_PLOTS</Tag>
+		<English>[ICON_BULLET]Tiles it crosses and the source</English>
+		<French>[ICON_BULLET]Tiles it crosses and the source</French>
+		<German>[ICON_BULLET]Tiles it crosses and the source</German>
+		<Italian>[ICON_BULLET]Tiles it crosses and the source</Italian>
+		<Spanish>[ICON_BULLET]Tiles it crosses and the source</Spanish>
+		<Japanese>[ICON_BULLET]&#27700;&#36947;&#12364;&#36890;&#12427;&#12479;&#12452;&#12523;&#12392;&#27700;&#28304;&#12398;&#12479;&#12452;&#12523;</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_GAIN_TRAIT_ON_CAPITAL_CAPTURE</Tag>
@@ -1929,6 +2325,15 @@
 		<Japanese>[ICON_BULLET]&#22266;&#26377;&#12398;&#29983;&#29987;: </Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_PROCESS_CONVERTS</Tag>
+		<English>[SPACE](%d1%% of %F2 into %F3)</English>
+		<French>[SPACE](%d1%% of %F2 into %F3)</French>
+		<German>[SPACE](%d1%% of %F2 into %F3)</German>
+		<Italian>[SPACE](%d1%% of %F2 into %F3)</Italian>
+		<Spanish>[SPACE](%d1%% of %F2 into %F3)</Spanish>
+		<Japanese>&#65288;%F2&#12398;%d1%%&#12434;%F3&#12395;&#22793;&#25563;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_EXPLORATION_REWARD</Tag>
 		<English>[ICON_BULLET]+%s3%F4 for each %d2 %s1 revealed during the turn</English>
 		<French>[ICON_BULLET]+%s3%F4 for each %d2 %s1 revealed during the turn</French>
@@ -2082,6 +2487,15 @@
 		<Japanese>[ICON_BULLET]&#12521;&#12531;&#12480;&#12512;&#12452;&#12505;&#12531;&#12488;&#12434;&#28961;&#35222;&#12391;&#12365;&#12427;&#65288;&#12452;&#12505;&#12531;&#12488;&#12398;&#30011;&#38754;&#12395;&#36984;&#25246;&#32930;&#12364;&#22679;&#12360;&#12427;&#65289;</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_AVOID_BAD_EVENTS</Tag>
+		<English>[ICON_BULLET]Bad random events are less likely (barbarian uprisings are not prevented)</English>
+		<French>[ICON_BULLET]Bad random events are less likely (barbarian uprisings are not prevented)</French>
+		<German>[ICON_BULLET]Bad random events are less likely (barbarian uprisings are not prevented)</German>
+		<Italian>[ICON_BULLET]Bad random events are less likely (barbarian uprisings are not prevented)</Italian>
+		<Spanish>[ICON_BULLET]Bad random events are less likely (barbarian uprisings are not prevented)</Spanish>
+		<Japanese>[ICON_BULLET]&#24746;&#12356;&#12521;&#12531;&#12480;&#12512;&#12452;&#12505;&#12531;&#12488;&#12364;&#36215;&#12365;&#12395;&#12367;&#12356;&#65288;&#34542;&#26063;&#12398;&#26469;&#35186;&#12399;&#38450;&#12370;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_EVENT_CHANCE_CHANGE</Tag>
 		<English>[ICON_BULLET]%d1%% added to the chance of a random event each turn (1 to 10%% by era)</English>
 		<French>[ICON_BULLET]%d1%% added to the chance of a random event each turn (1 to 10%% by era)</French>
@@ -2098,6 +2512,15 @@
 		<Italian>[ICON_BULLET]Random events can occur from the start of the game (normally none in the first %d1 [NUM1:turn:turns])</Italian>
 		<Spanish>[ICON_BULLET]Random events can occur from the start of the game (normally none in the first %d1 [NUM1:turn:turns])</Spanish>
 		<Japanese>[ICON_BULLET]&#12466;&#12540;&#12512;&#12398;&#38283;&#22987;&#30452;&#24460;&#12363;&#12425;&#12521;&#12531;&#12480;&#12512;&#12452;&#12505;&#12531;&#12488;&#12364;&#36215;&#12365;&#12427;&#65288;&#36890;&#24120;&#12399;&#26368;&#21021;&#12398; %d1 &#12479;&#12540;&#12531;&#12399;&#36215;&#12365;&#12394;&#12356;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_EVENT_CHANCE_PERCENT</Tag>
+		<English>[ICON_BULLET]%D1%% chance of random events each turn</English>
+		<French>[ICON_BULLET]%D1%% chance of random events each turn</French>
+		<German>[ICON_BULLET]%D1%% chance of random events each turn</German>
+		<Italian>[ICON_BULLET]%D1%% chance of random events each turn</Italian>
+		<Spanish>[ICON_BULLET]%D1%% chance of random events each turn</Spanish>
+		<Japanese>[ICON_BULLET]&#27598;&#12479;&#12540;&#12531;&#12398;&#12521;&#12531;&#12480;&#12512;&#12452;&#12505;&#12531;&#12488;&#12398;&#30330;&#29983;&#29575; %D1%%</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_DEAL_BUY_CITIES</Tag>
@@ -2233,6 +2656,24 @@
 		<Italian>[ICON_BULLET]Lend-Lease: attitude of the receiver (trade) %D1 each time, up to +%d2</Italian>
 		<Spanish>[ICON_BULLET]Lend-Lease: attitude of the receiver (trade) %D1 each time, up to +%d2</Spanish>
 		<Japanese>[ICON_BULLET]&#12524;&#12531;&#12489;&#12522;&#12540;&#12473;: &#36865;&#12427;&#12383;&#12403;&#12395;&#30456;&#25163;&#12398;&#24907;&#24230;&#65288;&#21462;&#24341;&#65289;%D1&#65288;+%d2 &#12414;&#12391;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LEND_LEASE_OPEN_BORDERS_ONLY</Tag>
+		<English>[ICON_BULLET]Lend-Lease: only to civilizations with Open Borders (teammates and your vassals need none)</English>
+		<French>[ICON_BULLET]Lend-Lease: only to civilizations with Open Borders (teammates and your vassals need none)</French>
+		<German>[ICON_BULLET]Lend-Lease: only to civilizations with Open Borders (teammates and your vassals need none)</German>
+		<Italian>[ICON_BULLET]Lend-Lease: only to civilizations with Open Borders (teammates and your vassals need none)</Italian>
+		<Spanish>[ICON_BULLET]Lend-Lease: only to civilizations with Open Borders (teammates and your vassals need none)</Spanish>
+		<Japanese>[ICON_BULLET]&#12524;&#12531;&#12489;&#12522;&#12540;&#12473;: &#30456;&#20114;&#36890;&#34892;&#26465;&#32004;&#12434;&#32080;&#12435;&#12384;&#25991;&#26126;&#12395;&#12384;&#12369;&#36865;&#12428;&#12427;&#65288;&#12481;&#12540;&#12512;&#12513;&#12452;&#12488;&#12392;&#33258;&#20998;&#12398;&#23646;&#22269;&#12395;&#12399;&#26465;&#32004;&#12394;&#12375;&#12391;&#36865;&#12428;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LEND_LEASE_MILITARY_ONLY</Tag>
+		<English>[ICON_BULLET]Lend-Lease: military units only</English>
+		<French>[ICON_BULLET]Lend-Lease: military units only</French>
+		<German>[ICON_BULLET]Lend-Lease: military units only</German>
+		<Italian>[ICON_BULLET]Lend-Lease: military units only</Italian>
+		<Spanish>[ICON_BULLET]Lend-Lease: military units only</Spanish>
+		<Japanese>[ICON_BULLET]&#12524;&#12531;&#12489;&#12522;&#12540;&#12473;: &#36557;&#20107;&#12518;&#12491;&#12483;&#12488;&#12384;&#12369;&#12434;&#36865;&#12428;&#12427;</Japanese>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TRAIT_GREAT_PEOPLE_HURRY</Tag>
@@ -2379,15 +2820,6 @@
 		<Japanese>[ICON_BULLET]%s1&#12434;%d2&#12388;&#12414;&#12391;&#24314;&#35373;&#12391;&#12365;&#12427;</Japanese>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_TRAIT_FORMER_CAPITAL_BUILDING_PRODUCTION</Tag>
-		<English>[ICON_BULLET]%D2%% production of %s1 in cities that were the capital of another civilization</English>
-		<French>[ICON_BULLET]%D2%% production of %s1 in cities that were the capital of another civilization</French>
-		<German>[ICON_BULLET]%D2%% production of %s1 in cities that were the capital of another civilization</German>
-		<Italian>[ICON_BULLET]%D2%% production of %s1 in cities that were the capital of another civilization</Italian>
-		<Spanish>[ICON_BULLET]%D2%% production of %s1 in cities that were the capital of another civilization</Spanish>
-		<Japanese>[ICON_BULLET]&#20182;&#22269;&#12398;&#39318;&#37117;&#12384;&#12387;&#12383;&#37117;&#24066;&#12391;%s1&#12398;&#29983;&#29987; %D2%%</Japanese>
-	</TEXT>
-	<TEXT>
 		<Tag>TXT_KEY_TRAIT_LIBERATION_GREAT_GENERALS</Tag>
 		<English>[ICON_BULLET]Liberating a city you took by conquest: %d1 free Great General(s) in the capital</English>
 		<French>[ICON_BULLET]Liberating a city you took by conquest: %d1 free Great General(s) in the capital</French>
@@ -2406,6 +2838,51 @@
 		<Japanese>[ICON_BULLET]&#24449;&#26381;&#12375;&#12383;&#37117;&#24066;&#12434;&#35299;&#25918;&#12377;&#12427;&#12392;&#12289;&#21463;&#12369;&#21462;&#12387;&#12383;&#25991;&#26126;&#12363;&#12425;&#12398;&#24907;&#24230; %D1&#65288;&#12378;&#12387;&#12392;&#32154;&#12367;&#65289;</Japanese>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_TRAIT_EXCOMMUNICATION</Tag>
+		<English>[ICON_BULLET]Can have a civilization of the same state religion excommunicated when the attitude toward it is %s1 or worse</English>
+		<French>[ICON_BULLET]Can have a civilization of the same state religion excommunicated when the attitude toward it is %s1 or worse</French>
+		<German>[ICON_BULLET]Can have a civilization of the same state religion excommunicated when the attitude toward it is %s1 or worse</German>
+		<Italian>[ICON_BULLET]Can have a civilization of the same state religion excommunicated when the attitude toward it is %s1 or worse</Italian>
+		<Spanish>[ICON_BULLET]Can have a civilization of the same state religion excommunicated when the attitude toward it is %s1 or worse</Spanish>
+		<Japanese>[ICON_BULLET]&#21516;&#12376;&#22269;&#25945;&#12398;&#25991;&#26126;&#12408;&#12398;&#24907;&#24230;&#12364;&#12300;%s1&#12301;&#20197;&#19979;&#12394;&#12425;&#12289;&#12381;&#12398;&#25991;&#26126;&#12434;&#30772;&#38272;&#12398;&#23550;&#35937;&#12395;&#12391;&#12365;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_EXCOMMUNICATION_DEMAND</Tag>
+		<English>[ICON_BULLET]Remembers it when an AI civilization demands tribute or help, a religion, a civic, joining its war or stopping trade (lowers the attitude toward it)</English>
+		<French>[ICON_BULLET]Remembers it when an AI civilization demands tribute or help, a religion, a civic, joining its war or stopping trade (lowers the attitude toward it)</French>
+		<German>[ICON_BULLET]Remembers it when an AI civilization demands tribute or help, a religion, a civic, joining its war or stopping trade (lowers the attitude toward it)</German>
+		<Italian>[ICON_BULLET]Remembers it when an AI civilization demands tribute or help, a religion, a civic, joining its war or stopping trade (lowers the attitude toward it)</Italian>
+		<Spanish>[ICON_BULLET]Remembers it when an AI civilization demands tribute or help, a religion, a civic, joining its war or stopping trade (lowers the attitude toward it)</Spanish>
+		<Japanese>[ICON_BULLET]AI &#12395;&#36002;&#12366;&#29289;&#12539;&#25588;&#21161;&#12539;&#25913;&#23447;&#12539;&#31038;&#20250;&#21046;&#24230;&#12539;&#21442;&#25126;&#12539;&#36890;&#21830;&#20572;&#27490;&#12434;&#35201;&#27714;&#12373;&#12428;&#12427;&#12392;&#12289;&#12300;&#22259;&#12293;&#12375;&#12356;&#35201;&#27714;&#12434;&#12375;&#12383;&#12301;&#12392;&#35352;&#25014;&#12377;&#12427;&#65288;&#12381;&#12398;&#25991;&#26126;&#12408;&#12398;&#24907;&#24230;&#12364;&#19979;&#12364;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_ALWAYS_SECRETARY_GENERAL</Tag>
+		<English>[ICON_BULLET]Always the secretary general of %s1 while a full member (no election)</English>
+		<French>[ICON_BULLET]Always the secretary general of %s1 while a full member (no election)</French>
+		<German>[ICON_BULLET]Always the secretary general of %s1 while a full member (no election)</German>
+		<Italian>[ICON_BULLET]Always the secretary general of %s1 while a full member (no election)</Italian>
+		<Spanish>[ICON_BULLET]Always the secretary general of %s1 while a full member (no election)</Spanish>
+		<Japanese>[ICON_BULLET]%s1&#12398;&#27491;&#24335;&#21152;&#30431;&#22269;&#12398;&#12354;&#12356;&#12384;&#12289;&#24120;&#12395;&#20107;&#21209;&#32207;&#38263;&#12395;&#12394;&#12427;&#65288;&#36984;&#25369;&#12394;&#12375;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_VOTE_SOURCE_EXTRA_VOTES</Tag>
+		<English>[ICON_BULLET]%s1: extra votes, %d2%% of all votes (not in the victory vote)</English>
+		<French>[ICON_BULLET]%s1: extra votes, %d2%% of all votes (not in the victory vote)</French>
+		<German>[ICON_BULLET]%s1: extra votes, %d2%% of all votes (not in the victory vote)</German>
+		<Italian>[ICON_BULLET]%s1: extra votes, %d2%% of all votes (not in the victory vote)</Italian>
+		<Spanish>[ICON_BULLET]%s1: extra votes, %d2%% of all votes (not in the victory vote)</Spanish>
+		<Japanese>[ICON_BULLET]%s1&#12398;&#27770;&#35696;&#12391;&#12289;&#20840;&#20307;&#12398;&#31080;&#12398; %d2%% &#12434;&#36861;&#21152;&#12398;&#31080;&#12392;&#12375;&#12390;&#25345;&#12388;&#65288;&#21213;&#21033;&#12398;&#27770;&#35696;&#12434;&#38500;&#12367;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_VOTE_SOURCE_INTERVAL</Tag>
+		<English>[ICON_BULLET]%s1: %d2%% interval between votes while secretary general</English>
+		<French>[ICON_BULLET]%s1: %d2%% interval between votes while secretary general</French>
+		<German>[ICON_BULLET]%s1: %d2%% interval between votes while secretary general</German>
+		<Italian>[ICON_BULLET]%s1: %d2%% interval between votes while secretary general</Italian>
+		<Spanish>[ICON_BULLET]%s1: %d2%% interval between votes while secretary general</Spanish>
+		<Japanese>[ICON_BULLET]&#20107;&#21209;&#32207;&#38263;&#12398;&#12354;&#12356;&#12384;&#12289;%s1&#12398;&#27770;&#35696;&#12398;&#38291;&#38548; %d2%%</Japanese>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_TRAIT_CIVIC_RULE_STATE_RELIGION</Tag>
 		<English>[ICON_BULLET]Can adopt a state [ICON_RELIGION]</English>
 		<French>[ICON_BULLET]Can adopt a state [ICON_RELIGION]</French>
@@ -2422,5 +2899,149 @@
 		<Italian>[ICON_BULLET]Buildings are not destroyed by nuclear attacks</Italian>
 		<Spanish>[ICON_BULLET]Buildings are not destroyed by nuclear attacks</Spanish>
 		<Japanese>[ICON_BULLET]&#26680;&#25915;&#25731;&#12391;&#24314;&#29289;&#12364;&#30772;&#22730;&#12373;&#12428;&#12394;&#12356;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_DISABLED_BUILDS</Tag>
+		<English>[ICON_BULLET]Cannot build: </English>
+		<French>[ICON_BULLET]Cannot build: </French>
+		<German>[ICON_BULLET]Cannot build: </German>
+		<Italian>[ICON_BULLET]Cannot build: </Italian>
+		<Spanish>[ICON_BULLET]Cannot build: </Spanish>
+		<Japanese>[ICON_BULLET]&#20316;&#12428;&#12394;&#12356;&#26045;&#35373;: </Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LAUNCH_DELAY</Tag>
+		<English>[ICON_BULLET]%D1_Mod%% Turns for the Spaceship to Arrive</English>
+		<French>[ICON_BULLET]%D1_Mod%% Turns for the Spaceship to Arrive</French>
+		<German>[ICON_BULLET]%D1_Mod%% Turns for the Spaceship to Arrive</German>
+		<Italian>[ICON_BULLET]%D1_Mod%% Turns for the Spaceship to Arrive</Italian>
+		<Spanish>[ICON_BULLET]%D1_Mod%% Turns for the Spaceship to Arrive</Spanish>
+		<Japanese>[ICON_BULLET]&#23431;&#23449;&#33337;&#12364;&#21040;&#36948;&#12377;&#12427;&#12414;&#12391;&#12398;&#26399;&#38291; %D1_Mod%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_LAUNCH_SUCCESS</Tag>
+		<English>[ICON_BULLET]%D1_Mod%% Chance of Spaceship Success</English>
+		<French>[ICON_BULLET]%D1_Mod%% Chance of Spaceship Success</French>
+		<German>[ICON_BULLET]%D1_Mod%% Chance of Spaceship Success</German>
+		<Italian>[ICON_BULLET]%D1_Mod%% Chance of Spaceship Success</Italian>
+		<Spanish>[ICON_BULLET]%D1_Mod%% Chance of Spaceship Success</Spanish>
+		<Japanese>[ICON_BULLET]&#23431;&#23449;&#33337;&#12398;&#25104;&#21151;&#29575; %D1_Mod%%</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_IGNORE_TECH_PREREQS</Tag>
+		<English>[ICON_BULLET]Can research techs without their prerequisites, up to %d1 [NUM1:era:eras] after the current era</English>
+		<French>[ICON_BULLET]Can research techs without their prerequisites, up to %d1 [NUM1:era:eras] after the current era</French>
+		<German>[ICON_BULLET]Can research techs without their prerequisites, up to %d1 [NUM1:era:eras] after the current era</German>
+		<Italian>[ICON_BULLET]Can research techs without their prerequisites, up to %d1 [NUM1:era:eras] after the current era</Italian>
+		<Spanish>[ICON_BULLET]Can research techs without their prerequisites, up to %d1 [NUM1:era:eras] after the current era</Spanish>
+		<Japanese>[ICON_BULLET]&#21069;&#25552;&#25216;&#34899;&#12364;&#12394;&#12367;&#12390;&#12418;&#12289;&#20170;&#12398;&#26178;&#20195;&#12398;&#32;%d1&#32;&#12388;&#20808;&#12398;&#26178;&#20195;&#12414;&#12391;&#12398;&#25216;&#34899;&#12434;&#30740;&#31350;&#12391;&#12365;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_BONUS_COUNT_YIELD</Tag>
+		<English>[ICON_BULLET]%s1%F2 in every city for each of these resources it can use:[SPACE]</English>
+		<French>[ICON_BULLET]%s1%F2 in every city for each of these resources it can use:[SPACE]</French>
+		<German>[ICON_BULLET]%s1%F2 in every city for each of these resources it can use:[SPACE]</German>
+		<Italian>[ICON_BULLET]%s1%F2 in every city for each of these resources it can use:[SPACE]</Italian>
+		<Spanish>[ICON_BULLET]%s1%F2 in every city for each of these resources it can use:[SPACE]</Spanish>
+		<Japanese>[ICON_BULLET]&#20840;&#37117;&#24066;&#12391;&#12289;&#20351;&#12360;&#12427;&#27425;&#12398;&#36039;&#28304;1&#20491;&#12395;&#12388;&#12365;%F2%s1:[SPACE]</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_RELOCATE_WATER</Tag>
+		<English>[ICON_BULLET]With %s1, a moving city can cross up to %d2 water [NUM2:tile:tiles]</English>
+		<French>[ICON_BULLET]With %s1, a moving city can cross up to %d2 water [NUM2:tile:tiles]</French>
+		<German>[ICON_BULLET]With %s1, a moving city can cross up to %d2 water [NUM2:tile:tiles]</German>
+		<Italian>[ICON_BULLET]With %s1, a moving city can cross up to %d2 water [NUM2:tile:tiles]</Italian>
+		<Spanish>[ICON_BULLET]With %s1, a moving city can cross up to %d2 water [NUM2:tile:tiles]</Spanish>
+		<Japanese>[ICON_BULLET]%s1&#12364;&#12354;&#12428;&#12400;&#12289;&#37117;&#24066;&#12398;&#31227;&#21205;&#12364;&#27700;&#12479;&#12452;&#12523;%d2&#12388;&#12414;&#12391;&#36234;&#12360;&#12425;&#12428;&#12427;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_MAP_WRAP_X</Tag>
+		<English>[ICON_BULLET]The east and west edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</English>
+		<French>[ICON_BULLET]The east and west edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</French>
+		<German>[ICON_BULLET]The east and west edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</German>
+		<Italian>[ICON_BULLET]The east and west edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</Italian>
+		<Spanish>[ICON_BULLET]The east and west edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</Spanish>
+		<Japanese>[ICON_BULLET]&#12510;&#12483;&#12503;&#12398;&#26481;&#35199;&#12398;&#31471;&#12364;&#12388;&#12394;&#12364;&#12427;&#65288;&#12466;&#12540;&#12512;&#12398;&#20840;&#21729;&#12395;&#12290;&#12466;&#12540;&#12512;&#12398;&#36884;&#20013;&#12391;&#24471;&#12383;&#12392;&#12365;&#12399;&#12289;&#25345;&#12388;&#12503;&#12524;&#12452;&#12516;&#12540;&#12364;&#12356;&#12427;&#38291;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_MAP_WRAP_Y</Tag>
+		<English>[ICON_BULLET]The north and south edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</English>
+		<French>[ICON_BULLET]The north and south edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</French>
+		<German>[ICON_BULLET]The north and south edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</German>
+		<Italian>[ICON_BULLET]The north and south edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</Italian>
+		<Spanish>[ICON_BULLET]The north and south edges of the map are connected (for everyone in the game; when gained during the game, while a player has the trait)</Spanish>
+		<Japanese>[ICON_BULLET]&#12510;&#12483;&#12503;&#12398;&#21335;&#21271;&#12398;&#31471;&#12364;&#12388;&#12394;&#12364;&#12427;&#65288;&#12466;&#12540;&#12512;&#12398;&#20840;&#21729;&#12395;&#12290;&#12466;&#12540;&#12512;&#12398;&#36884;&#20013;&#12391;&#24471;&#12383;&#12392;&#12365;&#12399;&#12289;&#25345;&#12388;&#12503;&#12524;&#12452;&#12516;&#12540;&#12364;&#12356;&#12427;&#38291;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_WRAP_X_ON</Tag>
+		<English>The east and west edges of the map are now connected</English>
+		<French>The east and west edges of the map are now connected</French>
+		<German>The east and west edges of the map are now connected</German>
+		<Italian>The east and west edges of the map are now connected</Italian>
+		<Spanish>The east and west edges of the map are now connected</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#26481;&#35199;&#12398;&#31471;&#12364;&#12388;&#12394;&#12364;&#12426;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_WRAP_X_OFF</Tag>
+		<English>The east and west edges of the map are no longer connected</English>
+		<French>The east and west edges of the map are no longer connected</French>
+		<German>The east and west edges of the map are no longer connected</German>
+		<Italian>The east and west edges of the map are no longer connected</Italian>
+		<Spanish>The east and west edges of the map are no longer connected</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#26481;&#35199;&#12398;&#31471;&#12398;&#12388;&#12394;&#12364;&#12426;&#12364;&#12394;&#12367;&#12394;&#12426;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_WRAP_Y_ON</Tag>
+		<English>The north and south edges of the map are now connected</English>
+		<French>The north and south edges of the map are now connected</French>
+		<German>The north and south edges of the map are now connected</German>
+		<Italian>The north and south edges of the map are now connected</Italian>
+		<Spanish>The north and south edges of the map are now connected</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#21335;&#21271;&#12398;&#31471;&#12364;&#12388;&#12394;&#12364;&#12426;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_WRAP_Y_OFF</Tag>
+		<English>The north and south edges of the map are no longer connected</English>
+		<French>The north and south edges of the map are no longer connected</French>
+		<German>The north and south edges of the map are no longer connected</German>
+		<Italian>The north and south edges of the map are no longer connected</Italian>
+		<Spanish>The north and south edges of the map are no longer connected</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#21335;&#21271;&#12398;&#31471;&#12398;&#12388;&#12394;&#12364;&#12426;&#12364;&#12394;&#12367;&#12394;&#12426;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_TRAIT_MAP_MELT_ICE</Tag>
+		<English>[ICON_BULLET]While it connects an edge of the map during the game, the ice of the map melts (it comes back when the edge is disconnected)</English>
+		<French>[ICON_BULLET]While it connects an edge of the map during the game, the ice of the map melts (it comes back when the edge is disconnected)</French>
+		<German>[ICON_BULLET]While it connects an edge of the map during the game, the ice of the map melts (it comes back when the edge is disconnected)</German>
+		<Italian>[ICON_BULLET]While it connects an edge of the map during the game, the ice of the map melts (it comes back when the edge is disconnected)</Italian>
+		<Spanish>[ICON_BULLET]While it connects an edge of the map during the game, the ice of the map melts (it comes back when the edge is disconnected)</Spanish>
+		<Japanese>[ICON_BULLET]&#12466;&#12540;&#12512;&#12398;&#36884;&#20013;&#12391;&#22320;&#22259;&#12398;&#31471;&#12434;&#12388;&#12394;&#12356;&#12391;&#12356;&#12427;&#38291;&#12289;&#22320;&#22259;&#12398;&#27703;&#12364;&#35299;&#12369;&#12427;&#65288;&#12388;&#12394;&#12364;&#12426;&#12364;&#12394;&#12367;&#12394;&#12427;&#12392;&#25147;&#12427;&#65289;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_ICE_MELTED</Tag>
+		<English>The ice of the map has melted</English>
+		<French>The ice of the map has melted</French>
+		<German>The ice of the map has melted</German>
+		<Italian>The ice of the map has melted</Italian>
+		<Spanish>The ice of the map has melted</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#27703;&#12364;&#35299;&#12369;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_ICE_FROZEN</Tag>
+		<English>The ice of the map has come back</English>
+		<French>The ice of the map has come back</French>
+		<German>The ice of the map has come back</German>
+		<Italian>The ice of the map has come back</Italian>
+		<Spanish>The ice of the map has come back</Spanish>
+		<Japanese>&#22320;&#22259;&#12398;&#27703;&#12364;&#25147;&#12426;&#12414;&#12375;&#12383;</Japanese>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MAP_ICE_UNIT_MOVED</Tag>
+		<English>%s1_UnitName has moved so as not to be shut in by the ice</English>
+		<French>%s1_UnitName has moved so as not to be shut in by the ice</French>
+		<German>%s1_UnitName has moved so as not to be shut in by the ice</German>
+		<Italian>%s1_UnitName has moved so as not to be shut in by the ice</Italian>
+		<Spanish>%s1_UnitName has moved so as not to be shut in by the ice</Spanish>
+		<Japanese>%s1_UnitName &#12399;&#27703;&#12395;&#38281;&#12376;&#36796;&#12417;&#12425;&#12428;&#12394;&#12356;&#12424;&#12358;&#31227;&#21205;&#12375;&#12414;&#12375;&#12383;</Japanese>
 	</TEXT>
 </Civ4GameText>

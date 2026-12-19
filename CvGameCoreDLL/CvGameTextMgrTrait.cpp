@@ -127,6 +127,43 @@ CvWString getLinkText(const wchar* szName)
 	return CvWString::format(L"<link=literal>%s</link>", szName);
 }
 
+// The unit of a unit class that a trait gives (SeaStart, CityFoundedUnits), for its help (added by this mod): the unit of
+// eCivilization. Without a civilization (the page of the trait), the unit of the civilizations that have the trait when
+// they share it, else the default unit. NO_UNIT: the civilization does not have the class
+static UnitTypes getTraitHelpUnit(TraitTypes eTrait, int iUnitClass, CivilizationTypes eCivilization)
+{
+	UnitTypes eUnit = NO_UNIT;
+	UnitTypes eLoopUnit;
+	bool bFound = false;
+	int iI;
+
+	if (iUnitClass == NO_UNITCLASS)
+	{
+		return NO_UNIT;
+	}
+
+	if (eCivilization != NO_CIVILIZATION)
+	{
+		return (UnitTypes)GC.getCivilizationInfo(eCivilization).getCivilizationUnits(iUnitClass);
+	}
+
+	for (iI = 0; iI < GC.getNumCivilizationInfos(); iI++)
+	{
+		if (GC.getCivilizationInfo((CivilizationTypes)iI).hasTrait(eTrait))
+		{
+			eLoopUnit = (UnitTypes)GC.getCivilizationInfo((CivilizationTypes)iI).getCivilizationUnits(iUnitClass);
+			if (bFound && eLoopUnit != eUnit)
+			{
+				return (UnitTypes)GC.getUnitClassInfo((UnitClassTypes)iUnitClass).getDefaultUnitIndex();
+			}
+			eUnit = eLoopUnit;
+			bFound = true;
+		}
+	}
+
+	return (bFound ? eUnit : (UnitTypes)GC.getUnitClassInfo((UnitClassTypes)iUnitClass).getDefaultUnitIndex());
+}
+
 // One entry of TerrainYieldChanges and the like: "+1 food: Forest, Jungle". iLast starts a new line when the value changes
 // (added by this mod)
 static void appendTraitPlotYieldChange(CvWStringBuffer& szHelpString, int iChange, int iYield, const wchar* szName, int& iLast, const char* szKey = "TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE")
@@ -424,6 +461,9 @@ void CvGameTextMgr::parseTraitCityFoundingEffects(CvWStringBuffer& szHelpString,
 		appendTraitLine(szHelpString, gDLL->getText(((kTrait.getMaxCitiesPercent() != 0) ? "TXT_KEY_TRAIT_MAX_CITIES_MAP" : "TXT_KEY_TRAIT_MAX_CITIES"), kTrait.getMaxCitiesLimit(GC.getMapINLINE().getWorldSize())));
 	}
 
+	// bOneCityChallenge: "One-City Challenge (also for the AI)"
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_ONE_CITY_CHALLENGE", kTrait.isOneCityChallenge());
+
 	appendTraitValueLine(szHelpString, "TXT_KEY_NEW_CITY_POPULATION", kTrait.getNewCityPopulation());
 
 	// Regions (added by this mod)
@@ -439,6 +479,29 @@ void CvGameTextMgr::parseTraitCityFoundingEffects(CvWStringBuffer& szHelpString,
 	// Liberation (added by this mod)
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_LIBERATION_GREAT_GENERALS", kTrait.getLiberationGreatGenerals());
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_LIBERATION_ATTITUDE", kTrait.getLiberationAttitudeChange());
+	// Excommunication (added by this mod)
+	if (kTrait.getExcommunicationAttitude() != NO_ATTITUDE)
+	{
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_EXCOMMUNICATION", GC.getAttitudeInfo((AttitudeTypes)kTrait.getExcommunicationAttitude()).getTextKeyWide()));
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_EXCOMMUNICATION_DEMAND"));
+	}
+	// VoteSources (added by this mod)
+	for (int iVoteSource = 0; iVoteSource < GC.getNumVoteSourceInfos(); iVoteSource++)
+	{
+		const wchar* szVoteSource = GC.getVoteSourceInfo((VoteSourceTypes)iVoteSource).getTextKeyWide();
+		if (kTrait.isAlwaysSecretaryGeneral(iVoteSource))
+		{
+			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_ALWAYS_SECRETARY_GENERAL", szVoteSource));
+		}
+		if (kTrait.getVoteSourceExtraVotesPercent(iVoteSource) != 0)
+		{
+			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_VOTE_SOURCE_EXTRA_VOTES", szVoteSource, kTrait.getVoteSourceExtraVotesPercent(iVoteSource)));
+		}
+		if (kTrait.getVoteSourceIntervalPercent(iVoteSource) != 0)
+		{
+			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_VOTE_SOURCE_INTERVAL", szVoteSource, kTrait.getVoteSourceIntervalPercent(iVoteSource)));
+		}
+	}
 
 	// iAnarchyGoldenAgePercent (added by this mod)
 	if (kTrait.getAnarchyGoldenAgePercent() > 0)
@@ -518,6 +581,8 @@ void CvGameTextMgr::parseTraitCityFoundingEffects(CvWStringBuffer& szHelpString,
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_KNOWN_TECH_COST", kTrait.getKnownTechCostModifier()));
 		}
 	}
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_UNKNOWN_TECH_COST", kTrait.getKnownTechCostUnknownModifier());
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_IGNORE_TECH_PREREQS", kTrait.getIgnoreTechPrereqEras());
 
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_CONQUEST_HEAL", kTrait.isConquestHeal());
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_STACK_CITY_DEFENSE", kTrait.isStackCityDefense());
@@ -541,7 +606,7 @@ void CvGameTextMgr::parseTraitCityFoundingEffects(CvWStringBuffer& szHelpString,
 }
 
 // The part of the trait help for spreads and units (iReligionSpreadChange, golden age moves, CityFoundedUnits) (added by this mod)
-void CvGameTextMgr::parseTraitSpreadAndUnitEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait)
+void CvGameTextMgr::parseTraitSpreadAndUnitEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait, CivilizationTypes eCivilization)
 {
 	CvTraitInfo& kTrait = GC.getTraitInfo(eTrait);
 	CvWString szTempBuffer;
@@ -566,6 +631,10 @@ void CvGameTextMgr::parseTraitSpreadAndUnitEffects(CvWStringBuffer& szHelpString
 		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CORPORATION_SPREAD_CHANGE", kTrait.getCorporationSpreadChange()));
 	}
 
+	// iLandMovesChange / iSeaMovesChange (added by this mod)
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_LAND_MOVES", kTrait.getLandMovesChange());
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_SEA_MOVES", kTrait.getSeaMovesChange());
+
 	// iGoldenAgeLandMovesChange / iGoldenAgeSeaMovesChange (added by this mod)
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_GOLDEN_AGE_LAND_MOVES", kTrait.getGoldenAgeLandMovesChange());
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_GOLDEN_AGE_SEA_MOVES", kTrait.getGoldenAgeSeaMovesChange());
@@ -588,26 +657,32 @@ void CvGameTextMgr::parseTraitSpreadAndUnitEffects(CvWStringBuffer& szHelpString
 	// iGoldenAgeUnitsChange (added by this mod)
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_GOLDEN_AGE_UNITS_CHANGE", kTrait.getGoldenAgeUnitsChange());
 
-	// CityFoundedUnits (added by this mod): "Each city founded gets 1 Galley (cities on the coast only)"
+	// CityFoundedUnits (added by this mod): "Founding a city gives 1 Galley in Coastal Cities". No condition: no end. A ship
+	// always needs the coast
 	for (iI = 0; iI < kTrait.getNumCityFoundedUnits(); iI++)
 	{
-		int iFoundedUnit = GC.getUnitClassInfo((UnitClassTypes)kTrait.getCityFoundedUnitClass(iI)).getDefaultUnitIndex();
-		if (iFoundedUnit == NO_UNIT)
+		UnitTypes eFoundedUnit = getTraitHelpUnit(eTrait, kTrait.getCityFoundedUnitClass(iI), eCivilization);
+		if (eFoundedUnit == NO_UNIT)
 		{
 			continue;
 		}
-		szText = getLinkText(GC.getUnitInfo((UnitTypes)iFoundedUnit).getDescription());
-		szTempBuffer = gDLL->getText("TXT_KEY_TRAIT_CITY_FOUNDED_UNIT", szText.GetCString(), kTrait.getCityFoundedUnitNum(iI));
-		if (kTrait.isCityFoundedUnitCoastalOnly(iI) || GC.getUnitInfo((UnitTypes)iFoundedUnit).getDomainType() == DOMAIN_SEA)
+		szText = getLinkText(GC.getUnitInfo(eFoundedUnit).getDescription());
+		CityCondition kFoundedUnitCondition = kTrait.getCityFoundedUnitCondition(iI);
+		if (GC.getUnitInfo(eFoundedUnit).getDomainType() == DOMAIN_SEA)
 		{
-			szTempBuffer += gDLL->getText("TXT_KEY_TRAIT_CITY_FOUNDED_UNIT_COASTAL");
+			kFoundedUnitCondition.bCoastal = true;
 		}
-		appendTraitLine(szHelpString, szTempBuffer);
+		szTempBuffer.clear();
+		if (!kFoundedUnitCondition.isEmpty())
+		{
+			szTempBuffer = getCityConditionText(kFoundedUnitCondition);
+		}
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_FOUNDED_UNIT", szText.GetCString(), kTrait.getCityFoundedUnitNum(iI), szTempBuffer.GetCString()));
 	}
 }
 
 // The part of the trait help for the territory (start bias, bBarbarianAlly, bInlandCanals, global warming, pillage) (added by this mod)
-void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait)
+void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait, CivilizationTypes eCivilization)
 {
 	CvTraitInfo& kTrait = GC.getTraitInfo(eTrait);
 	CvWString szTempBuffer;
@@ -638,14 +713,10 @@ void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, Tr
 	// SeaStart (added by this mod): "Starts at sea with the starting units on Galleons (...)"
 	if (kTrait.isSeaStart())
 	{
-		int iShip = NO_UNIT;
-		if (kTrait.getSeaStartUnitClass() != NO_UNITCLASS)
+		UnitTypes eShip = getTraitHelpUnit(eTrait, kTrait.getSeaStartUnitClass(), eCivilization);
+		if (eShip != NO_UNIT)
 		{
-			iShip = GC.getUnitClassInfo((UnitClassTypes)kTrait.getSeaStartUnitClass()).getDefaultUnitIndex();
-		}
-		if (iShip != NO_UNIT)
-		{
-			CvWString szShip = getLinkText(GC.getUnitInfo((UnitTypes)iShip).getDescription());
+			CvWString szShip = getLinkText(GC.getUnitInfo(eShip).getDescription());
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_SEA_START", szShip.GetCString()));
 		}
 		else
@@ -653,6 +724,11 @@ void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, Tr
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_SEA_START_NO_SHIP"));
 		}
 	}
+
+	// MapWrap (added by this mod): the edges of the map are connected for everyone in the game
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_MAP_WRAP_X", kTrait.isWrapX());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_MAP_WRAP_Y", kTrait.isWrapY());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_MAP_MELT_ICE", kTrait.isMeltIce());
 
 	// FoundingVassal (added by this mod): "When founding the first city, Rome led by Caesar joins the game within 5 tiles of
 	// it ...", then the difficulty of its AI modifiers
@@ -688,6 +764,24 @@ void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, Tr
 
 	// bBarbarianVision (added by this mod)
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_VISION", kTrait.isBarbarianVision());
+
+	// Barbarian/bPermanentAlliance, bNoAIBonus, bNoCityFlip, bHeal (added by this mod)
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_PERMANENT_ALLIANCE", kTrait.isBarbarianPermanentAlliance());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_NO_AI_BONUS", kTrait.isBarbarianNoAIBonus());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_NO_CITY_FLIP", kTrait.isBarbarianNoCityFlip());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_HEAL", kTrait.isBarbarianHeal());
+	// Barbarian/bHandOverCities, bCityView (added by this mod)
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_HAND_OVER_CITIES", kTrait.isBarbarianHandOverCities());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_CITY_VIEW", kTrait.isBarbarianCityView());
+	// Barbarian/bUnitsJoin, iGatherRange (added by this mod)
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_UNITS_JOIN", kTrait.isBarbarianUnitsJoin());
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_GATHER_RANGE", kTrait.getBarbarianGatherRange());
+	// Barbarian/bShareMilitaryTech, bTrade, bUseBonuses (added by this mod)
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_SHARE_MILITARY_TECH", kTrait.isBarbarianShareMilitaryTech());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_TRADE", kTrait.isBarbarianTrade());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_USE_BONUSES", kTrait.isBarbarianUseBonuses());
+	// Barbarian/bSpawnInSight (added by this mod)
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_BARBARIAN_SPAWN_IN_SIGHT", kTrait.isBarbarianSpawnInSight());
 
 	// PassableTerrainsInBorders / PassableFeaturesInBorders and FeatureHealChanges (added by this mod)
 	{
@@ -734,7 +828,9 @@ void CvGameTextMgr::parseTraitTerritoryEffects(CvWStringBuffer& szHelpString, Tr
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_NO_PILLAGE_IN_BORDERS", kTrait.isNoPillageInBorders());
 }
 
-// The part of the trait help for the economy and the rest (interest, culture range, peace anger, ForbiddenCivics, costs, Civ5 abilities) (added by this mod)
+static bool isTypeInList(const std::vector<int>& aiTypes, int iType);
+
+// The part of the trait help for the economy and the rest (interest, culture range, peace anger, disabled civics, costs, Civ5 abilities) (added by this mod)
 void CvGameTextMgr::parseTraitEconomyEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait)
 {
 	CvTraitInfo& kTrait = GC.getTraitInfo(eTrait);
@@ -778,16 +874,29 @@ void CvGameTextMgr::parseTraitEconomyEffects(CvWStringBuffer& szHelpString, Trai
 		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_PEACE_ANGER", getPerMilleText(kTrait.getPeaceAngerPerTurn()).GetCString(), getPerMilleText(kTrait.getPeaceAngerMax()).GetCString(), getPerMilleText(kTrait.getPeaceAngerDecayPerTurn()).GetCString()));
 	}
 
-	// ForbiddenCivics: "Cannot adopt: Slavery, Serfdom" (added by this mod)
+	// DisableTraits of the civics: "Cannot adopt: Slavery, Serfdom" (added by this mod)
 	bool bFirstCivic = true;
 	for (iI = 0; iI < GC.getNumCivicInfos(); iI++)
 	{
-		if (kTrait.isForbiddenCivic(iI))
+		if (isTypeInList(GC.getCivicInfo((CivicTypes)iI).getDisableTraitsVector(), eTrait))
 		{
-			szTempBuffer.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_FORBIDDEN_CIVICS").c_str());
+			szTempBuffer.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_DISABLED_CIVICS").c_str());
 			szText = getLinkText(GC.getCivicInfo((CivicTypes)iI).getDescription());
 			setListHelp(szHelpString, szTempBuffer.GetCString(), szText.GetCString(), L", ", bFirstCivic);
 			bFirstCivic = false;
+		}
+	}
+
+	// DisableTraits of the techs: "Techs that do not exist: Pottery" (added by this mod)
+	bool bFirstTech = true;
+	for (iI = 0; iI < GC.getNumTechInfos(); iI++)
+	{
+		if (isTypeInList(GC.getTechInfo((TechTypes)iI).getDisableTraitsVector(), eTrait))
+		{
+			szTempBuffer.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_DISABLED_TECHS").c_str());
+			szText = getLinkText(GC.getTechInfo((TechTypes)iI).getDescription());
+			setListHelp(szHelpString, szTempBuffer.GetCString(), szText.GetCString(), L", ", bFirstTech);
+			bFirstTech = false;
 		}
 	}
 
@@ -885,16 +994,12 @@ void CvGameTextMgr::parseTraitEconomyEffects(CvWStringBuffer& szHelpString, Trai
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_PLOT_BUILDING_PRODUCTION", szPlot.GetCString(), szTarget.GetCString(), kTrait.getCityPlotBuildingProductionModifier(iI)));
 		}
 	}
-	// NationalWonderMaxChanges, FormerCapitalBuildingProductionModifiers (added by this mod)
+	// NationalWonderMaxChanges (added by this mod)
 	for (iI = 0; iI < GC.getNumBuildingClassInfos(); ++iI)
 	{
 		if (kTrait.getNationalWonderMaxChange(iI) != 0 && isNationalWonderClass((BuildingClassTypes)iI))
 		{
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_NATIONAL_WONDER_MAX", getLinkText(GC.getBuildingClassInfo((BuildingClassTypes)iI).getDescription()).GetCString(), std::max(0, GC.getBuildingClassInfo((BuildingClassTypes)iI).getMaxPlayerInstances() + kTrait.getNationalWonderMaxChange(iI))));
-		}
-		if (kTrait.getFormerCapitalBuildingProductionModifier(iI) != 0)
-		{
-			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_FORMER_CAPITAL_BUILDING_PRODUCTION", getLinkText(GC.getBuildingClassInfo((BuildingClassTypes)iI).getDescription()).GetCString(), kTrait.getFormerCapitalBuildingProductionModifier(iI)));
 		}
 	}
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_WONDER_GREAT_PEOPLE_TURNS", kTrait.getWonderGreatPeopleTurns());
@@ -933,17 +1038,7 @@ void CvGameTextMgr::parseTraitEconomyEffects(CvWStringBuffer& szHelpString, Trai
 		}
 	}
 
-	// NearbyCityCommerce (added by this mod): the values of the XML only, so it also works before the game starts
-	if (kTrait.getNearbyCityRange() > 0)
-	{
-		for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
-		{
-			if (kTrait.getNearbyCityCommerce(iI) != 0)
-			{
-				appendTraitLine(szHelpString, gDLL->getText((kTrait.isNearbyCityDoubleInCapital() ? "TXT_KEY_TRAIT_NEARBY_CITY_COMMERCE_CAPITAL" : "TXT_KEY_TRAIT_NEARBY_CITY_COMMERCE"), kTrait.getNearbyCityCommerce(iI), GC.getCommerceInfo((CommerceTypes)iI).getChar(), kTrait.getNearbyCityRange()));
-			}
-		}
-	}
+	// NearbyCityCommerce: parseTraitCityEffects (added by this mod)
 
 	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_ENEMY_WAR_WEAR", kTrait.getEnemyWarWearinessModifier());
 
@@ -1073,8 +1168,7 @@ void CvGameTextMgr::parseTraitYieldEffects(CvWStringBuffer& szHelpString, TraitT
 	// so nothing is written when all values are zero
 	szTempBuffer.Format(L"%s  %c", NEWLINE, gDLL->getSymbolID(BULLET_CHAR));
 	setYieldChangeHelp(szHelpString, szTempBuffer, L"", gDLL->getText("TXT_KEY_CIVIC_IN_ALL_CITIES"), kTrait.getYieldModifierArray(), true, false);
-	setYieldChangeHelp(szHelpString, szTempBuffer, L"", gDLL->getText("TXT_KEY_CIVIC_IN_CAPITAL"), kTrait.getCapitalYieldModifierArray(), true, false);
-	setCommerceChangeHelp(szHelpString, szTempBuffer, L"", gDLL->getText("TXT_KEY_CIVIC_IN_CAPITAL"), kTrait.getCapitalCommerceModifierArray(), true, false);
+	// The capital: parseTraitCityEffects (added by this mod)
 	setCommerceChangeHelp(szHelpString, szTempBuffer, L"", gDLL->getText("TXT_KEY_CIVIC_PER_SPECIALIST"), kTrait.getSpecialistExtraCommerceArray(), false, false);
 
 	// SpecialistYieldChanges / SpecialistCommerceChanges: "Scientist: +1 food, +2 gold" (added by this mod)
@@ -1168,6 +1262,30 @@ void CvGameTextMgr::parseTraitYieldEffects(CvWStringBuffer& szHelpString, TraitT
 		if (iPercent != 0)
 		{
 			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_RIVER_EDGE_YIELD", iPercent / 100, (2 * iPercent) / 100, (3 * iPercent) / 100, (4 * iPercent) / 100, GC.getYieldInfo((YieldTypes)iI).getChar()));
+		}
+	}
+
+	// Water/LongAqueduct (added by this mod): the building and the range, then one line for each effect
+	if (kTrait.getLongAqueductRange() > 0 && kTrait.getLongAqueductBuildingClass() != NO_BUILDINGCLASS)
+	{
+		CvWString szBuilding = getLinkText(GC.getBuildingClassInfo((BuildingClassTypes)kTrait.getLongAqueductBuildingClass()).getDescription());
+
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_LONG_AQUEDUCT", szBuilding.GetCString(), kTrait.getLongAqueductRange()));
+
+		if (kTrait.getLongAqueductHealthPerPlot() != 0)
+		{
+			appendTraitLine(szHelpString, CvWString(L"    ") + gDLL->getText("TXT_KEY_TRAIT_LONG_AQUEDUCT_HEALTH", kTrait.getLongAqueductHealthPerPlot()));
+		}
+
+		if (kTrait.isLongAqueductFreshWater())
+		{
+			appendTraitLine(szHelpString, CvWString(L"    ") + gDLL->getText("TXT_KEY_TRAIT_LONG_AQUEDUCT_FRESH_WATER"));
+		}
+
+		if (kTrait.getLongAqueductPlotYieldChangeArray() != NULL)
+		{
+			szTempBuffer.Format(L"%s      %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_LONG_AQUEDUCT_PLOTS").c_str());
+			setYieldChangeHelp(szHelpString, szTempBuffer, L": ", L"", kTrait.getLongAqueductPlotYieldChangeArray(), false, false);
 		}
 	}
 }
@@ -1277,7 +1395,7 @@ void CvGameTextMgr::parseTraitMiseryAndLakeEffects(CvWStringBuffer& szHelpString
 }
 
 // A value in 1/100 as "+1" or "+0.50" (added by this mod)
-static CvWString formatHundredths(int iValue)
+CvWString formatHundredths(int iValue)
 {
 	CvWString szValue;
 
@@ -1311,6 +1429,9 @@ void CvGameTextMgr::parseTraitUnitAndCityEffects(CvWStringBuffer& szHelpString, 
 	{
 		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_MAX_UPGRADE_EXPERIENCE", iValue));
 	}
+
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_UPGRADE_KEEP_MOVES", kTrait.isUpgradeKeepMoves());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_UPGRADE_WITHOUT_MOVES", kTrait.isUpgradeWithoutMoves());
 
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_EXP_OUTSIDE_BORDERS", kTrait.getExpOutsideBordersChange());
 
@@ -1408,6 +1529,34 @@ void CvGameTextMgr::parseTraitUnitAndCityEffects(CvWStringBuffer& szHelpString, 
 				setListHelp(szHelpString, szStart.GetCString(), getLinkText(GC.getBonusInfo((BonusTypes)iJ).getDescription()).GetCString(), L", ", (iValue != iLast));
 				iLast = iValue;
 			}
+		}
+	}
+
+	// BonusCountYields: one line per yield and value, "+0.50 food in every city for each of these resources: wheat, rice"
+	for (iI = 0; iI < NUM_YIELD_TYPES; iI++)
+	{
+		iLast = 0;
+
+		for (iJ = 0; iJ < GC.getNumBonusInfos(); iJ++)
+		{
+			iValue = kTrait.getBonusCountYield(iJ, iI);
+			if (iValue != 0)
+			{
+				CvWString szStart;
+				szStart.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_BONUS_COUNT_YIELD", formatHundredths(iValue).GetCString(), GC.getYieldInfo((YieldTypes)iI).getChar()).c_str());
+				setListHelp(szHelpString, szStart.GetCString(), getLinkText(GC.getBonusInfo((BonusTypes)iJ).getDescription()).GetCString(), L", ", (iValue != iLast));
+				iLast = iValue;
+			}
+		}
+	}
+
+	// RelocateWaterRanges: one line per tech
+	for (iJ = 0; iJ < GC.getNumTechInfos(); iJ++)
+	{
+		iValue = kTrait.getRelocateWaterPlots(iJ);
+		if (iValue > 0)
+		{
+			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_RELOCATE_WATER", GC.getTechInfo((TechTypes)iJ).getTextKeyWide(), iValue));
 		}
 	}
 
@@ -1554,6 +1703,16 @@ void CvGameTextMgr::parseTraitCounterpartEffects(CvWStringBuffer& szHelpString, 
 		}
 	}
 
+	// iBonusStackLimit: "The happiness and health of a resource count for up to 2 copies"
+	if (kTrait.getBonusStackLimit() == -1)
+	{
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_BONUS_STACK_NO_LIMIT"));
+	}
+	else if (kTrait.getBonusStackLimit() > 1)
+	{
+		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_BONUS_STACK_LIMIT", kTrait.getBonusStackLimit()));
+	}
+
 	// Trade routes and defense: the building text keys
 	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_COASTAL_TRADE_ROUTES", kTrait.getCoastalTradeRoutes());
 	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_TRADE_ROUTE_MOD", kTrait.getTradeRouteModifier());
@@ -1566,6 +1725,7 @@ void CvGameTextMgr::parseTraitCounterpartEffects(CvWStringBuffer& szHelpString, 
 	}
 
 	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_ESPIONAGE_DEFENSE_MOD", kTrait.getEspionageDefense());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_STOCK_ESPIONAGE_BEFORE_CONTACT", kTrait.isStockEspionageBeforeContact());
 
 	// The world size of the game, also on the screens before a game, where it may not be set yet
 	WorldSizeTypes eWorldSize = GC.getMapINLINE().getWorldSize();
@@ -1638,27 +1798,7 @@ void CvGameTextMgr::parseTraitCounterpartEffects(CvWStringBuffer& szHelpString, 
 		}
 	}
 
-	// CapitalTerrainYieldPercents: "Desert in the city radius of the capital: +0.5[food], +1[commerce] each in the capital"
-	for (iI = 0; iI < GC.getNumTerrainInfos(); iI++)
-	{
-		CvWString szYields;
-		int iYield;
-		for (iYield = 0; iYield < NUM_YIELD_TYPES; iYield++)
-		{
-			iValue = kTrait.getCapitalTerrainYieldPercent(iI, iYield);
-			if (iValue != 0)
-			{
-				CvWString szOne;
-				szOne.Format(L"%s%c", formatHundredths(iValue).GetCString(), GC.getYieldInfo((YieldTypes)iYield).getChar());
-				szYields += (szYields.empty() ? L"" : L", ") + szOne;
-			}
-		}
-		if (!szYields.empty())
-		{
-			szText = getLinkText(GC.getTerrainInfo((TerrainTypes)iI).getDescription());
-			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CAPITAL_TERRAIN_YIELD", szText.GetCString(), szYields.GetCString()));
-		}
-	}
+	// CapitalTerrainYieldPercents: parseTraitCityEffects (added by this mod)
 
 	// Unit support and maintenance: the civic and building text keys
 	appendTraitValueLine(szHelpString, "TXT_KEY_CIVIC_FREE_UNITS", kTrait.getBaseFreeUnits());
@@ -1675,6 +1815,10 @@ void CvGameTextMgr::parseTraitCounterpartEffects(CvWStringBuffer& szHelpString, 
 	{
 		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_CIVIC_MILITARY_SUPPORT_COSTS", kTrait.getGoldPerMilitaryUnit(), GC.getCommerceInfo(COMMERCE_GOLD).getChar()));
 	}
+
+	// iUnitUpkeepModifier and iUnitSupplyModifier (added by this mod)
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_UNIT_UPKEEP", kTrait.getUnitUpkeepModifier());
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_UNIT_SUPPLY", kTrait.getUnitSupplyModifier());
 
 	if (kTrait.getCorporationMaintenanceModifier() != 0)
 	{
@@ -1822,7 +1966,11 @@ void CvGameTextMgr::parseTraitRevealAndStartEffects(CvWStringBuffer& szHelpStrin
 
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_IGNORE_EVENTS", kTrait.isIgnoreEvents());
 
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_AVOID_BAD_EVENTS", kTrait.isAvoidBadEvents());
+
 	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_EVENT_CHANCE_CHANGE", kTrait.getEventChanceChange());
+
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_EVENT_CHANCE_PERCENT", kTrait.getEventChancePercent());
 
 	if (kTrait.isNoFirstEventDelay())
 	{
@@ -1847,9 +1995,10 @@ void CvGameTextMgr::parseTraitRevealAndStartEffects(CvWStringBuffer& szHelpStrin
 	{
 		appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_LEND_LEASE_ATTITUDE", kTrait.getLendLeaseAttitudeChange(), ((kTrait.getLendLeaseAttitudeLimit() <= 0 || kTrait.getLendLeaseAttitudeLimit() > 4) ? 4 : kTrait.getLendLeaseAttitudeLimit())));
 	}
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_LEND_LEASE_OPEN_BORDERS_ONLY", kTrait.isLendLeaseOpenBordersOnly());
+	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_LEND_LEASE_MILITARY_ONLY", kTrait.isLendLeaseMilitaryOnly());
 
-	// "Can build without the technology: Research". The processes are loaded when a game is launched: none on the screens
-	// before (GC.getNumProcessInfos() is 0)
+	// "Can build without the technology: Research"
 	bFirst = true;
 	for (iI = 0; iI < GC.getNumProcessInfos(); iI++)
 	{
@@ -1948,22 +2097,32 @@ static bool isTypeInList(const std::vector<int>& aiTypes, int iType)
 }
 
 // The part of the trait help for PrereqOrTraits and DisableTraits of the espionage missions and PrereqOrTraits of the
-// processes (added by this mod). The missions and the processes are loaded when a game is launched: none on the screens
-// before (GC.getNumEspionageMissionInfos() is 0)
+// processes (added by this mod)
 void CvGameTextMgr::parseTraitEspionageMissions(CvWStringBuffer& szHelpString, TraitTypes eTrait)
 {
 	CvWString szTempBuffer;
+	CvWString szProcess;
 	bool bFirst;
 	int iI;
+	int iJ;
 
-	// "Unique process: Espionage"
+	// "Unique process: Espionage (100% of the production into espionage)"
 	bFirst = true;
 	for (iI = 0; iI < GC.getNumProcessInfos(); iI++)
 	{
-		if (isTypeInList(GC.getProcessInfo((ProcessTypes)iI).getPrereqOrTraitsVector(), eTrait))
+		CvProcessInfo& kProcess = GC.getProcessInfo((ProcessTypes)iI);
+		if (isTypeInList(kProcess.getPrereqOrTraitsVector(), eTrait))
 		{
+			szProcess = kProcess.getDescription();
+			for (iJ = 0; iJ < NUM_COMMERCE_TYPES; iJ++)
+			{
+				if (kProcess.getProductionToCommerceModifier(iJ) != 0)
+				{
+					szProcess += gDLL->getText("TXT_KEY_TRAIT_PROCESS_CONVERTS", kProcess.getProductionToCommerceModifier(iJ), GC.getYieldInfo(YIELD_PRODUCTION).getChar(), GC.getCommerceInfo((CommerceTypes)iJ).getChar());
+				}
+			}
 			szTempBuffer.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_UNIQUE_PROCESSES").c_str());
-			setListHelp(szHelpString, szTempBuffer.GetCString(), GC.getProcessInfo((ProcessTypes)iI).getDescription(), L", ", bFirst);
+			setListHelp(szHelpString, szTempBuffer.GetCString(), szProcess.GetCString(), L", ", bFirst);
 			bFirst = false;
 		}
 	}
@@ -2036,6 +2195,19 @@ void CvGameTextMgr::parseTraitUniqueImprovements(CvWStringBuffer& szHelpString, 
 				szHelpString.append(szTempBuffer);
 				break;
 			}
+		}
+	}
+
+	// DisableTraits of the builds: "Cannot build: Cottage, Forest Preserve" (added by this mod)
+	bool bFirstDisabledBuild = true;
+	for (iI = 0; iI < GC.getNumBuildInfos(); ++iI)
+	{
+		if (isTypeInList(GC.getBuildInfo((BuildTypes)iI).getDisableTraitsVector(), eTrait))
+		{
+			szTempBuffer.Format(L"%s  %s", NEWLINE, gDLL->getText("TXT_KEY_TRAIT_DISABLED_BUILDS").c_str());
+			szText = getLinkText(getBuildResultDescription(GC.getBuildInfo((BuildTypes)iI)));
+			setListHelp(szHelpString, szTempBuffer.GetCString(), szText.GetCString(), L", ", bFirstDisabledBuild);
+			bFirstDisabledBuild = false;
 		}
 	}
 
@@ -2199,12 +2371,22 @@ void CvGameTextMgr::parseTraitBuildingEffects(CvWStringBuffer& szHelpString, Tra
 	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_HURRY_ANGER_MOD", kTrait.getHurryAngerModifier());
 	appendTraitFlagLine(szHelpString, "TXT_KEY_PROJECT_ENABLES_NUKES", kTrait.isAllowsNukes());
 	appendTraitFlagLine(szHelpString, "TXT_KEY_TRAIT_NUKE_IMMUNE_BUILDINGS", kTrait.isNukeImmuneBuildings());
+	appendTraitValueLine(szHelpString, "TXT_KEY_BUILDING_SPACESHIP_MOD_ALL_CITIES", kTrait.getGlobalSpaceProductionModifier());
 
 	szTempBuffer.Format(L"%s  %c", NEWLINE, gDLL->getSymbolID(BULLET_CHAR));
 	if (kTrait.getGlobalSeaPlotYieldChangeArray() != NULL)
 	{
 		setYieldChangeHelp(szHelpString, szTempBuffer, L"", L" " + gDLL->getText("TXT_KEY_BUILDING_WATER_PLOTS_ALL_CITIES"), kTrait.getGlobalSeaPlotYieldChangeArray(), false, false);
 	}
+}
+
+// Spaceship (added by this mod): the lines of the launch of the spaceship (the turns to arrive, the chance of success)
+void CvGameTextMgr::parseTraitSpaceship(CvWStringBuffer& szHelpString, TraitTypes eTrait)
+{
+	CvTraitInfo& kTrait = GC.getTraitInfo(eTrait);
+
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_LAUNCH_DELAY", kTrait.getLaunchDelayPercent());
+	appendTraitValueLine(szHelpString, "TXT_KEY_TRAIT_LAUNCH_SUCCESS", kTrait.getLaunchSuccessChange());
 }
 
 // CivicRules (added by this mod): the lines of the civics that the trait gives to the player, with the text keys of the civic help
@@ -2256,4 +2438,159 @@ void CvGameTextMgr::parseTraitAbilityEffects(CvWStringBuffer& szHelpString, Trai
 	}
 
 	appendTraitValueLine(szHelpString, "TXT_KEY_FEATURE_PRODUCTION_MODIFIER", kTrait.getFeatureProductionModifier());
+}
+
+// One condition of a CityCondition in the list of getCityConditionText (added by this mod). iValue: the number in the text, if
+// it has one
+static void appendCityConditionName(CvWString& szList, bool bSet, const char* szKey, int iValue = 0)
+{
+	if (bSet)
+	{
+		if (!szList.empty())
+		{
+			szList += gDLL->getText("TXT_KEY_CONDITION_SEPARATOR");
+		}
+		szList += gDLL->getText(szKey, iValue);
+	}
+}
+
+// A CityCondition as the end of the lines of a CityEffect or a CityFoundedUnit (added by this mod): " in All Cities" without a
+// condition, " in Capital" with one, " in Cities That Are All of: ..." with more. Shared by the infos that get CityEffects
+CvWString getCityConditionText(const CityCondition& kCondition)
+{
+	CvWString szList;
+
+	if (kCondition.isEmpty())
+	{
+		return gDLL->getText("TXT_KEY_CIVIC_IN_ALL_CITIES");
+	}
+
+	appendCityConditionName(szList, kCondition.bCapital, "TXT_KEY_CITY_CONDITION_CAPITAL");
+	appendCityConditionName(szList, kCondition.bFormerCapital, "TXT_KEY_CITY_CONDITION_FORMER_CAPITAL");
+	appendCityConditionName(szList, kCondition.bCoastal, "TXT_KEY_CITY_CONDITION_COASTAL");
+	appendCityConditionName(szList, kCondition.bFreshWater, "TXT_KEY_CITY_CONDITION_FRESH_WATER");
+	appendCityConditionName(szList, kCondition.bRiver, "TXT_KEY_CITY_CONDITION_RIVER");
+	appendCityConditionName(szList, kCondition.bHills, "TXT_KEY_CITY_CONDITION_HILLS");
+	appendCityConditionName(szList, kCondition.bOverseas, "TXT_KEY_CITY_CONDITION_OVERSEAS");
+	appendCityConditionName(szList, kCondition.bConquered, "TXT_KEY_CITY_CONDITION_CONQUERED");
+	appendCityConditionName(szList, kCondition.bStateReligion, "TXT_KEY_CITY_CONDITION_STATE_RELIGION");
+	appendCityConditionName(szList, (kCondition.iMinPopulation > 0), "TXT_KEY_CITY_CONDITION_MIN_POPULATION", kCondition.iMinPopulation);
+
+	return gDLL->getText(((kCondition.getNumSet() > 1) ? "TXT_KEY_CITY_CONDITION_IN_ALL" : "TXT_KEY_CITY_CONDITION_IN"), szList.GetCString());
+}
+
+// One line of a CityEffect with one number (added by this mod), when it is not 0: "+2[happy] in Capital"
+static void appendCityEffectValueLine(CvWStringBuffer& szHelpString, const char* szKey, int iValue, const CvWString& szCondition)
+{
+	if (iValue != 0)
+	{
+		appendTraitLine(szHelpString, gDLL->getText(szKey, iValue, szCondition.GetCString()));
+	}
+}
+
+// The values (1/100) of one thing as "+0.50[food], +1[commerce]" for a CityEffect (added by this mod): appends them to szList
+static void appendHundredths(CvWString& szList, int iValue, int iChar)
+{
+	if (iValue != 0)
+	{
+		szList += (szList.empty() ? L"" : L", ") + CvWString::format(L"%s%c", formatHundredths(iValue).GetCString(), iChar);
+	}
+}
+
+// CityEffects (added by this mod): the effects of each item, each line ending with the condition of the item ("(in
+// Capital)"). The values of the XML only, so it also works before the game starts
+void CvGameTextMgr::parseTraitCityEffects(CvWStringBuffer& szHelpString, TraitTypes eTrait)
+{
+	CvTraitInfo& kTrait = GC.getTraitInfo(eTrait);
+	CvWString szStart;
+	CvWString szCondition;
+	CvWString szText;
+	CvWString szYields;
+	int iValue;
+	int iI, iJ, iK;
+
+	szStart.Format(L"%s  %c", NEWLINE, gDLL->getSymbolID(BULLET_CHAR));
+
+	for (iI = 0; iI < kTrait.getNumCityEffects(); iI++)
+	{
+		const CityEffect& kEffect = kTrait.getCityEffect(iI);
+		szCondition = getCityConditionText(kEffect.kCondition);
+
+		// iHappiness, iHealth, iFreeSpecialist, iTradeRoutes: "+2[happy] in Capital"
+		appendCityEffectValueLine(szHelpString, "TXT_KEY_TRAIT_CITY_HAPPINESS", kEffect.iHappiness, szCondition);
+		appendCityEffectValueLine(szHelpString, "TXT_KEY_TRAIT_CITY_HEALTH", kEffect.iHealth, szCondition);
+		appendCityEffectValueLine(szHelpString, "TXT_KEY_TRAIT_CITY_FREE_SPECIALIST", kEffect.iFreeSpecialist, szCondition);
+		appendCityEffectValueLine(szHelpString, "TXT_KEY_TRAIT_CITY_TRADE_ROUTES", kEffect.iTradeRoutes, szCondition);
+
+		// YieldChanges, CommerceChanges: "+2[production] in Capital"
+		if (!kEffect.aiYieldChanges.empty())
+		{
+			setYieldChangeHelp(szHelpString, szStart, L"", szCondition, &kEffect.aiYieldChanges[0], false, false);
+		}
+		if (!kEffect.aiCommerceChanges.empty())
+		{
+			setCommerceChangeHelp(szHelpString, szStart, L"", szCondition, &kEffect.aiCommerceChanges[0], false, false);
+		}
+
+		// PopulationYieldPercents, PopulationCommercePercents: "+0.50[food], +0.25[research] per population in Capital"
+		szYields.clear();
+		for (iK = 0; iK < NUM_YIELD_TYPES; iK++)
+		{
+			appendHundredths(szYields, kEffect.getPopulationYieldPercent(iK), GC.getYieldInfo((YieldTypes)iK).getChar());
+		}
+		for (iK = 0; iK < NUM_COMMERCE_TYPES; iK++)
+		{
+			appendHundredths(szYields, kEffect.getPopulationCommercePercent(iK), GC.getCommerceInfo((CommerceTypes)iK).getChar());
+		}
+		if (!szYields.empty())
+		{
+			appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_PER_POPULATION", szYields.GetCString(), szCondition.GetCString()));
+		}
+
+		// YieldModifiers, CommerceModifiers: "+25%[production] (in Capital)", as the civics
+		if (!kEffect.aiYieldModifiers.empty())
+		{
+			setYieldChangeHelp(szHelpString, szStart, L"", szCondition, &kEffect.aiYieldModifiers[0], true, false);
+		}
+		if (!kEffect.aiCommerceModifiers.empty())
+		{
+			setCommerceChangeHelp(szHelpString, szStart, L"", szCondition, &kEffect.aiCommerceModifiers[0], true, false);
+		}
+
+		// TerrainYieldPercents: "+0.50[food], +1[commerce] for each Desert in the city radius (in Capital)"
+		for (iJ = 0; iJ < GC.getNumTerrainInfos(); iJ++)
+		{
+			szYields.clear();
+			for (iK = 0; iK < NUM_YIELD_TYPES; iK++)
+			{
+				appendHundredths(szYields, kEffect.getTerrainYieldPercent(iJ, iK), GC.getYieldInfo((YieldTypes)iK).getChar());
+			}
+			if (!szYields.empty())
+			{
+				szText = getLinkText(GC.getTerrainInfo((TerrainTypes)iJ).getDescription());
+				appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_TERRAIN_YIELD", szText.GetCString(), szYields.GetCString(), szCondition.GetCString()));
+			}
+		}
+
+		// BuildingProductionModifiers: "+100% production of Forbidden Palace (in Former Capitals of Other Civilizations)"
+		for (iJ = 0; iJ < GC.getNumBuildingClassInfos(); iJ++)
+		{
+			iValue = kEffect.getBuildingProductionModifier(iJ);
+			if (iValue != 0)
+			{
+				szText = getLinkText(GC.getBuildingClassInfo((BuildingClassTypes)iJ).getDescription());
+				appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_BUILDING_PRODUCTION", szText.GetCString(), iValue, szCondition.GetCString()));
+			}
+		}
+
+		// NearbyCityCommerce: "+1[research] for each other city of yours within 3 tiles (in All Cities)"
+		for (iJ = 0; iJ < NUM_COMMERCE_TYPES; iJ++)
+		{
+			iValue = kEffect.getNearbyCityCommerce(iJ);
+			if (iValue != 0)
+			{
+				appendTraitLine(szHelpString, gDLL->getText("TXT_KEY_TRAIT_CITY_NEARBY_CITY_COMMERCE", iValue, GC.getCommerceInfo((CommerceTypes)iJ).getChar(), kEffect.iNearbyCityRange, szCondition.GetCString()));
+			}
+		}
+	}
 }

@@ -73,6 +73,8 @@ OBJS = \
 	$(INTDIR)\CvArtFileMgr.obj \
 	$(INTDIR)\CvCity.obj \
 	$(INTDIR)\CvCityAI.obj \
+	$(INTDIR)\CvAqueduct.obj \
+	$(INTDIR)\CvCityRelocate.obj \
 	$(INTDIR)\CvDeal.obj \
 	$(INTDIR)\CvDiploParameters.obj \
 	$(INTDIR)\CvDLLButtonPopup.obj \
@@ -95,6 +97,7 @@ OBJS = \
 	$(INTDIR)\CvInfos.obj \
 	$(INTDIR)\CvInfoWater.obj \
 	$(INTDIR)\CvInitCore.obj \
+	$(INTDIR)\CvLabyrinth.obj \
 	$(INTDIR)\CvMap.obj \
 	$(INTDIR)\CvMapGenerator.obj \
 	$(INTDIR)\CvMessageControl.obj \

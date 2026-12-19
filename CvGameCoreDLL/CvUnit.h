@@ -161,6 +161,7 @@ public:
 	bool canLendLease(bool bTestVisible = false);					// added by this mod: LendLease of the traits
 	const char* getLendLeaseDenial(PlayerTypes eTarget);			// added by this mod: LendLease of the traits
 	CvUnit* lendLease(PlayerTypes eTarget);							// added by this mod: LendLease of the traits
+	CvUnit* joinPlayer(PlayerTypes eNewOwner);						// added by this mod: Barbarian/bUnitsJoin of the traits
 
 	bool canLoadUnit(const CvUnit* pUnit, const CvPlot* pPlot) const;															// Exposed to Python
 	void loadUnit(CvUnit* pUnit);
@@ -285,8 +286,8 @@ public:
 	bool goldenAge();
 
 	bool canBuild(const CvPlot* pPlot, BuildTypes eBuild, bool bTestVisible = false) const;				// Exposed to Python
-	bool build(BuildTypes eBuild);
-	bool forcedLaborBuild(BuildTypes eBuild);	// added by this mod: bForcedLabor of the promotions
+	bool build(BuildTypes eBuild, CvPlot* pPlot = NULL);	// pPlot (added by this mod): the plot of the build, NULL for the plot of the unit
+	bool forcedLaborBuild(BuildTypes eBuild, CvPlot* pPlot);	// added by this mod: bForcedLabor of the promotions
 
 	bool canPromote(PromotionTypes ePromotion, int iLeaderUnitId) const;																												// Exposed to Python 
 	void promote(PromotionTypes ePromotion, int iLeaderUnitId);																																// Exposed to Python 
@@ -338,6 +339,7 @@ public:
 
 	bool canBuildRoute() const;																						// Exposed to Python
 	DllExport BuildTypes getBuildType() const;														// Exposed to Python
+	CvPlot* getBuildPlot() const;	// added by this mod: the plot of the build, an adjacent one with bFromAdjacentPlot
 	int workRate(bool bMax) const;															// Exposed to Python
 
 	bool isAnimal() const;																								// Exposed to Python
@@ -348,6 +350,8 @@ public:
 	bool isRiverNavigation() const;		// Exposed to Python (added by this mod)
 	bool isRiverAttack() const;			// Exposed to Python (added by this mod)
 	bool isForcedLabor() const;			// added by this mod: bForcedLabor of the promotions
+	bool isConstruction() const;		// added by this mod: Construction of the promotions
+	bool hasBuild(BuildTypes eBuild) const;	// added by this mod: a build of the unit type, or of Construction of the promotions
 	bool canEnterForeignCanalFort(const CvPlot* pPlot) const;	// added by this mod: bInlandCanals, forts outside our territory
 	bool canSailOnRiver(const CvPlot* pPlot) const;	// added by this mod
 	bool isFreeEmbark() const;			// Exposed to Python (added by this mod)
@@ -437,6 +441,7 @@ public:
 	int getStrongerEnemyCombatModifier(PlayerTypes ePlayer) const;	// added by this mod: iStrongerEnemyCombatPercent of the promotions. Exposed to Python
 	int getFormerMasterCombatModifier(PlayerTypes ePlayer) const;	// added by this mod: iFormerMasterCombatPercent of the promotions. Exposed to Python
 	int getRevengeCombatModifier(PlayerTypes ePlayer) const;	// added by this mod: ConditionalCombat/iRevenge of the promotions. Exposed to Python
+	int getTechGapCombatModifier(PlayerTypes ePlayer) const;	// added by this mod: ConditionalCombat/TechGap of the promotions. Exposed to Python
 	int getDefenseCombatPercent() const;	// added by this mod: ConditionalCombat/iDefense of the promotions. Exposed to Python
 	int getAttitudeCombatPercent() const;	// added by this mod: AttitudeCombatPercents of the promotions, after the caps. Exposed to Python
 	int getAttitudeCombatPercentOf(AttitudeTypes eAttitude) const;	// added by this mod: the part of eAttitude before the caps, for the help texts
@@ -445,7 +450,12 @@ public:
 	int getEncirclementPercent(const CvPlot* pCenter, const CvPlot* pFront, int* piSide = NULL, int* piRear = NULL) const;	// added by this mod: Encirclement of the promotions. Exposed to Python
 	void doFeatureSpreads();	// added by this mod: FeatureSpreads of the promotions
 	bool isHiddenNationality() const;	// added by this mod: bHiddenNationality of the unit or of its promotions. Exposed to Python
-	bool canEnterImpassablePlot(const CvPlot* pPlot) const;	// added by this mod
+	bool canEnterImpassablePlot(const CvPlot* pPlot, bool bTunnel = true) const;	// added by this mod
+	bool canUseTunnel(const CvPlot* pPlot) const;	// added by this mod: bTunnel of the improvements
+	bool isTunnelOnlyPlot(const CvPlot* pPlot) const;	// added by this mod: passable only through the tunnel
+	PromotionTypes getShipwreckPromotion() const;	// added by this mod: the promotion with the longest Shipwreck/iRange
+	bool canShipwreckInto(const CvPlot* pPlot) const;	// added by this mod: the cargo of a lost ship may wash ashore on the plot
+	bool shipwreckCargo(CvUnit* pCargo, PromotionTypes eShipwreck);	// added by this mod: moves the cargo of this lost ship ashore
 	bool canMoveImpassable() const;																										// Exposed to Python
 	bool canMoveAllTerrain() const;																										// Exposed to Python
 	bool flatMovementCost() const;																										// Exposed to Python
@@ -908,6 +918,8 @@ protected:
 	int m_iRiverNavigationCount;	// added by this mod: promotions with bRiverNavigation (not saved)
 	int m_iRiverAttackCount;	// added by this mod: promotions with bRiverAttack (not saved)
 	int m_iForcedLaborCount;	// added by this mod: promotions with bForcedLabor (not saved)
+	int m_iConstructionCount;	// added by this mod: promotions with Construction (not saved)
+	int m_iConstructionWorkRate;	// added by this mod: of the promotions (not saved)
 	int m_iFreeEmbarkCount;	// added by this mod: promotions with bFreeEmbark (not saved)
 	int m_iBuildingCombatCount;	// added by this mod: promotions with BuildingCombatPercents (not saved)
 	int m_iEncirclementCount;	// added by this mod: promotions with Encirclement (not saved)
@@ -919,6 +931,9 @@ protected:
 	int m_iFormerMasterCombatPercent;		// added by this mod: sum over the promotions (not saved)
 	int m_iRevengeCombatPercent;			// added by this mod: sum over the promotions (not saved)
 	int m_iDefenseCombatPercent;			// added by this mod: sum over the promotions (not saved)
+	int m_iTechGapPerTech;				// added by this mod: sum over the promotions (not saved)
+	int m_iTechGapPerTechCost;			// added by this mod: sum over the promotions (not saved)
+	int m_iTechGapMaxPercent;			// added by this mod: sum over the promotions (not saved)
 	int m_iAttitudeCombatCount;				// added by this mod: promotions with AttitudeCombatPercents (not saved)
 	int m_iAnarchyCombatPercent;			// added by this mod: sum over the promotions (not saved)
 	int m_iGoldenAgeCombatPercent;			// added by this mod: sum over the promotions (not saved)

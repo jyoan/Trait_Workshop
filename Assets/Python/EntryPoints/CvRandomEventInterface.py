@@ -11,6 +11,7 @@
 #
 import CvUtil
 from CvPythonExtensions import *
+import CvHookUtils	# added by this mod: the common functions (the events of the chains below)
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -33,7 +34,7 @@ def canTriggerBlessedSea(argsList):
 	kTriggeredData = argsList[0]
 	map = gc.getMap()
 		
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	iMapMinLandmass = 2 * gc.getWorldInfo(map.getWorldSize()).getDefaultPlayers()
@@ -166,7 +167,7 @@ def canTriggerHolyMountain(argsList):
 	kTriggeredData = argsList[0]
 	map = gc.getMap()
 	
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	plot = gc.getMap().plot(kTriggeredData.iPlotX, kTriggeredData.iPlotY)
@@ -2396,7 +2397,7 @@ def canTriggerTea(argsList):
 def canTriggerHorseWhispering(argsList):
 	kTriggeredData = argsList[0]
 
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 	
 	return true
@@ -2468,7 +2469,7 @@ def canTriggerHarbormaster(argsList):
 	trigger = gc.getEventTriggerInfo(kTriggeredData.eTrigger)
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	map = gc.getMap()
@@ -2508,7 +2509,7 @@ def canTriggerHarbormasterDone(argsList):
 def canTriggerClassicLiterature(argsList):
 	kTriggeredData = argsList[0]
 	
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	return true
@@ -2631,7 +2632,7 @@ def applyClassicLiteratureDone3(argsList):
 def canTriggerMasterBlacksmith(argsList):
 	kTriggeredData = argsList[0]
 	
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	return true
@@ -2738,7 +2739,7 @@ def canApplyMasterBlacksmithDone3(argsList):
 def canTriggerBestDefense(argsList):
 	kTriggeredData = argsList[0]
 	
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	return true
@@ -2807,7 +2808,7 @@ def canApplyBestDefenseDone3(argsList):
 def canTriggerSportsLeague(argsList):
 	kTriggeredData = argsList[0]
 	
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	return true
@@ -2860,7 +2861,7 @@ def canTriggerCrusade(argsList):
 	otherPlayer = gc.getPlayer(kTriggeredData.eOtherPlayer)
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	if holyCity.getOwner() != kTriggeredData.eOtherPlayer:
@@ -3801,7 +3802,7 @@ def canTriggerHostileTakeover(argsList):
 	kTriggeredData = argsList[0]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ONE_CITY_CHALLENGE) and gc.getPlayer(kTriggeredData.ePlayer).isHuman():
+	if gc.getPlayer(kTriggeredData.ePlayer).isOneCityChallenge():
 		return false
 
 	city = gc.getGame().getHeadquarters(kTriggeredData.eCorporation)
@@ -4139,4 +4140,40 @@ def canTriggerImpeachmentCity(argsList):
 	if city.isCapital():
 		return true
 	return false
+
+######## Chains of events (added by this mod) ########
+# A part of a chain is a trigger with PrereqEvents (all of them chosen before) and iWeight -1 (it comes at once). A link
+# event without effects, given by every choice of the part before (EventTimes: N turns later), lets any choice lead on.
+# bNoIgnore of the trigger keeps the choice of Events/bIgnore of the traits away, so the chain does not stop.
+# The functions of the events of one civilization (civ-design) are short ones that call the functions of CvHookUtils.py.
+
+def canDoUnchosen(argsList):
+	"""PythonCanDo of a choice in a chain of events: the player can choose it only if the same thing was not chosen in another
+	part of the chain. The same thing is the type without its number at the end: EVENT_X_WISH_GOLD_1, EVENT_X_WISH_GOLD_2 and
+	EVENT_X_WISH_GOLD_3 are one wish in three parts. A choice that cannot be chosen stays grey in the popup"""
+	eEvent = argsList[0]
+	kTriggeredData = argsList[1]
+	player = gc.getPlayer(kTriggeredData.ePlayer)
+	szType = gc.getEventInfo(eEvent).getType()
+	szPrefix = szType[:szType.rfind('_') + 1]
+	for iEvent in range(gc.getNumEventInfos()):
+		if iEvent != eEvent:
+			szOther = gc.getEventInfo(iEvent).getType()
+			if szOther.startswith(szPrefix) and szOther[len(szPrefix):].isdigit():
+				if player.getEventOccured(iEvent) != None:
+					return False
+	return True
+
+# >>> TEST DATA (tools\package.py leaves this out of the release)
+######## Test data (added by this mod) ########
+
+def applyTestChainThieves(argsList):
+	"PythonCallback of the test chain (EVENT_TEST_CHAIN_WISH_*_3): 2 barbarian warriors near the city, with a message of the number"
+	kTriggeredData = argsList[1]
+	player = gc.getPlayer(kTriggeredData.ePlayer)
+	iNum = CvHookUtils.createBarbarianUnits(player.getCity(kTriggeredData.iCityId), 'UNITCLASS_WARRIOR', 2, 2)
+	CvHookUtils.showMessage(player, 'TXT_KEY_CLAUDE_TEST_EVENT_BARBARIANS', (iNum,))
+# <<< TEST DATA
+
+# Entries of the civ-design branch go below this line, entries of master above it (CLAUDE.md, git)
 

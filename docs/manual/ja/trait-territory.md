@@ -54,8 +54,10 @@
 | `EXPLORE_PLOT_OVERSEAS_NEW_WORLD` | 海外で新世界の陸地。 |
 
 - 本国が優先するので、首都が新世界にあればその地域は本国になる（海で開始する文明で起こりやすい）。種類はタイルが明らかになった時点で決める。
-- 報酬: 金は国庫に入る。研究は研究中の技術に入る（なければ溢れた研究に入る。使うときに研究の補正がかかるので、補正を割って入れる）。文化は首都に入る（首都がなければ失う）。諜報は、ほかのプレイヤーへ、いつもの比重で分ける。
-- 人間には、「探検の報酬: +3 金」のメッセージが 1 行出る。
+- 報酬: 金は国庫に入る。研究は研究中の技術に入る（なければ溢れた研究に入る。使うときに研究の補正がかかるので、補正を割って入れる）。文化は首都に入る。諜報は、ほかのプレイヤーへ、いつもの比重で分ける（諜報なしのオプションでは文化になる）。
+- 最初の都市を建てる前の報酬も失われない。研究は貯まり、最初の都市を建てると使われる。文化は、首都ができるまで持ち越す（v1.0 では、首都のない間の文化は失われた）。
+- ほかの文明と接触する前の諜報は、元のゲームの諜報と同じく失われ、メッセージにも出ない。志向の `bStockEspionageBeforeContact` があれば、最初の接触まで貯まる（[trait-diplomacy.md](trait-diplomacy.md)）。
+- 人間には、「探検の報酬: +3 金」のメッセージが 1 行出る。最初の都市を建てる前は、研究の蓄えの合計も出る。
 - **数えないもの**: ゲーム開始前（開始時の視界）、ほかのチームから得たタイル（地図の取引・永久同盟の合流・植民地の独立）、地形だけ（技術の `bMapVisible`、Advanced Start で買う視界）、Advanced Start 中のプレイヤー。
 - 部族集落の地図と国境の拡大は数える（国境の拡大はターンの切り替え中に起きるので、次のターンの分）。
 - カウンタは志向に関係なく全プレイヤーが持ち、セーブされる。
@@ -222,12 +224,10 @@
 - 技術と同じチームの数に足すので、交易網はその場で計算し直される。既存のセーブ: 開始時。永久同盟でチームが合わさるときは、合わさった側の志向の分は数え直さない。
 - 説明文は「交易網をつなぐ地形: 砂漠」。
 
-### TraitInfo/CapitalTerrainYieldPercents
+### TraitInfo/CapitalTerrainYieldPercents（v2 で非推奨）
 
-- 値: `<CapitalTerrainYieldPercent>`（`<TerrainType>` と `<Yields>`（食料・生産・商業））のリスト。単位は 1/100。
-- 首都の都市圏にあるその地形のタイル（自国の領土だけ。都市のタイルも数える）1 つにつき、首都の産出に足す（合計してから切り捨て）。地形のタイルそのものの産出は変わらない。
-- ターンの初め・志向の変化・遷都のときに更新される。内訳に「首都の都市圏の地形（志向）」の行が出る。
-- 説明文は、たとえば「首都の都市圏の砂漠 1 タイルにつき、首都で +0.50 食料、+1 商業」。
+- 首都の都市圏の地形 1 タイルにつき首都の産出（1/100）。v2 では [CityEffects](trait-cities.md#traitinfocityeffects) の `bCapital` の項目の `TerrainYieldPercents` に書く（書式は同じで、`<CapitalTerrainYieldPercent>` が `<TerrainYieldPercent>` になる）。
+- 古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
 
 ### TraitInfo/TerritoryRoutes
 
@@ -250,19 +250,43 @@
 
 ### TraitInfo/Barbarian
 
-2 つのタグを持つノード。どちらも、チームの生きているプレイヤーの誰かが志向を持てば、チーム全体に効く。
+14 個のタグを持つノード。`bNoAIBonus`・`bNoCityFlip` は、生きているプレイヤーの誰かが志向を持てば世界全体に効く。ほかは、チームの誰かが持てばチーム全体に効く。
 
 | タグ | 値 | 意味 |
 |---|---|---|
 | `bAlly` | 真偽 | 蛮族と平和（FFH2 と同じ名前）。ゲーム開始時は蛮族が宣戦しない。ゲームの途中で志向を得ると蛮族と和平し、失うと蛮族が宣戦する。チームと蛮族は、お互いの領土に入れる。動物も蛮族なので攻撃してこない（動物は本体どおり持ち主のある土地に入らない）。平和なので、蛮族の都市やユニットを攻撃できない。ゲームの途中で生まれた植民地などの新しいプレイヤーは、本体の扱いのまま。 |
 | `bVision` | 真偽 | 蛮族の視界を共有する。蛮族のユニット（動物も）と都市が見ているタイルが見える（見えないユニットは見えない）。本体の「視界を盗む」仕組み（拡張版のスパイの「計画を盗む」の効果）を使う。志向を得たときにすぐ反映され、維持され、失うと止まる（スパイが蛮族の都市から計画を盗んだ分の視界も消える）。プレイヤーが死んで志向がなくなった場合などは、2 ターン以内に切れる。 |
+| `bPermanentAlliance` | 真偽 | `bAlly` と一緒に使う。どちらからも宣戦できない（属国・防衛協定・イベント・Python からの戦争も起きない）。 |
+| `bNoAIBonus` | 真偽 | 蛮族と戦う AI の戦闘ボーナス（全難易度で +25%）をなくす。動物に対する補正は本体のまま。必勝の回数は変わらない。 |
+| `bNoCityFlip` | 真偽 | 蛮族の都市が文化で反乱・寝返りをしない（持ち主自身の文化でも取り込めない）。 |
+| `bHeal` | 真偽 | 蛮族と平和な間、蛮族の領土と都市で、自国と同じように回復する。 |
+| `bHandOverCities` | 真偽 | `bAlly` と一緒に使う。占領した時に、都市を蛮族に引き渡せる（守備の蛮族が置かれる）。AI は、破壊を選ぶはずの都市と、人口 4 以下か首都から 8 タイルより遠い占領地を引き渡す（聖都、世界遺産の都市、自分が建てた都市、唯一の都市は残す）。 |
+| `bCityView` | 真偽 | 発見した蛮族の都市の画面を開ける（閲覧のみ）。 |
+| `bUnitsJoin` | 真偽 | `bAlly` と一緒に使う。自分の領土にいる蛮族のユニット（動物を除く）が、ターンの始めに配下になる。 |
+| `iGatherRange` | 整数 | `bAlly` と一緒に使う。襲う相手が近くにいない蛮族が、この距離以内の都市に寄ってくる。 |
+| `bShareMilitaryTech` | 真偽 | `bAlly` と一緒に使う。自分の軍事技術（戦闘ユニットの前提の技術と、その資源を使うための技術）を、ターンの始めに蛮族が覚える。 |
+| `bTrade` | 真偽 | `bAlly` と一緒に使う。道・川・海岸でつながる蛮族の都市と交易路を組める（外国交易路なしでは組めない）。 |
+| `bUseBonuses` | 真偽 | `bAlly` と一緒に使う。首都につながる蛮族の都市の、蛮族の領土にある働けるタイルの資源を使える（改善は要らない）。 |
+| `bSpawnInSight` | 真偽 | `bAlly` と一緒に使う。自分の視界（領土を含む）とユニットの近くにも、蛮族のユニットが現れる。 |
 
-- Python: `CyTeam.isBarbarianAlly()`、`CvTraitInfo.isBarbarianVision()`、`CyTeam.isBarbarianVision()`。
+- Python: `CyTeam.isBarbarianAlly()`、`CvTraitInfo.isBarbarianVision()`、`CyTeam.isBarbarianVision()`、`CvTraitInfo.isBarbarianPermanentAlliance()`・`isBarbarianNoAIBonus()`・`isBarbarianNoCityFlip()`・`isBarbarianHeal()`・`isBarbarianHandOverCities()`・`isBarbarianCityView()`・`isBarbarianUnitsJoin()`・`getBarbarianGatherRange()`・`isBarbarianShareMilitaryTech()`・`isBarbarianTrade()`・`isBarbarianUseBonuses()`・`isBarbarianSpawnInSight()`、`CyCity.getRevoltTestProbability(ePlayer)`。
 
 ```xml
 <Barbarian>
 	<bAlly>1</bAlly>
 	<bVision>1</bVision>
+	<bPermanentAlliance>1</bPermanentAlliance>
+	<bNoAIBonus>1</bNoAIBonus>
+	<bNoCityFlip>1</bNoCityFlip>
+	<bHeal>1</bHeal>
+	<bHandOverCities>1</bHandOverCities>
+	<bCityView>1</bCityView>
+	<bUnitsJoin>1</bUnitsJoin>
+	<iGatherRange>8</iGatherRange>
+	<bShareMilitaryTech>1</bShareMilitaryTech>
+	<bTrade>1</bTrade>
+	<bUseBonuses>1</bUseBonuses>
+	<bSpawnInSight>1</bSpawnInSight>
 </Barbarian>
 ```
 

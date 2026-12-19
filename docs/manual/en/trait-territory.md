@@ -54,8 +54,10 @@ A node with four tags.
 | `EXPLORE_PLOT_OVERSEAS_NEW_WORLD` | Overseas land in the New World. |
 
 - Home comes first. If the capital is in the New World, that region is your home (it happens easily with a civilization that starts at sea). The kind is decided when the tile is revealed.
-- The rewards: gold goes to the treasury. Research goes to the technology that is researched (if none, to the overflow research; the research modifier is applied when it is used, so the value is divided by it when it is put in). Culture goes to the capital (lost if there is no capital). Espionage is divided among the other players by the usual weights.
-- A human player gets one message, "Exploration reward: +3 gold".
+- The rewards: gold goes to the treasury. Research goes to the technology that is researched (if none, to the overflow research; the research modifier is applied when it is used, so the value is divided by it when it is put in). Culture goes to the capital. Espionage is divided among the other players by the usual weights (with the option No Espionage it becomes culture).
+- The rewards before the first city are not lost. Research is kept and is used when the first city is founded. Culture is carried until there is a capital (in v1.0 the culture without a capital was lost).
+- Espionage before the first contact with another civilization is lost, as the espionage of the original game, and is not in the message. With `bStockEspionageBeforeContact` of the traits it is kept until the first contact (see [trait-diplomacy.md](trait-diplomacy.md)).
+- A human player gets one message, "Exploration reward: +3 gold". Before the first city it also shows how much research is kept.
 - **Not counted:** before the game starts (the view at the start), tiles from another team (a map trade, merging by a permanent alliance, independence of a colony), terrain only (`bMapVisible` of a technology, the view bought in Advanced Start), and a player in Advanced Start.
 - A map from a tribal village and the growth of the borders are counted (the growth of the borders happens during the turn change, so it counts in the next turn).
 - The counters are kept for all players, whatever their traits, and are saved.
@@ -222,12 +224,10 @@ A node with tags about your territory. `iEnemyMoveCost` and `EnemyAttrition` are
 - It is added to the team count of the technology, so the network is computed again at once. Existing saves: start. When teams join by a permanent alliance, the traits of the side that joins are not counted again.
 - The text shows "Terrains that join the trade network: Desert".
 
-### TraitInfo/CapitalTerrainYieldPercents
+### TraitInfo/CapitalTerrainYieldPercents (deprecated in v2)
 
-- Value: a list of `<CapitalTerrainYieldPercent>` with `<TerrainType>` and `<Yields>` (food, production, commerce), in 1/100.
-- For each tile of that terrain in the area of the capital (only in your territory; the city tile counts too), the capital gets the yield, summed and then rounded down. The yield of the terrain tiles themselves does not change.
-- It is updated at the start of the turn, when the trait changes, and when the capital moves. The breakdown shows "terrains in the area of the capital (trait)".
-- The text shows, for example, "For each desert tile in the area of the capital: +0.50 food, +1 commerce".
+- Yield of the capital (in 1/100) for each tile of a terrain in its area. In v2, write `TerrainYieldPercents` in a `bCapital` item of [CityEffects](trait-cities.md#traitinfocityeffects) (the same format, with `<TerrainYieldPercent>` for `<CapitalTerrainYieldPercent>`).
+- The old form is still read, with a line in xml.log, and it will be removed in the next release.
 
 ### TraitInfo/TerritoryRoutes
 
@@ -250,19 +250,43 @@ A node with tags about your territory. `iEnemyMoveCost` and `EnemyAttrition` are
 
 ### TraitInfo/Barbarian
 
-A node with two tags. Both work for the whole team if any living player of the team has the trait.
+A node with fourteen tags. `bNoAIBonus` and `bNoCityFlip` work for the whole world if any living player has the trait. The others work for the whole team if any player of the team has it.
 
 | Tag | Value | Meaning |
 |---|---|---|
 | `bAlly` | boolean | Peace with the barbarians (the same name as FFH2). At the start of the game, the barbarians do not declare war. If the player gains the trait during the game, peace is made with the barbarians; if the player loses it, the barbarians declare war. The team and the barbarians can enter each other's territory. Animals are barbarians too, so they do not attack (they do not enter owned land, as in the base game). Because there is peace, you cannot attack barbarian cities and units. New players that appear in the middle of a game, such as colonies, are as in the base game. |
 | `bVision` | boolean | You share the vision of the barbarians: you see the tiles that barbarian units (animals too) and cities see (not invisible units). It uses the "stolen vision" mechanism of the base game (the effect of the Espionage mission "Steal plans" in the expansion). It is turned on at once when the trait is gained, is kept up, and when the trait is lost it stops (also the vision that a spy stole from a barbarian city). If the player dies and the trait is gone, it stops within 2 turns. |
+| `bPermanentAlliance` | boolean | Used with `bAlly`. Neither side can declare war (no war comes from vassals, defensive pacts, events or Python either). |
+| `bNoAIBonus` | boolean | The AI loses its combat bonus against the barbarians (+25% at every difficulty). The bonus against animals stays as in the base game, and so does the number of free wins. |
+| `bNoCityFlip` | boolean | Barbarian cities never revolt or flip because of culture (not even to the culture of the owner of the trait). |
+| `bHeal` | boolean | While at peace with the barbarians, units heal in barbarian lands and cities as in their own. |
+| `bHandOverCities` | boolean | Used with `bAlly`. When you capture a city, you can hand it to the barbarians (barbarian defenders are placed in it). The AI hands over the cities that it would raze, and the captured cities of population 4 or less or more than 8 plots from its capital (it keeps holy cities, cities with a world wonder, cities it founded and its only city). |
+| `bCityView` | boolean | You can open the screen of a barbarian city you have found (view only). |
+| `bUnitsJoin` | boolean | Used with `bAlly`. Barbarian units in your own territory (not animals) join you at the start of your turn. |
+| `iGatherRange` | integer | Used with `bAlly`. Barbarians with nothing to raid nearby come to your cities within this distance. |
+| `bShareMilitaryTech` | boolean | Used with `bAlly`. At the start of your turn, the barbarians learn your military techs (the prerequisites of combat units and the techs to use their resources). |
+| `bTrade` | boolean | Used with `bAlly`. Trade routes with barbarian cities connected by roads, rivers or coasts (not with no foreign trade). |
+| `bUseBonuses` | boolean | Used with `bAlly`. You use the resources in barbarian lands that the barbarian cities connected to your capital can work (no improvement needed). |
+| `bSpawnInSight` | boolean | Used with `bAlly`. Barbarian units can also appear in your sight (your territory too) and near your units. |
 
-- Python: `CyTeam.isBarbarianAlly()`, `CvTraitInfo.isBarbarianVision()`, `CyTeam.isBarbarianVision()`.
+- Python: `CyTeam.isBarbarianAlly()`, `CvTraitInfo.isBarbarianVision()`, `CyTeam.isBarbarianVision()`, `CvTraitInfo.isBarbarianPermanentAlliance()`, `isBarbarianNoAIBonus()`, `isBarbarianNoCityFlip()`, `isBarbarianHeal()`, `isBarbarianHandOverCities()`, `isBarbarianCityView()`, `isBarbarianUnitsJoin()`, `getBarbarianGatherRange()`, `isBarbarianShareMilitaryTech()`, `isBarbarianTrade()`, `isBarbarianUseBonuses()`, `isBarbarianSpawnInSight()`, `CyCity.getRevoltTestProbability(ePlayer)`.
 
 ```xml
 <Barbarian>
 	<bAlly>1</bAlly>
 	<bVision>1</bVision>
+	<bPermanentAlliance>1</bPermanentAlliance>
+	<bNoAIBonus>1</bNoAIBonus>
+	<bNoCityFlip>1</bNoCityFlip>
+	<bHeal>1</bHeal>
+	<bHandOverCities>1</bHandOverCities>
+	<bCityView>1</bCityView>
+	<bUnitsJoin>1</bUnitsJoin>
+	<iGatherRange>8</iGatherRange>
+	<bShareMilitaryTech>1</bShareMilitaryTech>
+	<bTrade>1</bTrade>
+	<bUseBonuses>1</bUseBonuses>
+	<bSpawnInSight>1</bSpawnInSight>
 </Barbarian>
 ```
 

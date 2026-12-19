@@ -132,6 +132,8 @@
 			<Type>TRAIT_MARITIME</Type>
 			<Description>TXT_KEY_TRAIT_MARITIME</Description>
 			<ShortDescription>TXT_KEY_TRAIT_MARITIME_SHORT</ShortDescription>
+			<bBasicTrait>1</bBasicTrait>
+			<iCoastalTradeRoutes>1</iCoastalTradeRoutes>
 			<FreePromotionSets>
 				<FreePromotionSet>
 					<FreePromotions>
@@ -208,6 +210,7 @@
 					<iHealthChange>1</iHealthChange>
 				</BonusHealthChange>
 			</BonusHealthChanges>
+			<iBonusStackLimit>2</iBonusStackLimit>
 			<AngryCommerceChanges>
 				<iCommerce>0</iCommerce>
 				<iCommerce>1</iCommerce>
@@ -298,24 +301,7 @@
 			</GoldInterest>
 			<iInflationModifier>-50</iInflationModifier>
 			<iPillageGoldModifier>200</iPillageGoldModifier>
-			<!-- Capital -->
-			<CapitalYieldModifiers>
-				<iYield>0</iYield>
-				<iYield>25</iYield>
-			</CapitalYieldModifiers>
-			<CapitalCommerceModifiers>
-				<iCommerce>25</iCommerce>
-			</CapitalCommerceModifiers>
-			<CapitalTerrainYieldPercents>
-				<CapitalTerrainYieldPercent>
-					<TerrainType>TERRAIN_DESERT</TerrainType>
-					<Yields>
-						<iYield>50</iYield>
-						<iYield>0</iYield>
-						<iYield>100</iYield>
-					</Yields>
-				</CapitalTerrainYieldPercent>
-			</CapitalTerrainYieldPercents>
+			<!-- Capital (CityEffects and the old tags it replaces: TRAIT_TEST_CITY_EFFECTS, TRAIT_TEST_OLD_CITY_TAGS) -->
 			<iCapitalBuildingProductionModifier>25</iCapitalBuildingProductionModifier>
 			<!-- Terrain, features, rivers and improvements -->
 			<TerrainYieldChanges>
@@ -615,12 +601,6 @@
 					<iMaxChange>2</iMaxChange>
 				</NationalWonderMaxChange>
 			</NationalWonderMaxChanges>
-			<FormerCapitalBuildingProductionModifiers>
-				<FormerCapitalBuildingProductionModifier>
-					<BuildingClassType>BUILDINGCLASS_GREAT_PALACE</BuildingClassType>
-					<iProductionModifier>100</iProductionModifier>
-				</FormerCapitalBuildingProductionModifier>
-			</FormerCapitalBuildingProductionModifiers>
 			<iMaxNationalWondersPerCity>4</iMaxNationalWondersPerCity>
 			<iMaxNationalWondersPerCityForOCC>-1</iMaxNationalWondersPerCityForOCC>
 			<iWonderGreatPeopleTurns>10</iWonderGreatPeopleTurns>
@@ -664,7 +644,7 @@
 				</Bonuses>
 			</NoObsolescence>
 			<!-- Cities and culture -->
-			<iCityRadiusChange>1</iCityRadiusChange>
+			<iCityRadiusChange>2</iCityRadiusChange>
 			<CityRadiusCultureLevel>CULTURELEVEL_FLEDGLING</CityRadiusCultureLevel>
 			<iNewCityPopulation>1</iNewCityPopulation>
 			<bNewCityStateReligion>1</bNewCityStateReligion>
@@ -672,22 +652,12 @@
 			<bFoundInForeignTerritory>1</bFoundInForeignTerritory>
 			<iMinCityRangeChange>-2</iMinCityRangeChange>
 			<iFoodKept>25</iFoodKept>
-			<iCultureRangeChange>1</iCultureRangeChange>
+			<iCultureRangeChange>2</iCultureRangeChange>
 			<CultureFlip>
 				<bInstantFlip>1</bInstantFlip>
 				<iRevoltChance>100</iRevoltChance>
 			</CultureFlip>
 			<bNoForeignCultureAnger>1</bNoForeignCultureAnger>
-			<NearbyCityCommerce>
-				<iRange>3</iRange>
-				<CommerceChanges>
-					<iCommerce>0</iCommerce>
-					<iCommerce>1</iCommerce>
-					<iCommerce>1</iCommerce>
-					<iCommerce>0</iCommerce>
-				</CommerceChanges>
-				<bDoubleInCapital>1</bDoubleInCapital>
-			</NearbyCityCommerce>
 			<Regions>
 				<iNewWorldCityPopulation>2</iNewWorldCityPopulation>
 				<iOverseasCityPopulation>1</iOverseasCityPopulation>
@@ -738,9 +708,6 @@
 			<iReligionSpreadChange>100</iReligionSpreadChange>
 			<iCorporationSpreadChange>100</iCorporationSpreadChange>
 			<!-- Civics, techs and production types -->
-			<ForbiddenCivics>
-				<CivicType>CIVIC_SLAVERY</CivicType>
-			</ForbiddenCivics>
 			<NoTechCivics>
 				<CivicType>CIVIC_CASTE_SYSTEM</CivicType>
 				<CivicType>CIVIC_ORGANIZED_RELIGION</CivicType>
@@ -1200,7 +1167,7 @@
 				</ConditionalFreeTrait>
 				<ConditionalFreeTrait>
 					<TraitType>TRAIT_INDUSTRIOUS</TraitType>
-					<PrereqTech>TECH_MINING</PrereqTech>
+					<PrereqTech>TECH_BRONZE_WORKING</PrereqTech>
 				</ConditionalFreeTrait>
 				<ConditionalFreeTrait>
 					<TraitType>TRAIT_TEST_INSANE</TraitType>
@@ -1395,6 +1362,9 @@
 					<bFreeTech>1</bFreeTech>
 				</FreeTech>
 			</FreeTechs>
+			<BuildingEffects>
+				<iAnarchyModifier>-100</iAnarchyModifier>
+			</BuildingEffects>
 			<iDenounceAttitudeChange>-2</iDenounceAttitudeChange>
 			<TraitGain>
 				<RandomBasic>
@@ -1418,6 +1388,24 @@
 			<Type>TRAIT_TEST_SEA</Type>
 			<Description>TXT_KEY_TRAIT_TEST_SEA</Description>
 			<ShortDescription>TXT_KEY_TRAIT_TEST_SEA_SHORT</ShortDescription>
+			<bStockEspionageBeforeContact>1</bStockEspionageBeforeContact>
+			<ExplorationRewards>
+				<ExplorationReward>
+					<ExplorePlotType>EXPLORE_PLOT_WATER</ExplorePlotType>
+					<CommerceType>COMMERCE_RESEARCH</CommerceType>
+					<iPercent>100</iPercent>
+				</ExplorationReward>
+				<ExplorationReward>
+					<ExplorePlotType>EXPLORE_PLOT_WATER</ExplorePlotType>
+					<CommerceType>COMMERCE_ESPIONAGE</CommerceType>
+					<iPercent>50</iPercent>
+				</ExplorationReward>
+				<ExplorationReward>
+					<ExplorePlotType>EXPLORE_PLOT_WATER</ExplorePlotType>
+					<CommerceType>COMMERCE_CULTURE</CommerceType>
+					<iPercent>25</iPercent>
+				</ExplorationReward>
+			</ExplorationRewards>
 			<StartBias>
 				<SeaStart>
 					<ShipUnitClass>UNITCLASS_GALLEON</ShipUnitClass>
@@ -1495,7 +1483,7 @@
 			<LockedImprovements>
 				<ImprovementType>IMPROVEMENT_WORKSHOP</ImprovementType>
 			</LockedImprovements>
-			<PyOnImprovementChanged>(gainGold(pPlayer, greatMerchantTradeGold(5) * improvementReplacedValue(eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_TOWN': 100, 'IMPROVEMENT_VILLAGE': 40, 'IMPROVEMENT_HAMLET': 15, 'IMPROVEMENT_COTTAGE': 5}) / 400), gainImprovementProduction(pPlot.getWorkingCity(), improvementReplacedValue(eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_FARM': scaleBySpeed(30, 'Train')})), showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('PyOnImprovementChanged', '(' + str(pPlot.getX()) + ', ' + str(pPlot.getY()) + ') ' + infoDescription('Improvement', eOld) + ' -&gt; ' + infoDescription('Improvement', eNew) + ', gold ' + str(greatMerchantTradeGold(5) * improvementReplacedValue(eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_TOWN': 100, 'IMPROVEMENT_VILLAGE': 40, 'IMPROVEMENT_HAMLET': 15, 'IMPROVEMENT_COTTAGE': 5}) / 400) + ', hammers ' + str(improvementReplacedValue(eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_FARM': scaleBySpeed(30, 'Train')})))))</PyOnImprovementChanged>
+			<PyOnImprovementChanged>showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('PyOnImprovementChanged', '(' + str(pPlot.getX()) + ', ' + str(pPlot.getY()) + ') ' + infoDescription('Improvement', eOld) + ' -&gt; ' + infoDescription('Improvement', eNew) + ', gold, hammers ' + str(rewardImprovementReplaced(pPlayer, pPlot, eOld, eNew, 'IMPROVEMENT_WORKSHOP', {'IMPROVEMENT_TOWN': 100, 'IMPROVEMENT_VILLAGE': 40, 'IMPROVEMENT_HAMLET': 15, 'IMPROVEMENT_COTTAGE': 5}, {'IMPROVEMENT_FARM': 30}))))</PyOnImprovementChanged>
 		</TraitInfo>
 		<TraitInfo>
 			<Type>TRAIT_TEST_COND_DEFENSIVE_WAR</Type>
@@ -1590,6 +1578,689 @@
 					</FeatureRoute>
 				</Routes>
 			</FeatureEffects>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_ONE_CITY</Type>
+			<Description>TXT_KEY_TRAIT_TEST_ONE_CITY</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_ONE_CITY_SHORT</ShortDescription>
+			<bOneCityChallenge>1</bOneCityChallenge>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_EXCOMMUNICATION</Type>
+			<Description>TXT_KEY_TRAIT_TEST_EXCOMMUNICATION</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_EXCOMMUNICATION_SHORT</ShortDescription>
+			<Excommunication>
+				<AttitudeThreshold>ATTITUDE_ANNOYED</AttitudeThreshold>
+			</Excommunication>
+			<VoteSources>
+				<AlwaysSecretaryGeneral>
+					<DiploVoteType>DIPLOVOTE_POPE</DiploVoteType>
+				</AlwaysSecretaryGeneral>
+				<ExtraVotes>
+					<ExtraVote>
+						<DiploVoteType>DIPLOVOTE_POPE</DiploVoteType>
+						<iPercent>20</iPercent>
+					</ExtraVote>
+				</ExtraVotes>
+				<IntervalPercents>
+					<IntervalPercent>
+						<DiploVoteType>DIPLOVOTE_POPE</DiploVoteType>
+						<iPercent>-50</iPercent>
+					</IntervalPercent>
+				</IntervalPercents>
+			</VoteSources>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_NOMAD</Type>
+			<Description>TXT_KEY_TRAIT_TEST_NOMAD</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_NOMAD_SHORT</ShortDescription>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_CITY_EFFECTS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_CITY_EFFECTS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_CITY_EFFECTS_SHORT</ShortDescription>
+			<CityEffects>
+				<CityEffect>
+					<BuildingProductionModifiers>
+						<BuildingProductionModifier>
+							<BuildingClassType>BUILDINGCLASS_BARRACKS</BuildingClassType>
+							<iProductionModifier>22</iProductionModifier>
+						</BuildingProductionModifier>
+					</BuildingProductionModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bCapital>1</bCapital>
+					</CityCondition>
+					<YieldModifiers>
+						<iYield>0</iYield>
+						<iYield>33</iYield>
+					</YieldModifiers>
+					<TerrainYieldPercents>
+						<TerrainYieldPercent>
+							<TerrainType>TERRAIN_GRASS</TerrainType>
+							<Yields>
+								<iYield>50</iYield>
+								<iYield>0</iYield>
+								<iYield>100</iYield>
+							</Yields>
+						</TerrainYieldPercent>
+					</TerrainYieldPercents>
+					<NearbyCityCommerce>
+						<iRange>3</iRange>
+						<CommerceChanges>
+							<iCommerce>0</iCommerce>
+							<iCommerce>2</iCommerce>
+						</CommerceChanges>
+					</NearbyCityCommerce>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bCoastal>1</bCoastal>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>44</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bFreshWater>1</bFreshWater>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>55</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bRiver>1</bRiver>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>66</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bCapital>1</bCapital>
+						<bFreshWater>1</bFreshWater>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>77</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bFormerCapital>1</bFormerCapital>
+					</CityCondition>
+					<BuildingProductionModifiers>
+						<BuildingProductionModifier>
+							<BuildingClassType>BUILDINGCLASS_BARRACKS</BuildingClassType>
+							<iProductionModifier>88</iProductionModifier>
+						</BuildingProductionModifier>
+					</BuildingProductionModifiers>
+				</CityEffect>
+			</CityEffects>
+		</TraitInfo>
+		<!-- The tags of v1.0 that CityEffects and CityCondition replace, to test reading them. Remove it with the tags -->
+		<TraitInfo>
+			<Type>TRAIT_TEST_OLD_CITY_TAGS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_OLD_CITY_TAGS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_OLD_CITY_TAGS_SHORT</ShortDescription>
+			<CapitalYieldModifiers>
+				<iYield>0</iYield>
+				<iYield>33</iYield>
+			</CapitalYieldModifiers>
+			<CapitalCommerceModifiers>
+				<iCommerce>44</iCommerce>
+			</CapitalCommerceModifiers>
+			<CapitalTerrainYieldPercents>
+				<CapitalTerrainYieldPercent>
+					<TerrainType>TERRAIN_GRASS</TerrainType>
+					<Yields>
+						<iYield>50</iYield>
+						<iYield>0</iYield>
+						<iYield>100</iYield>
+					</Yields>
+				</CapitalTerrainYieldPercent>
+			</CapitalTerrainYieldPercents>
+			<FormerCapitalBuildingProductionModifiers>
+				<FormerCapitalBuildingProductionModifier>
+					<BuildingClassType>BUILDINGCLASS_BARRACKS</BuildingClassType>
+					<iProductionModifier>88</iProductionModifier>
+				</FormerCapitalBuildingProductionModifier>
+			</FormerCapitalBuildingProductionModifiers>
+			<CityFoundedUnits>
+				<CityFoundedUnit>
+					<UnitClassType>UNITCLASS_WARRIOR</UnitClassType>
+					<bCoastalOnly>1</bCoastalOnly>
+				</CityFoundedUnit>
+			</CityFoundedUnits>
+			<NearbyCityCommerce>
+				<iRange>3</iRange>
+				<CommerceChanges>
+					<iCommerce>0</iCommerce>
+					<iCommerce>2</iCommerce>
+				</CommerceChanges>
+				<bDoubleInCapital>1</bDoubleInCapital>
+			</NearbyCityCommerce>
+			<ForbiddenCivics>
+				<CivicType>CIVIC_TEST_SAKOKU</CivicType>
+			</ForbiddenCivics>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_CITY_CONDITIONS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_CITY_CONDITIONS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_CITY_CONDITIONS_SHORT</ShortDescription>
+			<CommerceChanges>
+				<iCommerce>10</iCommerce>
+				<iCommerce>10</iCommerce>
+				<iCommerce>10</iCommerce>
+				<iCommerce>10</iCommerce>
+			</CommerceChanges>
+			<CityFoundedUnits>
+				<CityFoundedUnit>
+					<UnitClassType>UNITCLASS_WARRIOR</UnitClassType>
+				</CityFoundedUnit>
+				<CityFoundedUnit>
+					<UnitClassType>UNITCLASS_SCOUT</UnitClassType>
+					<iNumUnits>2</iNumUnits>
+					<CityCondition>
+						<bHills>1</bHills>
+					</CityCondition>
+				</CityFoundedUnit>
+			</CityFoundedUnits>
+			<CityEffects>
+				<CityEffect>
+					<CityCondition>
+						<bHills>1</bHills>
+					</CityCondition>
+					<YieldModifiers>
+						<iYield>0</iYield>
+						<iYield>15</iYield>
+					</YieldModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bStateReligion>1</bStateReligion>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>25</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<iMinPopulation>3</iMinPopulation>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>35</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bOverseas>1</bOverseas>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>45</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bConquered>1</bConquered>
+					</CityCondition>
+					<CommerceModifiers>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>65</iCommerce>
+					</CommerceModifiers>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bStateReligion>1</bStateReligion>
+						<iMinPopulation>3</iMinPopulation>
+					</CityCondition>
+					<BuildingProductionModifiers>
+						<BuildingProductionModifier>
+							<BuildingClassType>BUILDINGCLASS_BARRACKS</BuildingClassType>
+							<iProductionModifier>75</iProductionModifier>
+						</BuildingProductionModifier>
+					</BuildingProductionModifiers>
+				</CityEffect>
+			</CityEffects>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_MORE_CITY_EFFECTS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_MORE_CITY_EFFECTS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_MORE_CITY_EFFECTS_SHORT</ShortDescription>
+			<CityEffects>
+				<CityEffect>
+					<iHappiness>4</iHappiness>
+					<PopulationCommercePercents>
+						<iCommerce>0</iCommerce>
+						<iCommerce>75</iCommerce>
+					</PopulationCommercePercents>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<bCapital>1</bCapital>
+					</CityCondition>
+					<iHealth>5</iHealth>
+					<iFreeSpecialist>2</iFreeSpecialist>
+					<iTradeRoutes>3</iTradeRoutes>
+					<YieldChanges>
+						<iYield>0</iYield>
+						<iYield>6</iYield>
+					</YieldChanges>
+					<PopulationYieldPercents>
+						<iYield>50</iYield>
+						<iYield>0</iYield>
+						<iYield>100</iYield>
+					</PopulationYieldPercents>
+				</CityEffect>
+				<CityEffect>
+					<CityCondition>
+						<iMinPopulation>3</iMinPopulation>
+					</CityCondition>
+					<iHappiness>-7</iHappiness>
+					<iHealth>-9</iHealth>
+					<iFreeSpecialist>-1</iFreeSpecialist>
+					<CommerceChanges>
+						<iCommerce>0</iCommerce>
+						<iCommerce>0</iCommerce>
+						<iCommerce>8</iCommerce>
+					</CommerceChanges>
+				</CityEffect>
+			</CityEffects>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_FIELD_FORT</Type>
+			<Description>TXT_KEY_TRAIT_TEST_FIELD_FORT</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_FIELD_FORT_SHORT</ShortDescription>
+			<Help>TXT_KEY_TRAIT_TEST_FIELD_FORT_HELP</Help>
+			<FreePromotionSets>
+				<FreePromotionSet>
+					<FreePromotions>
+						<FreePromotion>
+							<PromotionType>PROMOTION_TEST_CONSTRUCTION</PromotionType>
+							<bFreePromotion>1</bFreePromotion>
+						</FreePromotion>
+					</FreePromotions>
+					<FreePromotionUnitCombats>
+						<FreePromotionUnitCombat>
+							<UnitCombatType>UNITCOMBAT_MELEE</UnitCombatType>
+							<bFreePromotionUnitCombat>1</bFreePromotionUnitCombat>
+						</FreePromotionUnitCombat>
+					</FreePromotionUnitCombats>
+				</FreePromotionSet>
+			</FreePromotionSets>
+			<PyOnWarDeclared>(gainTraitForTurns(pPlayer, 'TRAIT_TEST_MARCH', scaleBySpeed(4, 'GoldenAge')), showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('PyOnWarDeclared', gc.getTeam(iOtherTeam).getName() + ', bAggressor ' + str(bAggressor) + ', TRAIT_TEST_MARCH turns ' + str(scaleBySpeed(4, 'GoldenAge')))))</PyOnWarDeclared>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_MARCH</Type>
+			<Description>TXT_KEY_TRAIT_TEST_MARCH</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_MARCH_SHORT</ShortDescription>
+			<iLandMovesChange>2</iLandMovesChange>
+			<iSeaMovesChange>3</iSeaMovesChange>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_AQUEDUCT</Type>
+			<Description>TXT_KEY_TRAIT_TEST_AQUEDUCT</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_AQUEDUCT_SHORT</ShortDescription>
+			<Water>
+				<LongAqueduct>
+					<BuildingClassType>BUILDINGCLASS_AQUEDUCT</BuildingClassType>
+					<iRange>4</iRange>
+					<bFreshWater>1</bFreshWater>
+					<iHealthPerPlot>1</iHealthPerPlot>
+					<PlotYieldChanges>
+						<iYield>0</iYield>
+						<iYield>0</iYield>
+						<iYield>1</iYield>
+					</PlotYieldChanges>
+				</LongAqueduct>
+			</Water>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_TECH_GAP</Type>
+			<Description>TXT_KEY_TRAIT_TEST_TECH_GAP</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_TECH_GAP_SHORT</ShortDescription>
+			<FreePromotionSets>
+				<FreePromotionSet>
+					<FreePromotions>
+						<FreePromotion>
+							<PromotionType>PROMOTION_TEST_TECH_GAP</PromotionType>
+							<bFreePromotion>1</bFreePromotion>
+						</FreePromotion>
+					</FreePromotions>
+					<FreePromotionUnitCombats>
+						<FreePromotionUnitCombat>
+							<UnitCombatType>UNITCOMBAT_MELEE</UnitCombatType>
+							<bFreePromotionUnitCombat>1</bFreePromotionUnitCombat>
+						</FreePromotionUnitCombat>
+					</FreePromotionUnitCombats>
+				</FreePromotionSet>
+				<FreePromotionSet>
+					<FreePromotions>
+						<FreePromotion>
+							<PromotionType>PROMOTION_TEST_TECH_GAP_COST</PromotionType>
+							<bFreePromotion>1</bFreePromotion>
+						</FreePromotion>
+					</FreePromotions>
+					<FreePromotionUnitCombats>
+						<FreePromotionUnitCombat>
+							<UnitCombatType>UNITCOMBAT_ARCHER</UnitCombatType>
+							<bFreePromotionUnitCombat>1</bFreePromotionUnitCombat>
+						</FreePromotionUnitCombat>
+					</FreePromotionUnitCombats>
+				</FreePromotionSet>
+			</FreePromotionSets>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_SPACE</Type>
+			<Description>TXT_KEY_TRAIT_TEST_SPACE</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_SPACE_SHORT</ShortDescription>
+			<BuildingEffects>
+				<iGlobalSpaceProductionModifier>100</iGlobalSpaceProductionModifier>
+			</BuildingEffects>
+			<Spaceship>
+				<iLaunchDelayPercent>-50</iLaunchDelayPercent>
+				<iLaunchSuccessChange>40</iLaunchSuccessChange>
+			</Spaceship>
+			<!-- To finish the spaceship in a few turns: the capital gets 3000 production at the start of each turn -->
+			<PyOnBeginTurn>gainProduction(pPlayer.getCapitalCity(), 3000)</PyOnBeginTurn>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_UPGRADE</Type>
+			<Description>TXT_KEY_TRAIT_TEST_UPGRADE</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_UPGRADE_SHORT</ShortDescription>
+			<bUpgradeKeepMoves>1</bUpgradeKeepMoves>
+			<bUpgradeWithoutMoves>1</bUpgradeWithoutMoves>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_BARBARIAN_PACT</Type>
+			<Description>TXT_KEY_TRAIT_TEST_BARBARIAN_PACT</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_BARBARIAN_PACT_SHORT</ShortDescription>
+			<Help>TXT_KEY_TRAIT_TEST_BARBARIAN_PACT_HELP</Help>
+			<Barbarian>
+				<bAlly>1</bAlly>
+				<bVision>1</bVision>
+				<bPermanentAlliance>1</bPermanentAlliance>
+				<bNoAIBonus>1</bNoAIBonus>
+				<bNoCityFlip>1</bNoCityFlip>
+				<bHeal>1</bHeal>
+				<bHandOverCities>1</bHandOverCities>
+				<bCityView>1</bCityView>
+				<bUnitsJoin>1</bUnitsJoin>
+				<iGatherRange>8</iGatherRange>
+				<bShareMilitaryTech>1</bShareMilitaryTech>
+				<bTrade>1</bTrade>
+				<bUseBonuses>1</bUseBonuses>
+				<bSpawnInSight>1</bSpawnInSight>
+			</Barbarian>
+			<PyOnBeginTurn>barbarianTribute(pPlayer, 7)</PyOnBeginTurn>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_BARBARIAN_PEACE</Type>
+			<Description>TXT_KEY_TRAIT_TEST_BARBARIAN_PEACE</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_BARBARIAN_PEACE_SHORT</ShortDescription>
+			<Barbarian>
+				<bAlly>1</bAlly>
+				<bVision>1</bVision>
+			</Barbarian>
+			<PyOnBeginTurn>testBarbarianPact(pPlayer)</PyOnBeginTurn>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_UNIT_UPKEEP</Type>
+			<Description>TXT_KEY_TRAIT_TEST_UNIT_UPKEEP</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_UNIT_UPKEEP_SHORT</ShortDescription>
+			<iUnitUpkeepModifier>-50</iUnitUpkeepModifier>
+			<iUnitSupplyModifier>-100</iUnitSupplyModifier>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_EVENT_TEXTS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_EVENT_TEXTS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_EVENT_TEXTS_SHORT</ShortDescription>
+			<Events>
+				<bIgnore>1</bIgnore>
+				<iChanceChange>9</iChanceChange>
+				<bNoFirstDelay>1</bNoFirstDelay>
+				<iChancePercent>400</iChancePercent>
+				<IgnoreButton>TXT_KEY_TEST_IGNORE_EVENT_BUTTON</IgnoreButton>
+				<IgnoreMessages>
+					<IgnoreMessage>TXT_KEY_TEST_IGNORE_EVENT_MESSAGE_1</IgnoreMessage>
+					<IgnoreMessage>TXT_KEY_TEST_IGNORE_EVENT_MESSAGE_2</IgnoreMessage>
+				</IgnoreMessages>
+			</Events>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_STORY_EVENTS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_STORY_EVENTS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_STORY_EVENTS_SHORT</ShortDescription>
+			<Events>
+				<bIgnore>1</bIgnore>
+				<bAvoidBad>1</bAvoidBad>
+				<iChanceChange>30</iChanceChange>
+				<bNoFirstDelay>1</bNoFirstDelay>
+			</Events>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_UNKNOWN_TECH</Type>
+			<Description>TXT_KEY_TRAIT_TEST_UNKNOWN_TECH</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_UNKNOWN_TECH_SHORT</ShortDescription>
+			<KnownTechCost>
+				<iUnknownModifier>-30</iUnknownModifier>
+			</KnownTechCost>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_SHIPWRECK</Type>
+			<Description>TXT_KEY_TRAIT_TEST_SHIPWRECK</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_SHIPWRECK_SHORT</ShortDescription>
+			<FreePromotionSets>
+				<FreePromotionSet>
+					<FreePromotions>
+						<FreePromotion>
+							<PromotionType>PROMOTION_TEST_SHIPWRECK</PromotionType>
+							<bFreePromotion>1</bFreePromotion>
+						</FreePromotion>
+					</FreePromotions>
+					<bFreePromotionAllUnitCombats>1</bFreePromotionAllUnitCombats>
+					<bFreePromotionNoUnitCombat>1</bFreePromotionNoUnitCombat>
+					<FreePromotionDomains>
+						<DomainType>DOMAIN_SEA</DomainType>
+					</FreePromotionDomains>
+				</FreePromotionSet>
+			</FreePromotionSets>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_LEND_LEASE_RULES</Type>
+			<Description>TXT_KEY_TRAIT_TEST_LEND_LEASE_RULES</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_LEND_LEASE_RULES_SHORT</ShortDescription>
+			<LendLease>
+				<bOpenBordersOnly>1</bOpenBordersOnly>
+				<bMilitaryOnly>1</bMilitaryOnly>
+			</LendLease>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_IGNORE_TECH_PREREQS</Type>
+			<Description>TXT_KEY_TRAIT_TEST_IGNORE_TECH_PREREQS</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_IGNORE_TECH_PREREQS_SHORT</ShortDescription>
+			<IgnoreTechPrereqs>
+				<iEras>2</iEras>
+			</IgnoreTechPrereqs>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_LABYRINTH</Type>
+			<Description>TXT_KEY_TRAIT_TEST_LABYRINTH</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_LABYRINTH_SHORT</ShortDescription>
+			<Help>TXT_KEY_TRAIT_TEST_LABYRINTH_HELP</Help>
+			<PyOnWarDeclared>showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('PyOnWarDeclared', gc.getTeam(iOtherTeam).getName() + ', bAggressor ' + str(bAggressor) + ', labyrinth ' + str(raiseLabyrinth(pPlayer, bAggressor, 25, 6))))</PyOnWarDeclared>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_SEA_NOMAD</Type>
+			<Description>TXT_KEY_TRAIT_TEST_SEA_NOMAD</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_SEA_NOMAD_SHORT</ShortDescription>
+			<BonusCountYields>
+				<BonusCountYield>
+					<BonusType>BONUS_WHEAT</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_CORN</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_RICE</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_COW</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_PIG</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_SHEEP</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_DEER</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_FISH</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_CRAB</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_CLAM</BonusType>
+					<YieldsProduced><iYield>150</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_GOLD</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_SILVER</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_GEMS</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_COPPER</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_IRON</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_COAL</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_ALUMINUM</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_URANIUM</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_STONE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_MARBLE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_OIL</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_HORSE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>300</iYield><iYield>0</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_BANANA</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_SPICES</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_SUGAR</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_SILK</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_DYE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_INCENSE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_WINE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_FUR</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_IVORY</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+				<BonusCountYield>
+					<BonusType>BONUS_WHALE</BonusType>
+					<YieldsProduced><iYield>0</iYield><iYield>0</iYield><iYield>700</iYield></YieldsProduced>
+				</BonusCountYield>
+			</BonusCountYields>
+			<RelocateWaterRanges>
+				<RelocateWaterRange>
+					<TechType>TECH_SAILING</TechType>
+					<iWaterPlots>1</iWaterPlots>
+				</RelocateWaterRange>
+				<RelocateWaterRange>
+					<TechType>TECH_OPTICS</TechType>
+					<iWaterPlots>2</iWaterPlots>
+				</RelocateWaterRange>
+				<RelocateWaterRange>
+					<TechType>TECH_ASTRONOMY</TechType>
+					<iWaterPlots>3</iWaterPlots>
+				</RelocateWaterRange>
+			</RelocateWaterRanges>
+		</TraitInfo>
+		<TraitInfo>
+			<Type>TRAIT_TEST_WRAP</Type>
+			<Description>TXT_KEY_TRAIT_TEST_WRAP</Description>
+			<ShortDescription>TXT_KEY_TRAIT_TEST_WRAP_SHORT</ShortDescription>
+			<MapWrap>
+				<bWrapX>1</bWrapX>
+				<bWrapY>1</bWrapY>
+				<bMeltIce>1</bMeltIce>
+			</MapWrap>
 		</TraitInfo>
 	<!-- Entries of the civ-design branch go below this line, entries of master above it (CLAUDE.md, git) -->
 	</TraitInfos>

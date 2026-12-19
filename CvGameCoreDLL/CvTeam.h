@@ -89,7 +89,7 @@ public:
 	int countEnemyDangerByArea(CvArea* pArea) const;																		// Exposed to Python
 
 	int getResearchCost(TechTypes eTech) const;																// Exposed to Python
-	int getKnownTechCostModifier(TechTypes eTech) const;	// added by this mod: KnownTechCost/iModifier of the traits
+	int getKnownTechCostModifier(TechTypes eTech) const;	// added by this mod: KnownTechCost of the traits
 	int getResearchLeft(TechTypes eTech) const;																// Exposed to Python
 
 	bool hasHolyCity(ReligionTypes eReligion) const;																		// Exposed to Python
@@ -99,6 +99,8 @@ public:
 	bool isBonusObsolescenceIgnored(BonusTypes eBonus) const;	// added by this mod: a trait of a player of the team keeps the bonus
 	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;			// added by this mod
 	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;	// added by this mod
+	int sumPlayerTraitValues(int (CvTraitInfo::*pGetter)() const) const;			// added by this mod: the values of the traits of the living players of the team
+	bool isTechDisabled(TechTypes eTech) const;	// Exposed to Python: DisableTraits of the tech (added by this mod)
 	bool hasPlayerCivicFlag(bool (CvCivicInfo::*pGetter)() const) const;	// added by this mod
 	bool hasMapVisibleTech() const;	// added by this mod: the team knows a tech with bMapVisible
 
@@ -109,6 +111,14 @@ public:
 	void updateBarbarianAlly();			// added by this mod: peace or war with the barbarians as isBarbarianAlly says
 	bool isBarbarianVision() const;		// added by this mod: a player of the team has a trait with bBarbarianVision. Exposed to Python
 	void updateBarbarianVision(bool bTurn = false);	// added by this mod: sees what the barbarians see as isBarbarianVision says
+	bool isBarbarianPermanentAlliance() const;		// added by this mod: isBarbarianAlly and a trait with bPermanentAlliance
+	bool isPermanentBarbarianPeace(TeamTypes eTeam) const;	// added by this mod: this team and eTeam cannot go to war
+	bool isBarbarianHeal() const;					// added by this mod: heals in the barbarian lands as in its own
+	bool isBarbarianHandOver() const;				// added by this mod: can hand captured cities to the barbarians
+	bool isBarbarianCityView() const;				// added by this mod: can open the screens of the barbarian cities
+	bool isBarbarianUnitsJoin() const;				// added by this mod: barbarians in its lands join it
+	bool isBarbarianSpawnInSight() const;			// added by this mod: barbarians can appear in its sight
+	int getBarbarianGatherRange() const;			// added by this mod: barbarians this near a city walk to it, 0 if none
 	PlayerTypes getLeaderID() const;																										// Exposed to Python
 	PlayerTypes getSecretaryID() const;																									// Exposed to Python
 	HandicapTypes getHandicapType() const;																							// Exposed to Python

@@ -25,8 +25,8 @@ The effect is the same as the tag with the same name in `CivicInfo` or `Building
 | `iTradeRoutes` | int | Trade routes of all cities. | start |
 | `iExpInBorderModifier` | int (%) | Combat experience within your borders. | start |
 | `YieldModifiers` | `<iYield>` list | Yield modifier (%) of all cities. | start |
-| `CapitalYieldModifiers` | `<iYield>` list | Yield modifier (%) of the capital. | start |
-| `CapitalCommerceModifiers` | `<iCommerce>` list | Commerce modifier (%) of the capital. | start |
+| `CapitalYieldModifiers` | `<iYield>` list | Yield modifier (%) of the capital. **Deprecated in v2**: write `YieldModifiers` in a `bCapital` item of [CityEffects](trait-cities.md#traitinfocityeffects). | each time |
+| `CapitalCommerceModifiers` | `<iCommerce>` list | Commerce modifier (%) of the capital. **Deprecated in v2**: write `CommerceModifiers` in a `bCapital` item of `CityEffects`. | each time |
 | `SpecialistExtraCommerces` | `<iCommerce>` list | Commerce of each specialist (of any kind). | start |
 | `SpecialistExtraYields` | `<iYield>` list | Yield of each specialist (of any kind). | start |
 | `YieldChanges` | `<iYield>` list | Yield of all cities, flat. | live |
@@ -117,13 +117,14 @@ All the lists of `<Yields>` or `<ImprovementYields>` use the order food, product
 
 ### TraitInfo/Water
 
-A node with three tags for water.
+A node with four tags for water.
 
 | Tag | Value | Meaning |
 |---|---|---|
 | `RiverEdgeYieldPercents` | `<iYield>` list | Yield by the number of the edges of a tile along which a river flows (0 to 4; only the edges between land tiles). The value is the percent of the yield for each river edge; it is multiplied by the number of edges, divided by 100 and rounded down. 100 gives +1 for each edge, 34 gives +1 for 3 edges, 50 gives +1 for 2 edges. It is added to passable tiles along a river in the territory of the player. |
 | `LakeYieldChanges` | `<iYield>` list | Yield of lake tiles in the territory of the player. A lake is a small body of water (not larger than `LAKE_MAX_AREA_SIZE`). |
 | `LakeYieldChangesPerEra` | `<iYield>` list | The same as `LakeYieldChanges`, multiplied by the present era. |
+| `LongAqueduct` | node | Aqueducts reach distant water sources (next section). |
 
 - The text of `RiverEdgeYieldPercents` shows the values for 1, 2, 3 and 4 edges, for example "Tiles with 1, 2, 3, 4 river edges: 0, 0, +1, +1 food".
 - Python: `CyPlot.getRiverEdgeCount()`, `CvTraitInfo.getRiverEdgeYieldPercent(i)`, `CyPlayer.getTraitRiverEdgeYieldPercent(eYield)`, `CvTraitInfo.getLakePlotYieldChangePerEra(eYield)`.
@@ -138,6 +139,59 @@ A node with three tags for water.
 		<iYield>1</iYield>
 	</LakeYieldChanges>
 </Water>
+```
+
+#### TraitInfo/Water/LongAqueduct
+
+The aqueduct of a city reaches a water source far away (v2).
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `BuildingClassType` | building class | It works only while the city has this building (not when obsolete). Only the aqueduct of the base game has the aqueduct graphics. |
+| `iRange` | int (at most 4) | The distance searched for a water source. |
+| `bFreshWater` | boolean | The tiles of the watercourse and the tiles next to them have fresh water, which counts for irrigation and the health of cities. |
+| `iHealthPerPlot` | int | Health of the city per tile of distance to the source (the length is 1 to 4). |
+| `PlotYieldChanges` | `<iYield>` list | Yields of your tiles on the watercourse and of the source tile at its end, once however many watercourses pass. Impassable tiles such as peaks get none. |
+
+- The **source** is the farthest peak, lake or oasis (a feature that gives fresh water) within the range. Sources behind the sea are not chosen. If there is none, an adjacent hill is a source of length 1.
+- The **watercourse** is the tiles on the straight line between the city and the source (without the two ends).
+- With several traits, `iRange` is the largest, health and yields are added, and `bFreshWater` is on if any has it.
+- Selecting a settler or your city shows the watercourse and the source on a lens. The AI counts it when it rates city sites and aqueducts.
+- `CIV4DetailManager.xml` is changed so that the graphics can stretch. Keep `AQUEDUCT_PLOT_SEARCH_DIST` at 4, the same as the largest distance of the DLL.
+- Python: `CvTraitInfo.getLongAqueductRange()`, `getLongAqueductBuildingClass()`, `isLongAqueductFreshWater()`, `getLongAqueductHealthPerPlot()`, `getLongAqueductPlotYieldChange(eYield)`, `CyCity.getAqueductLength()`, `CyPlot.isAqueduct()`.
+
+```xml
+<Water>
+	<LongAqueduct>
+		<BuildingClassType>BUILDINGCLASS_AQUEDUCT</BuildingClassType>
+		<iRange>4</iRange>
+		<bFreshWater>1</bFreshWater>
+		<iHealthPerPlot>1</iHealthPerPlot>
+		<PlotYieldChanges>
+			<iYield>0</iYield>
+			<iYield>0</iYield>
+			<iYield>1</iYield>
+		</PlotYieldChanges>
+	</LongAqueduct>
+</Water>
+```
+
+### TraitInfo/BonusCountYields
+
+As with the corporations, the yields of a city grow with the number of copies of each resource it can use (v2).
+
+- Value: a list of `<BonusCountYield>` (`<BonusType>` and `<YieldsProduced>`). The `<iYield>` values are food, production and commerce, in 1/100 as for the corporations (50 = 0.5).
+- The count includes developed resources, resources connected through the trade network and imported, and resources absorbed by a changing improvement (`Transform`).
+- Each yield is added up and then rounded up. There is no maintenance cost. The percentage modifiers of buildings apply.
+- The help shows one line per yield and value. Python: `CvTraitInfo.getBonusCountYield(iBonus, iYield)`.
+
+```xml
+<BonusCountYields>
+	<BonusCountYield>
+		<BonusType>BONUS_WHEAT</BonusType>
+		<YieldsProduced><iYield>50</iYield><iYield>0</iYield><iYield>0</iYield></YieldsProduced>
+	</BonusCountYield>
+</BonusCountYields>
 ```
 
 ### TraitInfo/BonusYieldChanges
@@ -345,10 +399,11 @@ The trait versions of the building tags with the same names. The first two use `
 
 ### TraitInfo/NearbyCityCommerce
 
-- Value: a node with `iRange` (tiles), `CommerceChanges` (`<iCommerce>` list) and `bDoubleInCapital`.
+- Value: a node with `iRange` (tiles) and `CommerceChanges` (`<iCommerce>` list).
 - Each city of the player gets the commerce for each other city of the player within `iRange` tiles. The distance is the tile distance (the same shape as the city area; a range of 3 means 37 tiles). Cities across the sea or on another continent are counted. The city itself is not.
-- With `bDoubleInCapital` 1, the value in the capital is doubled.
-- With several traits, each trait counts in its own range, and the doubling of the capital is applied for each trait before they are added.
+- Since v2 it can also be written in a `CityEffect` of [CityEffects](trait-cities.md#traitinfocityeffects). Then only the cities that meet the condition get it (the cities that are counted need not meet it).
+- With several traits or items, each counts in its own range, and they are added.
+- **`bDoubleInCapital` (deprecated in v2)**: with 1, the value in the capital is doubled. In v2, write the same `NearbyCityCommerce` once more in a `CityEffect` with `bCapital`. The old form is still read, with a line in xml.log, and it will be removed in the next release.
 - It is computed each time, and it is updated when cities are founded or lost, when the capital moves and when the trait changes.
 - The breakdown shows "nearby cities (trait)".
 
@@ -360,7 +415,6 @@ The trait versions of the building tags with the same names. The first two use `
 		<iCommerce>0</iCommerce>
 		<iCommerce>1</iCommerce>
 	</CommerceChanges>
-	<bDoubleInCapital>1</bDoubleInCapital>
 </NearbyCityCommerce>
 ```
 
@@ -399,6 +453,15 @@ The trait versions of the building tags with the same names. The first two use `
 - Value: lists of `<BonusHappinessChange>` (`<BonusType>`, `<iHappinessChange>`) and `<BonusHealthChange>` (`<BonusType>`, `<iHealthChange>`).
 - Happiness or health in all the cities that have the resource. For each resource, a positive value is happiness and a negative value is unhappiness.
 - The breakdown shows "by the resources (trait)", and the value is also in the resource list of the city screen.
+
+### TraitInfo/iBonusStackLimit
+
+- Value: int. A city with several of the same resource counts its happiness and health as many times as it has it. The value is the largest number counted (2 counts up to two). -1 means no limit, 0 (omitted) means one, as in the base game. With several traits the most generous value counts.
+- Each resource after the first counts the whole value of one (of the resource itself, of `BonusHappinessChanges` and `BonusHealthChanges` of buildings, and of the trait tags of the same names).
+- The number is what the city can use (in its trade network, including imports and corporations). Resources with `bModifierPerBonus` are not affected (they already count one by one).
+- The extra is shown in the line "from resources (trait)". It is computed each time, so it works for old saves too.
+- The AI takes into account whether it needs the extra (the room of happiness and health) when it sells and buys resources.
+- Python: `CyPlayer.getBonusStackLimit()`.
 
 ### TraitInfo/CommerceHappinesses, CommerceHealths
 

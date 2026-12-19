@@ -160,6 +160,10 @@ void CvPlot::reset(int iX, int iY, bool bConstructorCall)
 	m_iOwnershipDuration = 0;
 	m_iImprovementDuration = 0;
 	m_iUpgradeProgress = 0;
+	m_iTransformProgress = 0;	// added by this mod
+	m_iAqueductCount = 0;	// added by this mod
+	m_iFreshWaterAqueductCount = 0;	// added by this mod
+	m_iLabyrinthWalls = 0;	// added by this mod
 	m_iForceUnownedTimer = 0;
 	m_iCityRadiusCount = 0;
 	m_iRiverID = -1;
@@ -511,6 +515,204 @@ void CvPlot::doImprovementUpgrade()
 					setImprovementType(eImprovementUpdrade);
 				}
 			}
+		}
+	}
+}
+
+// Transform of the improvements (added by this mod): the turns the citizens worked the plot since the improvement was built
+int CvPlot::getTransformProgress() const
+{
+	return m_iTransformProgress;
+}
+
+// Transform of the improvements (added by this mod): turns of work left before the improvement transforms, -1 when it never does
+int CvPlot::getTransformTurnsLeft() const
+{
+	int iTurns;
+
+	if (getImprovementType() == NO_IMPROVEMENT)
+	{
+		return -1;
+	}
+
+	iTurns = GC.getGameINLINE().getImprovementTransformTurns(getImprovementType());
+	if (iTurns <= 0)
+	{
+		return -1;
+	}
+
+	return std::max(0, iTurns - getTransformProgress());
+}
+
+// Transform of the improvements (added by this mod): pCity worked the plot this turn (CvCity::doTurn, not in disorder, as the
+// improvement upgrades). The improvement transforms after Transform/iTurns such turns (game speed scaled)
+void CvPlot::doImprovementTransform(CvCity* pCity)
+{
+	int iTurns;
+
+	if (getImprovementType() == NO_IMPROVEMENT)
+	{
+		return;
+	}
+
+	iTurns = GC.getGameINLINE().getImprovementTransformTurns(getImprovementType());
+	if (iTurns <= 0)
+	{
+		return;
+	}
+
+	m_iTransformProgress++;
+	if (m_iTransformProgress >= iTurns)
+	{
+		transformImprovement(pCity);
+	}
+}
+
+// Transform of the improvements (added by this mod): the citizens worked the improvement for Transform/iTurns turns. With
+// bAbsorbBonus the bonus it provides goes from the map to pCity (CvCity::changeAbsorbedBonus). Then, one step each, the first
+// pair of PlotChanges for the plot type, of TerrainChanges for the terrain and of FeatureChanges for the feature apply, in that
+// order (a feature the new terrain cannot have goes before the feature pairs). Last, the improvement becomes NewImprovementType:
+// NONE removes it, the improvement itself stays and counts again from 0. An improvement the changed plot cannot have goes. The
+// owner gets a message when something changed.
+void CvPlot::transformImprovement(CvCity* pCity)
+{
+	ImprovementTypes eImprovement = getImprovementType();
+	ImprovementTypes eNewImprovement;
+	BonusTypes eAbsorbedBonus = NO_BONUS;
+	BonusTypes eBonus;
+	PlotTypes eOldPlotType;
+	TerrainTypes eOldTerrain;
+	FeatureTypes eOldFeature;
+	FeatureTypes eFeatureBefore;
+	FeatureTypes eNewFeature;
+	CvWString szBuffer;
+	bool bLandChanged;
+	int iI;
+
+	if (eImprovement == NO_IMPROVEMENT)
+	{
+		return;
+	}
+
+	CvImprovementInfo& kImprovement = GC.getImprovementInfo(eImprovement);
+
+	// The bonus the improvement provides, as updatePlotGroupBonus: revealed, not obsolete, the trade tech known
+	if (kImprovement.isTransformAbsorbBonus() && pCity != NULL && isOwned())
+	{
+		eBonus = getNonObsoleteBonusType(getTeam());
+		if (eBonus != NO_BONUS && kImprovement.isImprovementBonusTrade(eBonus))
+		{
+			TechTypes eTradeTech = (TechTypes)GC.getBonusInfo(eBonus).getTechCityTrade();
+			if (eTradeTech == NO_TECH || GET_TEAM(getTeam()).isHasTech(eTradeTech))
+			{
+				eAbsorbedBonus = eBonus;
+			}
+		}
+	}
+
+	if (eAbsorbedBonus != NO_BONUS)
+	{
+		setBonusType(NO_BONUS);
+		pCity->changeAbsorbedBonus(eAbsorbedBonus, 1);
+	}
+
+	eOldPlotType = getPlotType();
+	eOldTerrain = getTerrainType();
+	eOldFeature = getFeatureType();
+
+	// PlotChanges (never to water or to a peak: no area to recalculate, no unit to move)
+	for (iI = 0; iI < kImprovement.getNumTransformPlotChanges(); iI++)
+	{
+		if (kImprovement.getTransformPlotChangeFrom(iI) == eOldPlotType)
+		{
+			setPlotType((PlotTypes)kImprovement.getTransformPlotChangeTo(iI), true, true);
+			break;
+		}
+	}
+
+	// TerrainChanges (land terrains only)
+	for (iI = 0; iI < kImprovement.getNumTransformTerrainChanges(); iI++)
+	{
+		if (kImprovement.getTransformTerrainChangeFrom(iI) == eOldTerrain)
+		{
+			setTerrainType((TerrainTypes)kImprovement.getTransformTerrainChangeTo(iI), true, true);
+			break;
+		}
+	}
+
+	// A feature the changed plot cannot have goes (jungle on plains, a flatland feature on hills)
+	if (getFeatureType() != NO_FEATURE)
+	{
+		CvFeatureInfo& kFeature = GC.getFeatureInfo(getFeatureType());
+		if (isPeak() || !kFeature.isTerrain(getTerrainType()) || (kFeature.isRequiresFlatlands() && isHills()))
+		{
+			setFeatureType(NO_FEATURE);
+		}
+	}
+
+	// FeatureChanges: a new feature the plot cannot have does not appear, and the old one stays
+	eFeatureBefore = getFeatureType();
+	for (iI = 0; iI < kImprovement.getNumTransformFeatureChanges(); iI++)
+	{
+		if (kImprovement.getTransformFeatureChangeFrom(iI) == eFeatureBefore)
+		{
+			eNewFeature = (FeatureTypes)kImprovement.getTransformFeatureChangeTo(iI);
+			setFeatureType(NO_FEATURE);
+			if (eNewFeature != NO_FEATURE)
+			{
+				if (canHaveFeature(eNewFeature))
+				{
+					setFeatureType(eNewFeature);
+				}
+				else if (eFeatureBefore != NO_FEATURE)
+				{
+					setFeatureType(eFeatureBefore);
+				}
+			}
+			break;
+		}
+	}
+
+	bLandChanged = (getPlotType() != eOldPlotType || getTerrainType() != eOldTerrain || getFeatureType() != eOldFeature);
+
+	// NewImprovementType, if the changed plot can have it (a lumbermill goes with the forest)
+	eNewImprovement = (ImprovementTypes)kImprovement.getTransformImprovement();
+	if (eNewImprovement != NO_IMPROVEMENT && !canHaveImprovement(eNewImprovement, getTeam()))
+	{
+		eNewImprovement = NO_IMPROVEMENT;
+	}
+	if (eNewImprovement == eImprovement && getImprovementType() == eImprovement)
+	{
+		// setImprovementType counts again only when the improvement changes
+		m_iTransformProgress = 0;
+	}
+	else
+	{
+		setImprovementType(eNewImprovement);
+	}
+
+	if (isOwned())
+	{
+		if (eAbsorbedBonus != NO_BONUS)
+		{
+			szBuffer = gDLL->getText("TXT_KEY_MISC_IMPROVEMENT_TRANSFORM_ABSORB", pCity->getNameKey(), kImprovement.getTextKeyWide(), GC.getBonusInfo(eAbsorbedBonus).getTextKeyWide());
+			gDLL->getInterfaceIFace()->addMessage(getOwnerINLINE(), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, "AS2D_DISCOVERBONUS", MESSAGE_TYPE_MINOR_EVENT, GC.getBonusInfo(eAbsorbedBonus).getButton(), (ColorTypes)GC.getInfoTypeForString("COLOR_WHITE"), getX_INLINE(), getY_INLINE(), true, true);
+		}
+		else if (getImprovementType() != eImprovement || bLandChanged)
+		{
+			if (getImprovementType() == NO_IMPROVEMENT)
+			{
+				szBuffer = gDLL->getText("TXT_KEY_MISC_IMPROVEMENT_TRANSFORM_REMOVED", kImprovement.getTextKeyWide());
+			}
+			else if (getImprovementType() != eImprovement)
+			{
+				szBuffer = gDLL->getText("TXT_KEY_MISC_IMPROVEMENT_TRANSFORM_CHANGED", kImprovement.getTextKeyWide(), GC.getImprovementInfo(getImprovementType()).getTextKeyWide());
+			}
+			else
+			{
+				szBuffer = gDLL->getText("TXT_KEY_MISC_IMPROVEMENT_TRANSFORM_LAND", kImprovement.getTextKeyWide());
+			}
+			gDLL->getInterfaceIFace()->addMessage(getOwnerINLINE(), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, NULL, MESSAGE_TYPE_MINOR_EVENT, kImprovement.getButton(), (ColorTypes)GC.getInfoTypeForString("COLOR_WHITE"), getX_INLINE(), getY_INLINE(), true, true);
 		}
 	}
 }
@@ -1094,6 +1296,8 @@ void CvPlot::updatePlotGroupBonus(bool bAdd)
 					pPlotGroup->changeNumBonuses(((BonusTypes)iI), (GET_PLAYER(getOwnerINLINE()).getBonusImport((BonusTypes)iI) * ((bAdd) ? 1 : -1)));
 					// FreeBonuses of the traits (added by this mod): as the imported bonuses
 					pPlotGroup->changeNumBonuses(((BonusTypes)iI), (GET_PLAYER(getOwnerINLINE()).getTraitFreeBonus((BonusTypes)iI) * ((bAdd) ? 1 : -1)));
+					// Barbarian/bUseBonuses of the traits (added by this mod)
+					pPlotGroup->changeNumBonuses(((BonusTypes)iI), (GET_PLAYER(getOwnerINLINE()).getBarbarianBonus((BonusTypes)iI) * ((bAdd) ? 1 : -1)));
 				}
 			}
 		}
@@ -1403,6 +1607,12 @@ bool CvPlot::isFreshWater() const
 			if (pLoopPlot != NULL)
 			{
 				if (pLoopPlot->isLake())
+				{
+					return true;
+				}
+
+				// LongAqueduct/bFreshWater of the traits (added by this mod)
+				if (pLoopPlot->isFreshWaterAqueduct())
 				{
 					return true;
 				}
@@ -1890,6 +2100,7 @@ void CvPlot::digRiver(BuildTypes eBuild, TeamTypes eTeam)
 				if (pLoopCity != NULL)
 				{
 					pLoopCity->updateFreshWaterHealth();
+					pLoopCity->updateCityEffects();	// CityCondition/bRiver and bFreshWater of the traits
 				}
 			}
 		}
@@ -2525,6 +2736,14 @@ static int getMaxImprovementPlotVisibilityChange()
 	return std::max(0, iMaxChange);
 }
 
+// bEnemyTerritory of the improvement (added by this mod): a field fort in the territory of a team at war with eTeam. It can be
+// built there, and iDefenseModifier, iHealRateChange and iRangeDefenseModifier count for the units of eTeam on this plot. It is
+// no city for them (isCity), and the owner of the plot uses it as any improvement of its own
+bool CvPlot::isEnemyTerritoryImprovement(TeamTypes eTeam) const
+{
+	return (getImprovementType() != NO_IMPROVEMENT && GC.getImprovementInfo(getImprovementType()).isEnemyTerritory() && eTeam != NO_TEAM && getTeam() != NO_TEAM && atWar(eTeam, getTeam()));
+}
+
 // iHealRateChange and iRangeDefenseModifier of the improvements (added by this mod, as FFH2): the best value (pfValue)
 // among the improvements within their iRange of this plot (plotDistance) whose plot eTeam owns and has no enemy unit on it.
 // They do not add up, and only positive values count
@@ -2541,6 +2760,15 @@ int CvPlot::getImprovementRangeValue(TeamTypes eTeam, int (CvImprovementInfo::*p
 	if (iMaxRange < 0 || eTeam == NO_TEAM)
 	{
 		return 0;
+	}
+
+	// bEnemyTerritory: on the plot itself, in enemy territory and in no territory
+	if (getImprovementType() != NO_IMPROVEMENT && GC.getImprovementInfo(getImprovementType()).isEnemyTerritory())
+	{
+		if (getTeam() == NO_TEAM || isEnemyTerritoryImprovement(eTeam))
+		{
+			iBest = std::max(0, (GC.getImprovementInfo(getImprovementType()).*pfValue)());
+		}
 	}
 
 	for (iDX = -iMaxRange; iDX <= iMaxRange; iDX++)
@@ -2832,8 +3060,8 @@ bool CvPlot::canHaveImprovement(ImprovementTypes eImprovement, TeamTypes eTeam, 
 		return false;
 	}
 
-	// bMakesPassable is for such plots, and iUniqueChance can place a landmark on them (changed by this mod)
-	if (isImpassable() && !GC.getImprovementInfo(eImprovement).isMakesPassable() && GC.getImprovementInfo(eImprovement).getUniqueChance() == 0)
+	// bMakesPassable and bTunnel are for such plots, and iUniqueChance can place a landmark on them (changed by this mod)
+	if (isImpassable() && !GC.getImprovementInfo(eImprovement).isMakesPassable() && !GC.getImprovementInfo(eImprovement).isTunnel() && GC.getImprovementInfo(eImprovement).getUniqueChance() == 0)
 	{
 		return false;
 	}
@@ -2887,8 +3115,8 @@ bool CvPlot::canHaveImprovement(ImprovementTypes eImprovement, TeamTypes eTeam, 
 	}
 
 	// TERRAIN_PEAK stands for peak plots, which have another terrain under the peak (added by this mod). Only bMakesPassable
-	// improvements get here on such plots
-	if (GC.getImprovementInfo(eImprovement).getTerrainMakesValid(isPeak() ? (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true) : getTerrainType()))
+	// and bTunnel improvements get here on such plots
+	if (GC.getImprovementInfo(eImprovement).getTerrainMakesValid(isPeak() ? getPeakTerrain() : getTerrainType()))
 	{
 		bValid = true;
 	}
@@ -3028,7 +3256,8 @@ bool CvPlot::canBuild(BuildTypes eBuild, PlayerTypes ePlayer, bool bTestVisible)
 				//outside borders can't be built in other's culture
 				if (GC.getImprovementInfo(eImprovement).isOutsideBorders())
 				{
-					if (getTeam() != NO_TEAM)
+					// bEnemyTerritory (added by this mod): also in the territory of a team we are at war with
+					if (getTeam() != NO_TEAM && !(GC.getImprovementInfo(eImprovement).isEnemyTerritory() && atWar(GET_PLAYER(ePlayer).getTeam(), getTeam())))
 					{
 						return false;
 					}
@@ -3172,29 +3401,46 @@ int CvPlot::getBuildTime(BuildTypes eBuild) const
 int CvPlot::getBuildTurnsLeft(BuildTypes eBuild, int iNowExtra, int iThenExtra) const
 {
 	CLLNode<IDInfo>* pUnitNode;
+	const CvPlot* pLoopPlot;
 	CvUnit* pLoopUnit;
 	int iNowBuildRate;
 	int iThenBuildRate;
 	int iBuildLeft;
 	int iTurnsLeft;
+	int iNumPlots;
+	int iI;
 
 	iNowBuildRate = iNowExtra;
 	iThenBuildRate = iThenExtra;
 
-	pUnitNode = headUnitNode();
+	// The workers on this plot, and for a build with bFromAdjacentPlot also on the adjacent ones, that work on this plot
+	// (changed by this mod)
+	iNumPlots = (GC.getBuildInfo(eBuild).isFromAdjacentPlot() ? (NUM_DIRECTION_TYPES + 1) : 1);
 
-	while (pUnitNode != NULL)
+	for (iI = 0; iI < iNumPlots; iI++)
 	{
-		pLoopUnit = ::getUnit(pUnitNode->m_data);
-		pUnitNode = nextUnitNode(pUnitNode);
+		pLoopPlot = ((iI == 0) ? this : plotDirection(getX_INLINE(), getY_INLINE(), (DirectionTypes)(iI - 1)));
 
-		if (pLoopUnit->getBuildType() == eBuild)
+		if (pLoopPlot == NULL)
 		{
-			if (pLoopUnit->canMove())
+			continue;
+		}
+
+		pUnitNode = pLoopPlot->headUnitNode();
+
+		while (pUnitNode != NULL)
+		{
+			pLoopUnit = ::getUnit(pUnitNode->m_data);
+			pUnitNode = pLoopPlot->nextUnitNode(pUnitNode);
+
+			if (pLoopUnit->getBuildType() == eBuild && pLoopUnit->getBuildPlot() == this)
 			{
-				iNowBuildRate += pLoopUnit->workRate(false);
+				if (pLoopUnit->canMove())
+				{
+					iNowBuildRate += pLoopUnit->workRate(false);
+				}
+				iThenBuildRate += pLoopUnit->workRate(true);
 			}
-			iThenBuildRate += pLoopUnit->workRate(true);
 		}
 	}
 
@@ -3451,7 +3697,8 @@ int CvPlot::defenseModifier(TeamTypes eDefender, bool bIgnoreBuilding, bool bHel
 
 	if (eImprovement != NO_IMPROVEMENT)
 	{
-		if (eDefender != NO_TEAM && (getTeam() == NO_TEAM || GET_TEAM(eDefender).isFriendlyTerritory(getTeam())))
+		// bEnemyTerritory added by this mod
+		if (eDefender != NO_TEAM && (getTeam() == NO_TEAM || GET_TEAM(eDefender).isFriendlyTerritory(getTeam()) || (GC.getImprovementInfo(eImprovement).isEnemyTerritory() && atWar(eDefender, getTeam()))))
 		{
 			iModifier += GC.getImprovementInfo(eImprovement).getDefenseModifier();
 		}
@@ -3518,6 +3765,13 @@ int CvPlot::movementCost(const CvUnit* pUnit, const CvPlot* pFromPlot) const
 	}
 
 	FAssert(pUnit->getDomainType() != DOMAIN_IMMOBILE);
+
+	// Through a tunnel (bTunnel of the improvements, added by this mod): from peak to peak of a range with two entrances, no
+	// moves (the least cost). Entering an entrance and leaving the range cost as usual
+	if (pUnit->canUseTunnel(this) && pUnit->canUseTunnel(pFromPlot))
+	{
+		return 1;
+	}
 
 	if (pUnit->ignoreTerrainCost())
 	{
@@ -4020,6 +4274,45 @@ bool CvPlot::isVisibleToCivTeam() const
 }
 
 
+// Barbarian/bSpawnInSight of the traits (added by this mod): as isVisibleToCivTeam, without those teams
+bool CvPlot::isVisibleToSpawnBlockingTeam() const
+{
+	int iI;
+
+	for (iI = 0; iI < MAX_CIV_TEAMS; ++iI)
+	{
+		if (GET_TEAM((TeamTypes)iI).isAlive() && isVisible(((TeamTypes)iI), false) && !GET_TEAM((TeamTypes)iI).isBarbarianSpawnInSight())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+
+// Barbarian/bSpawnInSight of the traits (added by this mod): whether a unit of a team without it is here
+bool CvPlot::isSpawnBlockingUnit() const
+{
+	CLLNode<IDInfo>* pUnitNode;
+	CvUnit* pLoopUnit;
+
+	pUnitNode = headUnitNode();
+	while (pUnitNode != NULL)
+	{
+		pLoopUnit = ::getUnit(pUnitNode->m_data);
+		pUnitNode = nextUnitNode(pUnitNode);
+
+		if (pLoopUnit != NULL && !GET_TEAM(pLoopUnit->getTeam()).isBarbarianSpawnInSight())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+
 bool CvPlot::isVisibleToWatchingHuman() const
 {
 	int iI;
@@ -4425,6 +4718,13 @@ bool CvPlot::isNetworkRoute(TeamTypes eTeam) const
 		return true;
 	}
 
+	// The peaks of a range with tunnels count as routes (bTunnel, added by this mod). Joined to other plots only at the
+	// entrances (isTradeNetworkConnected)
+	if (isTunnelActive())
+	{
+		return true;
+	}
+
 	return (eTeam != NO_TEAM && getTeam() == eTeam && getFeatureRouteType() != NO_ROUTE);
 }
 
@@ -4433,28 +4733,16 @@ bool CvPlot::isNetworkRoute(TeamTypes eTeam) const
 // peak plots, as for the trait TerrainYieldChanges
 static bool isPlotShapeTerrainTrade(const CvPlot* pPlot, TeamTypes eTeam)
 {
-	TerrainTypes eShapeTerrain;
-
-	if (pPlot->isPeak())
-	{
-		eShapeTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
-	}
-	else if (pPlot->isHills())
-	{
-		eShapeTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
-	}
-	else
-	{
-		return false;
-	}
+	TerrainTypes eShapeTerrain = pPlot->getShapeTerrain();
 
 	return ((eShapeTerrain != NO_TERRAIN) && GET_TEAM(eTeam).isTerrainTrade(eShapeTerrain));
 }
 
 bool CvPlot::isTradeNetworkImpassable(TeamTypes eTeam) const
 {
-	// isImprovementPassable added by this mod; and a peak whose TERRAIN_PEAK connects the trade network (traits, added by this mod)
-	return (isImpassable() && !isImprovementPassable() && !isRiverNetwork(eTeam) && !(isPeak() && isPlotShapeTerrainTrade(this, eTeam)));
+	// isImprovementPassable added by this mod; and a peak whose TERRAIN_PEAK connects the trade network (traits, added by this
+	// mod), or that has tunnels (bTunnel, added by this mod)
+	return (isImpassable() && !isImprovementPassable() && !isRiverNetwork(eTeam) && !(isPeak() && isPlotShapeTerrainTrade(this, eTeam)) && !isTunnelActive());
 }
 
 bool CvPlot::isRiverNetwork(TeamTypes eTeam) const
@@ -4580,10 +4868,11 @@ bool CvPlot::isTradeNetworkConnected(const CvPlot* pPlot, TeamTypes eTeam) const
 		}
 	}
 
-	// Features that count as routes too (FeatureRoutes, added by this mod)
+	// Features that count as routes too (FeatureRoutes, added by this mod). The peaks with tunnels join other plots only at
+	// the entrances (isTunnelStep, added by this mod)
 	if (isNetworkRoute(eTeam))
 	{
-		if (pPlot->isNetworkRoute(eTeam))
+		if (pPlot->isNetworkRoute(eTeam) && isTunnelStep(pPlot))
 		{
 			return true;
 		}
@@ -4683,6 +4972,71 @@ bool CvPlot::isValidDomainForAction(const CvUnit& unit) const
 bool CvPlot::isImprovementPassable() const
 {
 	return (getImprovementType() != NO_IMPROVEMENT && GC.getImprovementInfo(getImprovementType()).isMakesPassable());
+}
+
+// Tunnels through the mountain ranges (bTunnel of the improvements, added by this mod). A range is the peaks joined to each
+// other (CvMap::calculatePeakRanges). With two entrances or more, its peaks are passable for the land units that can use the
+// tunnel there (CvUnit::canUseTunnel: as roads, not in the territory of an enemy at war without isEnemyRoute), at the least
+// cost, but they cannot stop there; they count as routes for the trade network. Units and the trade network go between the
+// range and the other plots only at an entrance.
+bool CvPlot::isTunnelEntrance() const
+{
+	return (isPeak() && getImprovementType() != NO_IMPROVEMENT && GC.getImprovementInfo(getImprovementType()).isTunnel());
+}
+
+int CvPlot::getPeakRangeTunnels() const
+{
+	if (!isPeak())
+	{
+		return 0;
+	}
+
+	return GC.getMapINLINE().getPeakRangeTunnels(GC.getMapINLINE().getPlotPeakRange(GC.getMapINLINE().plotNumINLINE(getX_INLINE(), getY_INLINE())));
+}
+
+bool CvPlot::isTunnelActive() const
+{
+	return (isPeak() && getPeakRangeTunnels() >= 2);
+}
+
+// A step between this plot and the adjacent pToPlot, for the units that go through the tunnel and for the trade network:
+// within a range, or at an entrance
+bool CvPlot::isTunnelStep(const CvPlot* pToPlot) const
+{
+	bool bFrom = isTunnelActive();
+	bool bTo = pToPlot->isTunnelActive();
+
+	if (bFrom == bTo)
+	{
+		return true;	// both in the range (adjacent peaks are in the same one), or neither
+	}
+
+	return (bFrom ? isTunnelEntrance() : pToPlot->isTunnelEntrance());
+}
+
+// After a tunnel entrance or a peak changes: the ranges, the trade network of every player and the paths
+void CvPlot::updateTunnels()
+{
+	int iI;
+
+	GC.getMapINLINE().setPeakRangesDirty();
+
+	// Building the map: the plot groups and the paths come later
+	if (!GC.getGameINLINE().isFinalInitialized())
+	{
+		return;
+	}
+
+	for (iI = 0; iI < MAX_PLAYERS; iI++)
+	{
+		if (GET_PLAYER((PlayerTypes)iI).isAlive())
+		{
+			GET_PLAYER((PlayerTypes)iI).updatePlotGroups();
+		}
+	}
+
+	gDLL->getFAStarIFace()->ForceReset(&GC.getPathFinder());
+	gDLL->getFAStarIFace()->ForceReset(&GC.getInterfacePathFinder());
 }
 
 
@@ -5496,6 +5850,9 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 
 	if (getOwnerINLINE() != eNewValue)
 	{
+		// Labyrinth (added by this mod): the walls of a plot go with its owner
+		clearLabyrinthWalls();
+
 		GC.getGameINLINE().addReplayMessage(REPLAY_MESSAGE_PLOT_OWNER_CHANGE, eNewValue, (char*)NULL, getX_INLINE(), getY_INLINE());
 
 		pOldCity = getPlotCity();
@@ -5680,6 +6037,7 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 
 			updateIrrigated();
 			updateYield();
+			updateAdjacentPlotYields(NO_IMPROVEMENT);	// AdjacentPlotYieldChanges (added by this mod)
 
 			if (bUpdatePlotGroup)
 			{
@@ -5755,6 +6113,24 @@ bool CvPlot::isPeak() const
 }
 
 
+// The terrain that stands for the shape of the plot in the tags of this mod (added by this mod): TERRAIN_PEAK for a peak,
+// TERRAIN_HILL for a hill, NO_TERRAIN for flat land and water
+TerrainTypes CvPlot::getShapeTerrain() const
+{
+	if (isPeak())
+	{
+		return getPeakTerrain();
+	}
+
+	if (isHills())
+	{
+		return getHillTerrain();
+	}
+
+	return NO_TERRAIN;
+}
+
+
 void CvPlot::setPlotType(PlotTypes eNewValue, bool bRecalculate, bool bRebuildGraphics)
 {
 	CvArea* pNewArea;
@@ -5777,7 +6153,15 @@ void CvPlot::setPlotType(PlotTypes eNewValue, bool bRecalculate, bool bRebuildGr
 
 		updateSeeFromSight(false, true);
 
+		// The mountain ranges of the tunnels (added by this mod)
+		bool bPeakChange = ((getPlotType() == PLOT_PEAK) != (eNewValue == PLOT_PEAK));
+
 		m_ePlotType = eNewValue;
+
+		if (bPeakChange)
+		{
+			updateTunnels();
+		}
 
 		updateYield();
 		updatePlotGroup();
@@ -5991,7 +6375,7 @@ void CvPlot::setPlotType(PlotTypes eNewValue, bool bRecalculate, bool bRebuildGr
 			//gDLL->getEngineIFace()->SetDirty(GlobeTexture_DIRTY_BIT, true);
 
 			updateFeatureSymbol();
-			setLayoutDirty(true);
+			recreatePlotBuilder();	// changed by this mod: was setLayoutDirty(true)
 			updateRouteSymbol(false, true);
 			updateRiverSymbol(false, true);
 		}
@@ -6044,6 +6428,7 @@ void CvPlot::setTerrainType(TerrainTypes eNewValue, bool bRecalculate, bool bReb
 			gDLL->getEngineIFace()->RebuildPlot(getX_INLINE(), getY_INLINE(),false,true);
 			//gDLL->getEngineIFace()->SetDirty(MinimapTexture_DIRTY_BIT, true); //minimap does a partial update
 			//gDLL->getEngineIFace()->SetDirty(GlobeTexture_DIRTY_BIT, true);
+			recreatePlotBuilder();	// added by this mod
 		}
 
 		if (GC.getTerrainInfo(getTerrainType()).isWater() != isWater())
@@ -6294,6 +6679,8 @@ void CvPlot::setBonusType(BonusTypes eNewValue)
 		updateYield();
 
 		setLayoutDirty(true);
+		// The plots beside draw the walls on the edges of a plot with a bonus (added by this mod: CvPlot::getEdgeWallPicture)
+		setEdgeWallLayoutDirty();
 		
 		gDLL->getInterfaceIFace()->setDirty(GlobeLayer_DIRTY_BIT, true);
 	}
@@ -6359,6 +6746,7 @@ void CvPlot::setImprovementType(ImprovementTypes eNewValue)
 		}
 
 		setUpgradeProgress(0);
+		m_iTransformProgress = 0;	// Transform of the improvements (added by this mod)
 
 		for (iI = 0; iI < MAX_TEAMS; ++iI)
 		{
@@ -6388,6 +6776,13 @@ void CvPlot::setImprovementType(ImprovementTypes eNewValue)
 
 		// The improvements around that count this one (AdjacentImprovementYieldChanges, added by this mod)
 		updateAdjacentImprovementYields();
+		updateAdjacentPlotYields(eOldImprovement);	// AdjacentPlotYieldChanges (added by this mod)
+
+		// Tunnel entrances (bTunnel, added by this mod)
+		if ((eOldImprovement != NO_IMPROVEMENT && GC.getImprovementInfo(eOldImprovement).isTunnel()) || (eNewValue != NO_IMPROVEMENT && GC.getImprovementInfo(eNewValue).isTunnel()))
+		{
+			updateTunnels();
+		}
 
 		// isTradeNetworkImpassable depends on it (added by this mod)
 		if ((eOldImprovement != NO_IMPROVEMENT && GC.getImprovementInfo(eOldImprovement).isMakesPassable()) || isImprovementPassable())
@@ -7028,6 +7423,85 @@ void CvPlot::updateAdjacentImprovementYields()
 	}
 }
 
+// AdjacentPlotYieldChanges of the improvements on the adjacent plots of ePlayer (added by this mod). The terrain of this plot
+// counts, and TERRAIN_HILL / TERRAIN_PEAK for hill and peak plots. bDisplay: what the active team has seen
+int CvPlot::getAdjacentPlotYieldChange(YieldTypes eYield, PlayerTypes ePlayer, bool bDisplay) const
+{
+	CvPlot* pAdjacentPlot;
+	ImprovementTypes eAdjacentImprovement;
+	PlayerTypes eAdjacentOwner;
+	TerrainTypes eShapeTerrain;
+	int iYield = 0;
+	int iI;
+
+	if (ePlayer == NO_PLAYER)
+	{
+		return 0;
+	}
+
+	eShapeTerrain = getShapeTerrain();
+
+	for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
+	{
+		pAdjacentPlot = plotDirection(getX_INLINE(), getY_INLINE(), ((DirectionTypes)iI));
+		if (pAdjacentPlot == NULL)
+		{
+			continue;
+		}
+
+		if (bDisplay)
+		{
+			eAdjacentImprovement = pAdjacentPlot->getRevealedImprovementType(GC.getGameINLINE().getActiveTeam(), false);
+			eAdjacentOwner = pAdjacentPlot->getRevealedOwner(GC.getGameINLINE().getActiveTeam(), false);
+		}
+		else
+		{
+			eAdjacentImprovement = pAdjacentPlot->getImprovementType();
+			eAdjacentOwner = pAdjacentPlot->getOwnerINLINE();
+		}
+
+		if (eAdjacentImprovement == NO_IMPROVEMENT || eAdjacentOwner != ePlayer || !GC.getImprovementInfo(eAdjacentImprovement).isAdjacentPlotYieldChanges())
+		{
+			continue;
+		}
+
+		CvImprovementInfo& kImprovement = GC.getImprovementInfo(eAdjacentImprovement);
+		if (!isPeak())
+		{
+			iYield += kImprovement.getAdjacentPlotYieldChange(getTerrainType(), eYield);
+		}
+		if (eShapeTerrain != NO_TERRAIN)
+		{
+			iYield += kImprovement.getAdjacentPlotYieldChange(eShapeTerrain, eYield);
+		}
+	}
+
+	return iYield;
+}
+
+// The yields of the adjacent plots, when the improvement or the owner of this plot changes (AdjacentPlotYieldChanges, added by
+// this mod). eOldImprovement: the improvement before the change, or NO_IMPROVEMENT
+void CvPlot::updateAdjacentPlotYields(ImprovementTypes eOldImprovement)
+{
+	CvPlot* pAdjacentPlot;
+	int iI;
+
+	if ((eOldImprovement == NO_IMPROVEMENT || !GC.getImprovementInfo(eOldImprovement).isAdjacentPlotYieldChanges()) &&
+		(getImprovementType() == NO_IMPROVEMENT || !GC.getImprovementInfo(getImprovementType()).isAdjacentPlotYieldChanges()))
+	{
+		return;
+	}
+
+	for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
+	{
+		pAdjacentPlot = plotDirection(getX_INLINE(), getY_INLINE(), ((DirectionTypes)iI));
+		if (pAdjacentPlot != NULL)
+		{
+			pAdjacentPlot->updateYield();
+		}
+	}
+}
+
 // The limits on the number of an improvement (added by this mod), checked when a build starts and each turn of it
 // (CvPlot::canBuild without bTestVisible; upgrades of improvements are not checked). The same line counts: a hamlet for a
 // cottage.
@@ -7308,6 +7782,7 @@ int CvPlot::calculateYield(YieldTypes eYield, bool bDisplay) const
 	if (ePlayer != NO_PLAYER)
 	{
 		iYield += calculateTraitYieldChange(eYield, ePlayer);
+		iYield += getAdjacentPlotYieldChange(eYield, ePlayer, bDisplay);	// AdjacentPlotYieldChanges (added by this mod)
 
 		pCity = getPlotCity();
 
@@ -7402,7 +7877,7 @@ int CvPlot::calculateTraitYieldChange(YieldTypes eYield, PlayerTypes ePlayer) co
 
 	if (isPeak())
 	{
-		ePeakTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_PEAK", true);
+		ePeakTerrain = getPeakTerrain();
 		if (ePeakTerrain != NO_TERRAIN)
 		{
 			iYield += kPlayer.getTraitTerrainYieldChange(ePeakTerrain, eYield);
@@ -7417,7 +7892,7 @@ int CvPlot::calculateTraitYieldChange(YieldTypes eYield, PlayerTypes ePlayer) co
 
 		if (isHills())
 		{
-			eHillTerrain = (TerrainTypes)GC.getInfoTypeForString("TERRAIN_HILL", true);
+			eHillTerrain = getHillTerrain();
 			if (eHillTerrain != NO_TERRAIN)
 			{
 				iYield += kPlayer.getTraitTerrainYieldChange(eHillTerrain, eYield);
@@ -7449,6 +7924,8 @@ int CvPlot::calculateTraitYieldChange(YieldTypes eYield, PlayerTypes ePlayer) co
 		iYield += kPlayer.getTraitLakePlotYieldChange(eYield);
 		iYield += kPlayer.getTraitLakePlotYieldChangePerEra(eYield) * kPlayer.getCurrentEra();	// LakePlotYieldChangesPerEra (added by this mod)
 	}
+
+	iYield += getAqueductYieldChange(eYield, ePlayer);	// LongAqueduct/PlotYieldChanges (added by this mod)
 
 	// BonusYieldChanges: a bonus the owner can see (its tech reveals it)
 	if (getBonusType(kPlayer.getTeam()) != NO_BONUS)
@@ -9807,7 +10284,7 @@ void CvPlot::doCulture()
 							// warning revolts (added by this mod)
 							if (pCity->isBarbarian() || (!(GC.getGameINLINE().isOption(GAMEOPTION_NO_CITY_FLIPPING)) && !(GET_PLAYER(getOwnerINLINE()).isNoCultureFlip()) && (GC.getGameINLINE().isOption(GAMEOPTION_FLIPPING_AFTER_CONQUEST) || !(pCity->isEverOwned(eCulturalOwner))) && (GET_PLAYER(eCulturalOwner).isInstantCultureFlip() || (pCity->getNumRevolts(eCulturalOwner) >= GC.getDefineINT("NUM_WARNING_REVOLTS")))))
 							{
-								if (GC.getGameINLINE().isOption(GAMEOPTION_ONE_CITY_CHALLENGE) && GET_PLAYER(eCulturalOwner).isHuman())
+								if (GET_PLAYER(eCulturalOwner).isOneCityChallenge())
 								{
 									pCity->kill(true);
 								}
@@ -9901,52 +10378,7 @@ void CvPlot::processArea(CvArea* pArea, int iChange)
 
 	if (pCity != NULL)
 	{
-		// XXX make sure all of this (esp. the changePower()) syncs up...
-		pArea->changePower(pCity->getOwnerINLINE(), (getPopulationPower(pCity->getPopulation()) * iChange));
-
-		pArea->changeCitiesPerPlayer(pCity->getOwnerINLINE(), iChange);
-		pArea->changePopulationPerPlayer(pCity->getOwnerINLINE(), (pCity->getPopulation() * iChange));
-
-		for (iI = 0; iI < GC.getNumBuildingInfos(); ++iI)
-		{
-			if (pCity->getNumActiveBuilding((BuildingTypes)iI) > 0)
-			{
-				pArea->changePower(pCity->getOwnerINLINE(), (GC.getBuildingInfo((BuildingTypes)iI).getPowerValue() * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-
-				if (GC.getBuildingInfo((BuildingTypes) iI).getAreaHealth() > 0)
-				{
-					pArea->changeBuildingGoodHealth(pCity->getOwnerINLINE(), (GC.getBuildingInfo((BuildingTypes)iI).getAreaHealth() * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-				}
-				else
-				{
-					pArea->changeBuildingBadHealth(pCity->getOwnerINLINE(), (GC.getBuildingInfo((BuildingTypes)iI).getAreaHealth() * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-				}
-				pArea->changeBuildingHappiness(pCity->getOwnerINLINE(), (GC.getBuildingInfo((BuildingTypes)iI).getAreaHappiness() * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-				pArea->changeFreeSpecialist(pCity->getOwnerINLINE(), (GC.getBuildingInfo((BuildingTypes)iI).getAreaFreeSpecialist() * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-
-				pArea->changeCleanPowerCount(pCity->getTeam(), ((GC.getBuildingInfo((BuildingTypes)iI).isAreaCleanPower()) ? iChange * pCity->getNumActiveBuilding((BuildingTypes)iI) : 0));
-
-				pArea->changeBorderObstacleCount(pCity->getTeam(), ((GC.getBuildingInfo((BuildingTypes)iI).isAreaBorderObstacle()) ? iChange * pCity->getNumActiveBuilding((BuildingTypes)iI) : 0));
-
-				for (iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
-				{
-					pArea->changeYieldRateModifier(pCity->getOwnerINLINE(), ((YieldTypes)iJ), (GC.getBuildingInfo((BuildingTypes)iI).getAreaYieldModifier(iJ) * iChange * pCity->getNumActiveBuilding((BuildingTypes)iI)));
-				}
-			}
-		}
-
-		for (iI = 0; iI < NUM_UNITAI_TYPES; ++iI)
-		{
-			pArea->changeNumTrainAIUnits(pCity->getOwnerINLINE(), ((UnitAITypes)iI), (pCity->getNumTrainUnitAI((UnitAITypes)iI) * iChange));
-		}
-
-		for (iI = 0; iI < MAX_PLAYERS; ++iI)
-		{
-			if (pArea->getTargetCity((PlayerTypes)iI) == pCity)
-			{
-				pArea->setTargetCity(((PlayerTypes)iI), NULL);
-			}
-		}
+		pCity->changeAreaCounts(pArea, iChange);	// added by this mod (also for a city that moves to another area)
 	}
 }
 
@@ -10214,6 +10646,25 @@ void CvPlot::read(FDataStreamBase* pStream)
 	}
 
 	m_units.Read(pStream);
+
+	// uiFlag < 1: saved before Transform of the improvements existed (added by this mod)
+	if (uiFlag > 0)
+	{
+		pStream->Read(&m_iTransformProgress);
+	}
+
+	// uiFlag < 2: saved before LongAqueduct of the traits existed (added by this mod)
+	if (uiFlag > 1)
+	{
+		pStream->Read(&m_iAqueductCount);
+		pStream->Read(&m_iFreshWaterAqueductCount);
+	}
+
+	// uiFlag < 3: saved before the labyrinth existed (added by this mod)
+	if (uiFlag > 2)
+	{
+		pStream->Read(&m_iLabyrinthWalls);
+	}
 }
 
 //
@@ -10224,7 +10675,7 @@ void CvPlot::write(FDataStreamBase* pStream)
 {
 	uint iI;
 
-	uint uiFlag=0;
+	uint uiFlag=3;	// 1: m_iTransformProgress, 2: m_iAqueductCount, m_iFreshWaterAqueductCount, 3: m_iLabyrinthWalls (added by this mod)
 	pStream->Write(uiFlag);		// flag for expansion
 
 	pStream->Write(m_iX);
@@ -10447,6 +10898,10 @@ void CvPlot::write(FDataStreamBase* pStream)
 	}
 
 	m_units.Write(pStream);
+	pStream->Write(m_iTransformProgress);	// added by this mod
+	pStream->Write(m_iAqueductCount);	// added by this mod
+	pStream->Write(m_iFreshWaterAqueductCount);	// added by this mod
+	pStream->Write(m_iLabyrinthWalls);	// added by this mod
 }
 
 void CvPlot::setLayoutDirty(bool bDirty)
@@ -10484,6 +10939,25 @@ bool CvPlot::updatePlotBuilder()
 	}
 
 	return false;
+}
+
+// The plot builder lays out the improvement and the bonus of the plot (CIV4PlotLSystem.xml) on the ground it was made on.
+// When the plot type or the terrain changes and the ground is rebuilt, a new one: the old one left the improvement at the
+// old height (sunk into hills that rose) and lost the crops of a farm, also when a farm was built there later (added by this
+// mod)
+void CvPlot::recreatePlotBuilder()
+{
+	if (m_pPlotBuilder != NULL)
+	{
+		gDLL->getPlotBuilderIFace()->destroy(m_pPlotBuilder);
+		m_pPlotBuilder = NULL;
+		if (!updatePlotBuilder())
+		{
+			m_bPlotLayoutDirty = false;
+		}
+	}
+
+	setLayoutDirty(true);
 }
 
 bool CvPlot::isLayoutDirty() const
@@ -10556,14 +11030,7 @@ void CvPlot::getVisibleBonusState(BonusTypes& eType, bool& bImproved, bool& bWor
 		return;
 	}
 
-	if (GC.getGameINLINE().isDebugMode())
-	{
-		eType = getBonusType();
-	}
-	else if (isRevealed(GC.getGameINLINE().getActiveTeam(), false))
-	{
-		eType = getBonusType(GC.getGameINLINE().getActiveTeam());
-	}
+	eType = getActiveVisibleBonusType();	// changed by this mod: moved there
 
 	// improved and worked states ...
 	if (eType != NO_BONUS)
@@ -10576,6 +11043,34 @@ void CvPlot::getVisibleBonusState(BonusTypes& eType, bool& bImproved, bool& bWor
 			bWorked = isBeingWorked();
 		}
 	}
+	// The walls on the edges of a plot without a bonus (added by this mod) are drawn as its bonus, beside the improvement
+	// (CvLabyrinth.cpp)
+	else
+	{
+		eType = getVisibleEdgeWallBonus();
+	}
+}
+
+// The bonus the active team sees on the plot, all of them in the debug mode (added by this mod: from getVisibleBonusState)
+BonusTypes CvPlot::getActiveVisibleBonusType() const
+{
+	TeamTypes eActiveTeam = GC.getGameINLINE().getActiveTeam();
+
+	if (eActiveTeam == NO_TEAM)
+	{
+		return NO_BONUS;
+	}
+
+	if (GC.getGameINLINE().isDebugMode())
+	{
+		return getBonusType();
+	}
+	else if (isRevealed(eActiveTeam, false))
+	{
+		return getBonusType(eActiveTeam);
+	}
+
+	return NO_BONUS;
 }
 
 bool CvPlot::shouldUsePlotBuilder()
@@ -11335,20 +11830,7 @@ int CvPlot::get3DAudioScriptFootstepIndex(int iFootstepTag) const
 	return -1;
 }
 
-float CvPlot::getAqueductSourceWeight() const
-{
-	float fWeight = 0.0f;
-	if (isLake() || isPeak() || (getFeatureType() != NO_FEATURE && GC.getFeatureInfo(getFeatureType()).isAddsFreshWater()))
-	{
-		fWeight = 1.0f;
-	}
-	else if (isHills())
-	{
-		fWeight = 0.67f;
-	}
-
-	return fWeight;
-}
+// CvPlot::getAqueductSourceWeight is in CvAqueduct.cpp (changed by this mod)
 
 bool CvPlot::shouldDisplayBridge(CvPlot* pToPlot, PlayerTypes ePlayer) const
 {

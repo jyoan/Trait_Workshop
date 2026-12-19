@@ -1515,6 +1515,24 @@ const std::vector<int>& CvTechInfo::getFreeTraitsVector() const
 	return m_aiFreeTraits;
 }
 
+// DisableTraits (added by this mod): for a team with a player of these traits the tech does not exist
+int CvTechInfo::getNumDisableTraits() const
+{
+	return (int)m_aiDisableTraits.size();
+}
+
+int CvTechInfo::getDisableTraits(int i) const
+{
+	FAssertMsg(i < getNumDisableTraits(), "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return (i > -1 && i < getNumDisableTraits()) ? m_aiDisableTraits[i] : -1;
+}
+
+const std::vector<int>& CvTechInfo::getDisableTraitsVector() const
+{
+	return m_aiDisableTraits;
+}
+
 static void readPrereqOrTraits(FDataStreamBase* stream, std::vector<int>& aiPrereqOrTraits);	// added by this mod
 static void writePrereqOrTraits(FDataStreamBase* stream, const std::vector<int>& aiPrereqOrTraits);	// added by this mod
 
@@ -1620,6 +1638,23 @@ void CvTechInfo::read(FDataStreamBase* stream)
 	{
 		stream->ReadString(m_szPyOnDiscovered);
 	}
+
+	// uiFlag < 3: cache written before DisableTraits existed (added by this mod). Strings, as the FreeTraits
+	m_aszDisableTraitTypes.clear();
+	m_aiDisableTraits.clear();
+	if (uiFlag > 2)
+	{
+		int iNumTypes;
+		int iType;
+		CvString szType;
+
+		stream->Read(&iNumTypes);
+		for (iType = 0; iType < iNumTypes; iType++)
+		{
+			stream->ReadString(szType);
+			m_aszDisableTraitTypes.push_back(szType);
+		}
+	}
 }
 
 void CvTechInfo::write(FDataStreamBase* stream)
@@ -1628,7 +1663,7 @@ void CvTechInfo::write(FDataStreamBase* stream)
 
 	CvInfoBase::write(stream);
 
-	uint uiFlag=2;	// 1: FreeTraits, 2: PyOnDiscovered (added by this mod)
+	uint uiFlag=3;	// 1: FreeTraits, 2: PyOnDiscovered, 3: DisableTraits (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iAdvisorType);
@@ -1686,6 +1721,11 @@ void CvTechInfo::write(FDataStreamBase* stream)
 		stream->WriteString(m_aszFreeTraitTypes[iType]);
 	}
 	stream->WriteString(m_szPyOnDiscovered);
+	stream->Write((int)m_aszDisableTraitTypes.size());
+	for (iType = 0; iType < (int)m_aszDisableTraitTypes.size(); iType++)
+	{
+		stream->WriteString(m_aszDisableTraitTypes[iType]);
+	}
 }
 
 bool CvTechInfo::read(CvXMLLoadUtility* pXML)
@@ -1769,6 +1809,7 @@ bool CvTechInfo::read(CvXMLLoadUtility* pXML)
 
 	// Traits are loaded after techs: readPass3() finds the types
 	readTypeList(pXML, "FreeTraits", m_aszFreeTraitTypes);
+	readTypeList(pXML, "DisableTraits", m_aszDisableTraitTypes);
 
 	return true;
 }
@@ -1840,33 +1881,40 @@ bool CvTechInfo::readPass2(CvXMLLoadUtility* pXML)
 	return true;
 }
 
-// Traits are loaded after techs (CvXMLLoadUtility::LoadPreMenuGlobals calls this after them, also when the techs come
-// from the cache)
-bool CvTechInfo::readPass3()
+// The traits of a list of the techs (added by this mod)
+static void resolveTechTraitTypes(const std::vector<CvString>& aszTypes, const char* szListTag, std::vector<int>& aiTraits)
 {
 	char szMessage[1024];
 	int iTrait;
 	int i;
 
-	m_aiFreeTraits.clear();
+	aiTraits.clear();
 
-	for (i = 0; i < (int)m_aszFreeTraitTypes.size(); i++)
+	for (i = 0; i < (int)aszTypes.size(); i++)
 	{
-		if (m_aszFreeTraitTypes[i].empty() || m_aszFreeTraitTypes[i] == "NONE")
+		if (aszTypes[i].empty() || aszTypes[i] == "NONE")
 		{
 			continue;
 		}
 
-		iTrait = GC.getInfoTypeForString(m_aszFreeTraitTypes[i].GetCString(), true);
+		iTrait = GC.getInfoTypeForString(aszTypes[i].GetCString(), true);
 		if (iTrait < 0 || iTrait >= GC.getNumTraitInfos())
 		{
-			sprintf(szMessage, "Tag: %s in FreeTraits of CIV4TechInfos.xml was incorrect", m_aszFreeTraitTypes[i].GetCString());
+			sprintf(szMessage, "Tag: %s in %s of CIV4TechInfos.xml was incorrect", aszTypes[i].GetCString(), szListTag);
 			gDLL->MessageBox(szMessage, "XML Error");
 			continue;
 		}
 
-		m_aiFreeTraits.push_back(iTrait);
+		aiTraits.push_back(iTrait);
 	}
+}
+
+// Traits are loaded after techs (CvXMLLoadUtility::LoadPreMenuGlobals calls this after them, also when the techs come
+// from the cache)
+bool CvTechInfo::readPass3()
+{
+	resolveTechTraitTypes(m_aszFreeTraitTypes, "FreeTraits", m_aiFreeTraits);
+	resolveTechTraitTypes(m_aszDisableTraitTypes, "DisableTraits", m_aiDisableTraits);
 
 	return true;
 }
@@ -1957,11 +2005,17 @@ m_iCombatGoldPerStrength(0),
 m_iFormerMasterCombatPercent(0),
 m_iRevengeCombatPercent(0),
 m_iDefenseCombatPercent(0),
+m_iTechGapPerTech(0),
+m_iTechGapPerTechCost(0),
+m_iTechGapMaxPercent(0),
 m_iAttitudeCombatMaxPercent(-1),
 m_iAnarchyCombatPercent(0),
 m_iGoldenAgeCombatPercent(0),
 m_bRiverAttack(false),
 m_bForcedLabor(false),
+m_iConstructionWorkRate(0),
+m_iShipwreckRange(0),
+m_iShipwreckHealthPercent(0),
 m_iRiverCrossingDamagePercent(0),
 m_bRemovedByCombat(false),
 m_bRemovedWhenHealed(false),
@@ -2587,6 +2641,22 @@ int CvPromotionInfo::getRevengeCombatPercent() const
 	return m_iRevengeCombatPercent;
 }
 
+// ConditionalCombat/TechGap (added by this mod): see CvUnit::getTechGapCombatModifier
+int CvPromotionInfo::getTechGapPerTech() const
+{
+	return m_iTechGapPerTech;
+}
+
+int CvPromotionInfo::getTechGapPerTechCost() const
+{
+	return m_iTechGapPerTechCost;
+}
+
+int CvPromotionInfo::getTechGapMaxPercent() const
+{
+	return m_iTechGapMaxPercent;
+}
+
 // ConditionalCombat/iDefense (added by this mod): see CvUnit::maxCombatStr
 int CvPromotionInfo::getDefenseCombatPercent() const
 {
@@ -2638,6 +2708,108 @@ bool CvPromotionInfo::isRiverAttack() const
 bool CvPromotionInfo::isForcedLabor() const
 {
 	return m_bForcedLabor;
+}
+
+// Construction (added by this mod): see CvUnit::hasBuild and CvUnit::workRate
+bool CvPromotionInfo::isConstruction() const
+{
+	return !m_aiConstructionBuilds.empty();
+}
+
+int CvPromotionInfo::getConstructionWorkRate() const
+{
+	return m_iConstructionWorkRate;
+}
+
+int CvPromotionInfo::getNumConstructionBuilds() const
+{
+	return (int)m_aiConstructionBuilds.size();
+}
+
+int CvPromotionInfo::getConstructionBuild(int i) const
+{
+	return ((i >= 0 && i < getNumConstructionBuilds()) ? m_aiConstructionBuilds[i] : NO_BUILD);
+}
+
+// A listed build, or one that takes its units from a listed build (ReplacedBuild, UnitsFromBuild), as the builds of the units
+bool CvPromotionInfo::isConstructionBuild(int iBuild) const
+{
+	CvBuildInfo& kBuild = GC.getBuildInfo((BuildTypes)iBuild);
+	int i;
+
+	for (i = 0; i < getNumConstructionBuilds(); i++)
+	{
+		if (m_aiConstructionBuilds[i] == iBuild || m_aiConstructionBuilds[i] == kBuild.getReplacedBuild() || m_aiConstructionBuilds[i] == kBuild.getUnitsFromBuild())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// Construction/BuildTypes: the builds are loaded long after the promotions and their readPass3()
+void CvPromotionInfo::readConstructionBuilds()
+{
+	char szMessage[1024];
+	int iBuild;
+	int i;
+
+	m_aiConstructionBuilds.clear();
+
+	for (i = 0; i < (int)m_aszConstructionBuildTypes.size(); i++)
+	{
+		if (m_aszConstructionBuildTypes[i].empty() || m_aszConstructionBuildTypes[i] == "NONE")
+		{
+			continue;
+		}
+
+		iBuild = GC.getInfoTypeForString(m_aszConstructionBuildTypes[i].GetCString(), true);
+		if (iBuild < 0)
+		{
+			sprintf(szMessage, "Tag: %s in Construction of CIV4PromotionInfos.xml was incorrect", m_aszConstructionBuildTypes[i].GetCString());
+			gDLL->MessageBox(szMessage, "XML Error");
+			continue;
+		}
+
+		m_aiConstructionBuilds.push_back(iBuild);
+	}
+}
+
+// Shipwreck (added by this mod): see CvUnit::shipwreckCargo
+int CvPromotionInfo::getShipwreckRange() const
+{
+	return m_iShipwreckRange;
+}
+
+int CvPromotionInfo::getShipwreckHealthPercent() const
+{
+	return m_iShipwreckHealthPercent;
+}
+
+int CvPromotionInfo::getNumShipwreckDeadlyTerrains() const
+{
+	return (int)m_aiShipwreckDeadlyTerrains.size();
+}
+
+int CvPromotionInfo::getShipwreckDeadlyTerrain(int i) const
+{
+	return ((i > -1) && (i < getNumShipwreckDeadlyTerrains())) ? m_aiShipwreckDeadlyTerrains[i] : NO_TERRAIN;
+}
+
+bool CvPromotionInfo::isShipwreckDeadlyTerrain(int iTerrain) const
+{
+	int i;
+
+	for (i = 0; i < getNumShipwreckDeadlyTerrains(); i++)
+	{
+		if (m_aiShipwreckDeadlyTerrains[i] == iTerrain)
+		{
+			return true;
+		}
+	}
+
+	return false;
 }
 
 // BonusAffinities and BuildingCombatPercents: the bonuses, special buildings and building classes are loaded after the
@@ -3389,13 +3561,53 @@ void CvPromotionInfo::read(FDataStreamBase* stream)
 	{
 		stream->Read(&m_iConqueredCityAttack);
 	}
+
+	// uiFlag < 30: cache written before Construction existed. The types are strings: readConstructionBuilds() finds them
+	m_aszConstructionBuildTypes.clear();
+	m_iConstructionWorkRate = 0;
+	if (uiFlag > 29)
+	{
+		CvString szBuild;
+		int iNumBuilds = 0;
+		int iBuild;
+
+		stream->Read(&m_iConstructionWorkRate);
+		stream->Read(&iNumBuilds);
+		for (iBuild = 0; iBuild < iNumBuilds; iBuild++)
+		{
+			stream->ReadString(szBuild);
+			m_aszConstructionBuildTypes.push_back(szBuild);
+		}
+	}
+
+	// uiFlag < 31: cache written before ConditionalCombat/TechGap existed
+	m_iTechGapPerTech = 0;
+	m_iTechGapPerTechCost = 0;
+	m_iTechGapMaxPercent = 0;
+	if (uiFlag > 30)
+	{
+		stream->Read(&m_iTechGapPerTech);
+		stream->Read(&m_iTechGapPerTechCost);
+		stream->Read(&m_iTechGapMaxPercent);
+	}
+
+	// uiFlag < 32: cache written before Shipwreck existed
+	m_iShipwreckRange = 0;
+	m_iShipwreckHealthPercent = 0;
+	m_aiShipwreckDeadlyTerrains.clear();
+	if (uiFlag > 31)
+	{
+		stream->Read(&m_iShipwreckRange);
+		stream->Read(&m_iShipwreckHealthPercent);
+		readPrereqOrTraits(stream, m_aiShipwreckDeadlyTerrains);
+	}
 }
 
 void CvPromotionInfo::write(FDataStreamBase* stream)
 {
 	CvHotkeyInfo::write(stream);
 
-	uint uiFlag = 29;	// 29: iConqueredCityAttack, 12: BonusAffinities, 13: iCombatPercentOverseas, 14: iOtherReligionCombatPercent, iStateReligionCityAttack, 15: bRivalTerritory, 16: Python hooks, 17: bRiverNavigation, bFreeEmbark, bPillageNoMoveCost, iPillageHealPercent, 18: iPillageExperience, 19: BuildingCombatPercents, iBuildingCombatMaxPercent, 20: Encirclement, 21: iGoldenAgeAdvantageCombatPercent, 22: AttackFromTerrains, AttackFromFeatures, BonusCombatPercents, iBonusCombatMaxPercent, iWarWearinessCombatPercent, iWarWearinessCombatMaxPercent, iStrongerEnemyCombatPercent, 23: iCombatGoldPerStrength, bRiverAttack, 24: iFormerMasterCombatPercent, 25: bForcedLabor, 26: iRevengeCombatPercent, iDefenseCombatPercent, 27: AttitudeCombatPercents, 28: iAnarchyCombatPercent, iGoldenAgeCombatPercent (added by this mod)
+	uint uiFlag = 32;	// 32: Shipwreck, 31: ConditionalCombat/TechGap, 30: Construction, 29: iConqueredCityAttack, 12: BonusAffinities, 13: iCombatPercentOverseas, 14: iOtherReligionCombatPercent, iStateReligionCityAttack, 15: bRivalTerritory, 16: Python hooks, 17: bRiverNavigation, bFreeEmbark, bPillageNoMoveCost, iPillageHealPercent, 18: iPillageExperience, 19: BuildingCombatPercents, iBuildingCombatMaxPercent, 20: Encirclement, 21: iGoldenAgeAdvantageCombatPercent, 22: AttackFromTerrains, AttackFromFeatures, BonusCombatPercents, iBonusCombatMaxPercent, iWarWearinessCombatPercent, iWarWearinessCombatMaxPercent, iStrongerEnemyCombatPercent, 23: iCombatGoldPerStrength, bRiverAttack, 24: iFormerMasterCombatPercent, 25: bForcedLabor, 26: iRevengeCombatPercent, iDefenseCombatPercent, 27: AttitudeCombatPercents, 28: iAnarchyCombatPercent, iGoldenAgeCombatPercent (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iLayerAnimationPath);			
@@ -3558,6 +3770,19 @@ void CvPromotionInfo::write(FDataStreamBase* stream)
 	stream->Write(m_iAnarchyCombatPercent);
 	stream->Write(m_iGoldenAgeCombatPercent);
 	stream->Write(m_iConqueredCityAttack);
+	stream->Write(m_iConstructionWorkRate);
+	stream->Write((int)m_aszConstructionBuildTypes.size());
+	for (int iConstruction = 0; iConstruction < (int)m_aszConstructionBuildTypes.size(); iConstruction++)
+	{
+		stream->WriteString(m_aszConstructionBuildTypes[iConstruction]);
+	}
+	stream->Write(m_iTechGapPerTech);
+	stream->Write(m_iTechGapPerTechCost);
+	stream->Write(m_iTechGapMaxPercent);
+
+	stream->Write(m_iShipwreckRange);
+	stream->Write(m_iShipwreckHealthPercent);
+	writePrereqOrTraits(stream, m_aiShipwreckDeadlyTerrains);
 }
 
 // Reads a list like <BonusAffinities> (szListTag): any number of szItemTag with szTypeTag and the number szValueTag. The
@@ -3665,6 +3890,13 @@ bool CvPromotionInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_bChooseGoody, "bChooseGoody");
 	pXML->GetChildXmlValByName(&m_bHiddenNationality, "bHiddenNationality");
 	pXML->GetChildXmlValByName(&m_bForcedLabor, "bForcedLabor");
+	// Construction (added by this mod): the builds are found in readConstructionBuilds(), after they are loaded
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Construction"))
+	{
+		readTypeList(pXML, "BuildTypes", m_aszConstructionBuildTypes);
+		pXML->GetChildXmlValByName(&m_iConstructionWorkRate, "iWorkRate");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
 	// BonusAffinities (added by this mod): resolved in readPass3(), after the bonuses are loaded
 	readTypeStringValueList(pXML, "BonusAffinities", "BonusAffinity", "BonusType", "iAffinity", m_aszBonusAffinityTypes, m_aiBonusAffinityValues);
 
@@ -3834,6 +4066,14 @@ bool CvPromotionInfo::read(CvXMLLoadUtility* pXML)
 			pXML->GetChildXmlValByName(&m_iEncirclementMaxUnitsPerPlot, "iMaxUnitsPerPlot", -1);
 			gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 		}
+			// TechGap: iPerTech, iPerTechCost, iMax
+			if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "TechGap"))
+			{
+				pXML->GetChildXmlValByName(&m_iTechGapPerTech, "iPerTech");
+				pXML->GetChildXmlValByName(&m_iTechGapPerTechCost, "iPerTechCost");
+				pXML->GetChildXmlValByName(&m_iTechGapMaxPercent, "iMax");
+				gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+			}
 		readTypeValueList(pXML, "AttackFromTerrains", "AttackFromTerrain", "TerrainType", "iAttackFromTerrain", GC.getNumTerrainInfos(), m_aiAttackFromTerrainPercent);
 		readTypeValueList(pXML, "AttackFromFeatures", "AttackFromFeature", "FeatureType", "iAttackFromFeature", GC.getNumFeatureInfos(), m_aiAttackFromFeaturePercent);
 		// BuildingCombatPercents
@@ -3927,6 +4167,15 @@ bool CvPromotionInfo::read(CvXMLLoadUtility* pXML)
 		pXML->GetChildXmlValByName(&m_bPillageNoMoveCost, "bNoMoveCost");
 		pXML->GetChildXmlValByName(&m_iPillageHealPercent, "iHealPercent");
 		pXML->GetChildXmlValByName(&m_iPillageExperience, "iExperience");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+
+	// Shipwreck (added by this mod). Terrains are loaded before promotions
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Shipwreck"))
+	{
+		pXML->GetChildXmlValByName(&m_iShipwreckRange, "iRange");
+		pXML->GetChildXmlValByName(&m_iShipwreckHealthPercent, "iHealthPercent");
+		readTypeList(pXML, "DeadlyTerrains", m_aiShipwreckDeadlyTerrains);
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 
@@ -8739,6 +8988,41 @@ const std::vector<int>& CvCivicInfo::getPrereqOrTraitsVector() const
 	return m_aiPrereqOrTraits;
 }
 
+int CvCivicInfo::getNumDisableTraits() const
+{
+	return (int)m_aiDisableTraits.size();
+}
+
+int CvCivicInfo::getDisableTraits(int i) const
+{
+	FAssertMsg(i < getNumDisableTraits(), "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return (i > -1 && i < getNumDisableTraits()) ? m_aiDisableTraits[i] : -1;
+}
+
+const std::vector<int>& CvCivicInfo::getDisableTraitsVector() const
+{
+	return m_aiDisableTraits;
+}
+
+void CvCivicInfo::addDisableTrait(int iTrait)
+{
+	int iI;
+
+	for (iI = 0; iI < getNumDisableTraits(); iI++)
+	{
+		if (m_aiDisableTraits[iI] == iTrait)
+		{
+			return;
+		}
+	}
+
+	if (iTrait > -1)
+	{
+		m_aiDisableTraits.push_back(iTrait);
+	}
+}
+
 int CvCivicInfo::getNumFreeTraits() const
 {
 	return (int)m_aiFreeTraits.size();
@@ -9071,13 +9355,23 @@ void CvCivicInfo::read(FDataStreamBase* stream)
 		stream->Read(&m_bClosedBorders);
 		stream->Read(&m_bHiddenTerritory);
 	}
+
+	// uiFlag < 11: cache written before DisableTraits existed (added by this mod)
+	if (uiFlag > 10)
+	{
+		readPrereqOrTraits(stream, m_aiDisableTraits);
+	}
+	else
+	{
+		m_aiDisableTraits.clear();
+	}
 }
 
 void CvCivicInfo::write(FDataStreamBase* stream)
 {
 	CvInfoBase::write(stream);
 
-	uint uiFlag=10;	// 5: FreeTraits, 6: changes per angry citizen and per unhealthiness, 7: ReplacedCivic, 8: Python hooks, 9: bNoForcedCivics, 10: bClosedBorders and bHiddenTerritory (added by this mod)
+	uint uiFlag=11;	// 5: FreeTraits, 6: changes per angry citizen and per unhealthiness, 7: ReplacedCivic, 8: Python hooks, 9: bNoForcedCivics, 10: bClosedBorders and bHiddenTerritory, 11: DisableTraits (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iCivicOptionType);
@@ -9165,6 +9459,7 @@ void CvCivicInfo::write(FDataStreamBase* stream)
 	stream->Write(m_bNoForcedCivics);
 	stream->Write(m_bClosedBorders);
 	stream->Write(m_bHiddenTerritory);
+	writePrereqOrTraits(stream, m_aiDisableTraits);
 }
 
 // Reads <UpgradeAnywhereUnitCombats> (used by traits, civics and buildings). Each <UpgradeAnywhereUnitCombat>
@@ -9339,6 +9634,7 @@ bool CvCivicInfo::read(CvXMLLoadUtility* pXML)
 	pXML->SetVariableListTagPair(&m_piUnitCombatUpgradeDiscount, "UnitCombatUpgradeDiscounts", sizeof(GC.getUnitCombatInfo((UnitCombatTypes)0)), GC.getNumUnitCombatInfos());
 	readUpgradeAnywhereUnitCombats(pXML, &m_pabUpgradeAnywhereUnitCombat, &m_pabUpgradeAnywhereExcludeEnemy);
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
+	readTypeList(pXML, "DisableTraits", m_aiDisableTraits);
 	readTypeList(pXML,"FreeTraits", m_aiFreeTraits);
 
 	pXML->SetVariableListTagPair(&m_pabHurry, "Hurrys", sizeof(GC.getHurryInfo((HurryTypes)0)), GC.getNumHurryInfos());
@@ -9740,6 +10036,7 @@ m_iAnarchyModifier(0),
 m_iGoldenAgeModifier(0),							
 m_iGlobalHurryModifier(0),						
 m_iFreeExperience(0),
+m_iBaseFreeUnits(0),	// added by this mod
 m_iGlobalFreeExperience(0),						
 m_iFoodKept(0),
 m_iAirlift(0),
@@ -10124,6 +10421,12 @@ int CvBuildingInfo::getGlobalHurryModifier() const
 int CvBuildingInfo::getFreeExperience() const		
 {
 	return m_iFreeExperience;
+}
+
+// iBaseFreeUnits (added by this mod): as the civics and traits, units the owner supports for free, per building
+int CvBuildingInfo::getBaseFreeUnits() const
+{
+	return m_iBaseFreeUnits;
 }
 
 int CvBuildingInfo::getGlobalFreeExperience() const
@@ -12037,6 +12340,13 @@ void CvBuildingInfo::read(FDataStreamBase* stream)
 		stream->ReadString(m_szPyOnBuilt);
 		stream->ReadString(m_szPyOnBeginTurn);
 	}
+
+	// uiFlag < 19: cache written before iBaseFreeUnits existed (added by this mod)
+	m_iBaseFreeUnits = 0;
+	if (uiFlag > 18)
+	{
+		stream->Read(&m_iBaseFreeUnits);
+	}
 }
 
 //
@@ -12046,7 +12356,7 @@ void CvBuildingInfo::write(FDataStreamBase* stream)
 {
 	CvHotkeyInfo::write(stream);
 
-	uint uiFlag=18;	// 9: FreeTraits, 10: world wonder changes, 11: city prerequisites, 12: city radius prerequisites, 13: civic prerequisites, 14: building changes, 15: changes per population, 16: GlobalBuildingExtraCommerces, 17: changes per angry citizen and per unhealthiness, 18: Python hooks (added by this mod)
+	uint uiFlag=19;	// 9: FreeTraits, 10: world wonder changes, 11: city prerequisites, 12: city radius prerequisites, 13: civic prerequisites, 14: building changes, 15: changes per population, 16: GlobalBuildingExtraCommerces, 17: changes per angry citizen and per unhealthiness, 18: Python hooks, 19: iBaseFreeUnits (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iBuildingClassType);
@@ -12262,6 +12572,7 @@ void CvBuildingInfo::write(FDataStreamBase* stream)
 	stream->Write(NUM_COMMERCE_TYPES, m_piUnhealthyCommerceChange);
 	stream->WriteString(m_szPyOnBuilt);
 	stream->WriteString(m_szPyOnBeginTurn);
+	stream->Write(m_iBaseFreeUnits);
 }
 
 // Turns the civic types of a building list into numbers. A wrong name shows an XML Error message.
@@ -12577,6 +12888,7 @@ bool CvBuildingInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iGoldenAgeModifier, "iGoldenAgeModifier");
 	pXML->GetChildXmlValByName(&m_iGlobalHurryModifier, "iGlobalHurryModifier");
 	pXML->GetChildXmlValByName(&m_iFreeExperience, "iExperience");
+	pXML->GetChildXmlValByName(&m_iBaseFreeUnits, "iBaseFreeUnits");	// added by this mod
 	pXML->GetChildXmlValByName(&m_iGlobalFreeExperience, "iGlobalExperience");
 	pXML->GetChildXmlValByName(&m_iFoodKept, "iFoodKept");
 	pXML->GetChildXmlValByName(&m_iAirlift, "iAirlift");
@@ -15352,6 +15664,7 @@ m_iRoute(NO_ROUTE),
 m_iEntityEvent(ENTITY_EVENT_NONE),
 m_iMissionType(NO_MISSION),
 m_bKill(false),
+m_bFromAdjacentPlot(false),
 m_iReplacedBuild(NO_BUILD),
 m_bCivilizationUnique(false),
 m_iUnitsFromBuild(NO_BUILD),
@@ -15442,6 +15755,23 @@ const std::vector<int>& CvBuildInfo::getPrereqOrTraitsVector() const
 	return m_aiPrereqOrTraits;
 }
 
+int CvBuildInfo::getNumDisableTraits() const
+{
+	return (int)m_aiDisableTraits.size();
+}
+
+int CvBuildInfo::getDisableTraits(int i) const
+{
+	FAssertMsg(i < getNumDisableTraits(), "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return (i > -1 && i < getNumDisableTraits()) ? m_aiDisableTraits[i] : -1;
+}
+
+const std::vector<int>& CvBuildInfo::getDisableTraitsVector() const
+{
+	return m_aiDisableTraits;
+}
+
 bool CvBuildInfo::isCivilizationUnique() const
 {
 	return m_bCivilizationUnique;
@@ -15474,6 +15804,13 @@ int CvBuildInfo::getRiverFeature() const
 }
 
 // No plot gets more river edges than this from the build (0: no limit)
+// bFromAdjacentPlot (added by this mod): the human player picks the plot, the one of the units or an adjacent one
+// (CvGame::handleAction), and the human workers do not walk onto impassable plots to build it (CvUnit::canEnterImpassablePlot)
+bool CvBuildInfo::isFromAdjacentPlot() const
+{
+	return m_bFromAdjacentPlot;
+}
+
 int CvBuildInfo::getMaxPlotRiverEdges() const
 {
 	return m_iMaxPlotRiverEdges;
@@ -15533,6 +15870,7 @@ bool CvBuildInfo::read(CvXMLLoadUtility* pXML)
 
 	// PrereqOrTraits, ReplacedBuild and UnitsFromBuild (added by this mod). A build can only name an earlier one.
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
+	readTypeList(pXML, "DisableTraits", m_aiDisableTraits);
 	pXML->GetChildXmlValByName(szTextVal, "ReplacedBuild");
 	m_iReplacedBuild = pXML->FindInInfoClass(szTextVal);
 	pXML->GetChildXmlValByName(szTextVal, "UnitsFromBuild");
@@ -15553,6 +15891,7 @@ bool CvBuildInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(szTextVal, "RiverFeature");
 	m_iRiverFeature = pXML->FindInInfoClass(szTextVal);
 	pXML->GetChildXmlValByName(&m_iMaxPlotRiverEdges, "iMaxPlotRiverEdges");
+	pXML->GetChildXmlValByName(&m_bFromAdjacentPlot, "bFromAdjacentPlot");
 
 	pXML->SetFeatureStruct(&m_paiFeatureTech, &m_paiFeatureTime, &m_paiFeatureProduction, &m_pabFeatureRemove);
 
@@ -15990,6 +16329,8 @@ m_iImprovementPillage(NO_IMPROVEMENT),
 m_iImprovementUpgrade(NO_IMPROVEMENT),
 m_iReplacedImprovement(NO_IMPROVEMENT),
 m_bMakesPassable(false),
+m_bEnemyTerritory(false),
+m_bTunnel(false),
 m_iPassageMoveCost(0),
 m_iUniqueChance(0),
 m_bImpassable(false),
@@ -16002,6 +16343,9 @@ m_iRangeDefenseModifier(0),
 m_iPlotVisibilityChange(0),
 m_iCulture(0),
 m_iCultureRange(0),
+m_iTransformTurns(0),
+m_bTransformAbsorbBonus(false),
+m_iTransformImprovement(NO_IMPROVEMENT),
 m_bActsAsCity(true),				
 m_bHillsMakesValid(false),				
 m_bFreshWaterMakesValid(false),	
@@ -16151,6 +16495,18 @@ bool CvImprovementInfo::isMakesPassable() const
 	return m_bMakesPassable;
 }
 
+// bEnemyTerritory (added by this mod): see CvPlot::isEnemyTerritoryImprovement
+bool CvImprovementInfo::isEnemyTerritory() const
+{
+	return m_bEnemyTerritory;
+}
+
+// bTunnel (added by this mod): an entrance of a tunnel through the mountain range (CvPlot::isTunnelActive)
+bool CvImprovementInfo::isTunnel() const
+{
+	return m_bTunnel;
+}
+
 int CvImprovementInfo::getPassageMoveCost() const
 {
 	return m_iPassageMoveCost;
@@ -16231,6 +16587,31 @@ bool CvImprovementInfo::isAdjacentYieldChanges() const
 	return (!m_aaiAdjacentImprovementYieldChange.empty() || !m_aaiAdjacentFeatureYieldChange.empty());
 }
 
+// AdjacentPlotYieldChanges (added by this mod): the yields given to each adjacent plot of the terrain, whatever is on it
+// (CvPlot::getAdjacentPlotYieldChange). TERRAIN_HILL and TERRAIN_PEAK stand for hill and peak plots.
+int CvImprovementInfo::getAdjacentPlotYieldChange(int iTerrain, int iYield) const
+{
+	if (iTerrain < 0 || iTerrain >= (int)m_aaiAdjacentPlotYieldChange.size() || iYield < 0 || iYield >= NUM_YIELD_TYPES)
+	{
+		return 0;
+	}
+	return m_aaiAdjacentPlotYieldChange[iTerrain][iYield];
+}
+
+const int* CvImprovementInfo::getAdjacentPlotYieldChangeArray(int iTerrain) const
+{
+	if (iTerrain < 0 || iTerrain >= (int)m_aaiAdjacentPlotYieldChange.size())
+	{
+		return NULL;
+	}
+	return &m_aaiAdjacentPlotYieldChange[iTerrain][0];
+}
+
+bool CvImprovementInfo::isAdjacentPlotYieldChanges() const
+{
+	return !m_aaiAdjacentPlotYieldChange.empty();
+}
+
 // iUniqueRange (added by this mod, as C2C): no improvement of the same line within this distance (CvPlot::getImprovementLimit)
 int CvImprovementInfo::getUniqueRange() const
 {
@@ -16283,6 +16664,196 @@ int CvImprovementInfo::getCulture() const
 int CvImprovementInfo::getCultureRange() const
 {
 	return m_iCultureRange;
+}
+
+// Transform (added by this mod): turns of work before the improvement transforms (0: never; CvGame::getImprovementTransformTurns
+// scales it with the game speed)
+int CvImprovementInfo::getTransformTurns() const
+{
+	return m_iTransformTurns;
+}
+
+// The bonus the improvement uses goes to the city that worked the plot
+bool CvImprovementInfo::isTransformAbsorbBonus() const
+{
+	return m_bTransformAbsorbBonus;
+}
+
+// NewImprovementType: what the improvement becomes. NO_IMPROVEMENT: it goes; itself: it stays and counts again
+int CvImprovementInfo::getTransformImprovement() const
+{
+	return m_iTransformImprovement;
+}
+
+// PlotChanges: the plot type (PLOT_LAND, PLOT_HILLS, PLOT_PEAK before; not PLOT_PEAK after) changes
+int CvImprovementInfo::getNumTransformPlotChanges() const
+{
+	return (int)m_aTransformPlotChanges.size();
+}
+
+int CvImprovementInfo::getTransformPlotChangeFrom(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformPlotChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformPlotChanges()) ? m_aTransformPlotChanges[i].first : NO_PLOT;
+}
+
+int CvImprovementInfo::getTransformPlotChangeTo(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformPlotChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformPlotChanges()) ? m_aTransformPlotChanges[i].second : NO_PLOT;
+}
+
+// TerrainChanges: the land terrain changes
+int CvImprovementInfo::getNumTransformTerrainChanges() const
+{
+	return (int)m_aTransformTerrainChanges.size();
+}
+
+int CvImprovementInfo::getTransformTerrainChangeFrom(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformTerrainChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformTerrainChanges()) ? m_aTransformTerrainChanges[i].first : NO_TERRAIN;
+}
+
+int CvImprovementInfo::getTransformTerrainChangeTo(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformTerrainChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformTerrainChanges()) ? m_aTransformTerrainChanges[i].second : NO_TERRAIN;
+}
+
+// FeatureChanges: the feature changes (NO_FEATURE before: a plot without feature; after: the feature goes)
+int CvImprovementInfo::getNumTransformFeatureChanges() const
+{
+	return (int)m_aTransformFeatureChanges.size();
+}
+
+int CvImprovementInfo::getTransformFeatureChangeFrom(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformFeatureChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformFeatureChanges()) ? m_aTransformFeatureChanges[i].first : NO_FEATURE;
+}
+
+int CvImprovementInfo::getTransformFeatureChangeTo(int i) const
+{
+	FAssertMsg(i > -1 && i < getNumTransformFeatureChanges(), "Index out of bounds");
+	return (i > -1 && i < getNumTransformFeatureChanges()) ? m_aTransformFeatureChanges[i].second : NO_FEATURE;
+}
+
+// Transform/PlotChanges, TerrainChanges, FeatureChanges (added by this mod): the pairs in the cache
+static void readTransformChanges(FDataStreamBase* stream, std::vector< std::pair<int, int> >& aChanges)
+{
+	int iNum;
+	int iFrom;
+	int iTo;
+	int iI;
+
+	aChanges.clear();
+	stream->Read(&iNum);
+	for (iI = 0; iI < iNum; iI++)
+	{
+		stream->Read(&iFrom);
+		stream->Read(&iTo);
+		aChanges.push_back(std::make_pair(iFrom, iTo));
+	}
+}
+
+static void writeTransformChanges(FDataStreamBase* stream, const std::vector< std::pair<int, int> >& aChanges)
+{
+	int iI;
+
+	stream->Write((int)aChanges.size());
+	for (iI = 0; iI < (int)aChanges.size(); iI++)
+	{
+		stream->Write(aChanges[iI].first);
+		stream->Write(aChanges[iI].second);
+	}
+}
+
+// Transform (added by this mod): a type of a pair. Plot types are PLOT_LAND, PLOT_HILLS and PLOT_PEAK, never water; terrains
+// are land terrains (not water, not graphical only like hills and peaks); features may be NONE. Returns false for a wrong
+// type, after the XML Error message
+static bool findTransformChangeType(const CvString& szType, const char* szListTag, int iKind, bool bAfter, int& iType)
+{
+	char szMessage[1024];
+	bool bValid = true;
+
+	iType = -1;
+	if (iKind == 0)
+	{
+		if (szType == "PLOT_LAND")
+		{
+			iType = PLOT_LAND;
+		}
+		else if (szType == "PLOT_HILLS")
+		{
+			iType = PLOT_HILLS;
+		}
+		else if (szType == "PLOT_PEAK" && !bAfter)
+		{
+			iType = PLOT_PEAK;
+		}
+		else
+		{
+			bValid = false;
+		}
+	}
+	else if (szType.empty() || szType == "NONE")
+	{
+		bValid = (iKind == 2);
+	}
+	else
+	{
+		iType = GC.getInfoTypeForString(szType.GetCString(), true);
+		if (iType < 0)
+		{
+			bValid = false;
+		}
+		else if (iKind == 1 && (GC.getTerrainInfo((TerrainTypes)iType).isWater() || GC.getTerrainInfo((TerrainTypes)iType).isGraphicalOnly()))
+		{
+			bValid = false;
+		}
+	}
+
+	if (!bValid)
+	{
+		sprintf(szMessage, "Tag: %s in Transform/%s of CIV4ImprovementInfos.xml was incorrect", szType.GetCString(), szListTag);
+		gDLL->MessageBox(szMessage, "XML Error");
+	}
+	return bValid;
+}
+
+// Transform (added by this mod): <szListTag><szItemTag><szFromTag/><szToTag/></szItemTag>...</szListTag>. iKind 0 plot types,
+// 1 terrains, 2 features. Terrains and features are loaded before the improvements
+static void readTransformChanges(CvXMLLoadUtility* pXML, const char* szListTag, const char* szItemTag, const char* szFromTag, const char* szToTag, int iKind, std::vector< std::pair<int, int> >& aChanges)
+{
+	CvString szFrom;
+	CvString szTo;
+	int iFrom;
+	int iTo;
+
+	aChanges.clear();
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), szListTag))
+	{
+		if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), szItemTag))
+		{
+			do
+			{
+				szFrom.clear();
+				szTo.clear();
+				pXML->GetChildXmlValByName(szFrom, szFromTag);
+				pXML->GetChildXmlValByName(szTo, szToTag);
+				if (findTransformChangeType(szFrom, szListTag, iKind, false, iFrom) && findTransformChangeType(szTo, szListTag, iKind, true, iTo) && iFrom != iTo)
+				{
+					aChanges.push_back(std::make_pair(iFrom, iTo));
+				}
+			}
+			while (gDLL->getXMLIFace()->LocateNextSiblingNodeByTagName(pXML->GetXML(), const_cast<TCHAR*>(szItemTag)));
+
+			gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+		}
+
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
 }
 
 int CvImprovementInfo::getImprovementUpgrade() const			
@@ -16769,13 +17340,51 @@ void CvImprovementInfo::read(FDataStreamBase* stream)
 	{
 		readPrereqOrTraits(stream, m_aiPrereqOrTraits);
 	}
+
+	// uiFlag < 9: cache written before Transform existed
+	m_iTransformTurns = 0;
+	m_bTransformAbsorbBonus = false;
+	m_iTransformImprovement = NO_IMPROVEMENT;
+	m_aTransformPlotChanges.clear();
+	m_aTransformTerrainChanges.clear();
+	m_aTransformFeatureChanges.clear();
+	if (uiFlag > 8)
+	{
+		stream->Read(&m_iTransformTurns);
+		stream->Read(&m_bTransformAbsorbBonus);
+		stream->Read(&m_iTransformImprovement);
+		readTransformChanges(stream, m_aTransformPlotChanges);
+		readTransformChanges(stream, m_aTransformTerrainChanges);
+		readTransformChanges(stream, m_aTransformFeatureChanges);
+	}
+
+	// uiFlag < 10: cache written before bEnemyTerritory existed
+	m_bEnemyTerritory = false;
+	if (uiFlag > 9)
+	{
+		stream->Read(&m_bEnemyTerritory);
+	}
+
+	// uiFlag < 11: cache written before AdjacentPlotYieldChanges existed
+	m_aaiAdjacentPlotYieldChange.clear();
+	if (uiFlag > 10)
+	{
+		readIntTable(stream, m_aaiAdjacentPlotYieldChange, NUM_YIELD_TYPES);
+	}
+
+	// uiFlag < 12: cache written before bTunnel existed
+	m_bTunnel = false;
+	if (uiFlag > 11)
+	{
+		stream->Read(&m_bTunnel);
+	}
 }
 
 void CvImprovementInfo::write(FDataStreamBase* stream)
 {
 	CvInfoBase::write(stream);
 
-	uint uiFlag=8;	// 8: PrereqOrTraits, 1: AdjacentPeakYieldChanges, 2: ReplacedImprovement, 3: bMakesPassable, iPassageMoveCost, 4: iUniqueChance, bImpassable, 5: adjacent yields, iUniqueRange, iMaxPerCity, iMaxPerPlayer, 6: iRange, iHealRateChange, iRangeDefenseModifier, iPlotVisibilityChange, 7: iCulture, iCultureRange (added by this mod)
+	uint uiFlag=12;	// 12: bTunnel, 11: AdjacentPlotYieldChanges, 10: bEnemyTerritory, 9: Transform, 8: PrereqOrTraits, 1: AdjacentPeakYieldChanges, 2: ReplacedImprovement, 3: bMakesPassable, iPassageMoveCost, 4: iUniqueChance, bImpassable, 5: adjacent yields, iUniqueRange, iMaxPerCity, iMaxPerPlayer, 6: iRange, iHealRateChange, iRangeDefenseModifier, iPlotVisibilityChange, 7: iCulture, iCultureRange (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iAdvancedStartCost);
@@ -16855,6 +17464,15 @@ void CvImprovementInfo::write(FDataStreamBase* stream)
 	stream->Write(m_iCulture);
 	stream->Write(m_iCultureRange);
 	writePrereqOrTraits(stream, m_aiPrereqOrTraits);
+	stream->Write(m_iTransformTurns);
+	stream->Write(m_bTransformAbsorbBonus);
+	stream->Write(m_iTransformImprovement);
+	writeTransformChanges(stream, m_aTransformPlotChanges);
+	writeTransformChanges(stream, m_aTransformTerrainChanges);
+	writeTransformChanges(stream, m_aTransformFeatureChanges);
+	stream->Write(m_bEnemyTerritory);
+	writeIntTable(stream, m_aaiAdjacentPlotYieldChange, NUM_YIELD_TYPES);
+	stream->Write(m_bTunnel);
 }
 bool CvImprovementInfo::read(CvXMLLoadUtility* pXML)
 {
@@ -17094,6 +17712,8 @@ bool CvImprovementInfo::readPass2(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(szTextVal, "ReplacedImprovement");
 	m_iReplacedImprovement = pXML->FindInInfoClass(szTextVal);
 	pXML->GetChildXmlValByName(&m_bMakesPassable, "bMakesPassable");
+	pXML->GetChildXmlValByName(&m_bEnemyTerritory, "bEnemyTerritory");
+	pXML->GetChildXmlValByName(&m_bTunnel, "bTunnel");
 	pXML->GetChildXmlValByName(&m_iPassageMoveCost, "iPassageMoveCost");
 	pXML->GetChildXmlValByName(&m_iUniqueChance, "iUniqueChance");
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
@@ -17107,6 +17727,8 @@ bool CvImprovementInfo::readPass2(CvXMLLoadUtility* pXML)
 	resolveYieldChanges("AdjacentImprovementYieldChanges", aszAdjacentTypes, aaiAdjacentYields, GC.getNumImprovementInfos(), m_aaiAdjacentImprovementYieldChange, NUM_YIELD_TYPES, "CIV4ImprovementInfos.xml");
 	readYieldChanges(pXML, "AdjacentFeatureYieldChanges", "AdjacentFeatureYieldChange", "FeatureType", "Yields", aszAdjacentTypes, aaiAdjacentYields);
 	resolveYieldChanges("AdjacentFeatureYieldChanges", aszAdjacentTypes, aaiAdjacentYields, GC.getNumFeatureInfos(), m_aaiAdjacentFeatureYieldChange, NUM_YIELD_TYPES, "CIV4ImprovementInfos.xml");
+	readYieldChanges(pXML, "AdjacentPlotYieldChanges", "AdjacentPlotYieldChange", "TerrainType", "Yields", aszAdjacentTypes, aaiAdjacentYields);
+	resolveYieldChanges("AdjacentPlotYieldChanges", aszAdjacentTypes, aaiAdjacentYields, GC.getNumTerrainInfos(), m_aaiAdjacentPlotYieldChange, NUM_YIELD_TYPES, "CIV4ImprovementInfos.xml");
 	pXML->GetChildXmlValByName(&m_iUniqueRange, "iUniqueRange");
 	pXML->GetChildXmlValByName(&m_iMaxPerCity, "iMaxPerCity");
 	pXML->GetChildXmlValByName(&m_iMaxPerPlayer, "iMaxPerPlayer");
@@ -17116,6 +17738,21 @@ bool CvImprovementInfo::readPass2(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iPlotVisibilityChange, "iPlotVisibilityChange");
 	pXML->GetChildXmlValByName(&m_iCulture, "iCulture");
 	pXML->GetChildXmlValByName(&m_iCultureRange, "iCultureRange");
+
+	// Transform (added by this mod)
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Transform"))
+	{
+		pXML->GetChildXmlValByName(&m_iTransformTurns, "iTurns");
+		pXML->GetChildXmlValByName(&m_bTransformAbsorbBonus, "bAbsorbBonus");
+		// NewImprovementType: NONE removes the improvement (readPass2: it can name an improvement later in the file)
+		szTextVal.clear();
+		pXML->GetChildXmlValByName(szTextVal, "NewImprovementType");
+		m_iTransformImprovement = pXML->FindInInfoClass(szTextVal);
+		readTransformChanges(pXML, "PlotChanges", "PlotChange", "PlotType", "NewPlotType", 0, m_aTransformPlotChanges);
+		readTransformChanges(pXML, "TerrainChanges", "TerrainChange", "TerrainType", "NewTerrainType", 1, m_aTransformTerrainChanges);
+		readTransformChanges(pXML, "FeatureChanges", "FeatureChange", "FeatureType", "NewFeatureType", 2, m_aTransformFeatureChanges);
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
 
 	return true;
 }
@@ -20215,7 +20852,7 @@ bool CvProcessInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(szTextVal, "TechPrereq");
 	m_iTechPrereq = pXML->FindInInfoClass(szTextVal);
 
-	// PrereqOrTraits (added by this mod): the traits are loaded before the processes (LoadPostMenuGlobals)
+	// PrereqOrTraits (added by this mod): the traits are loaded before the processes
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
 
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(),"ProductionToCommerceModifiers"))
@@ -20259,6 +20896,22 @@ m_bForcePeace(false),
 m_bForceNoTrade(false),
 m_bForceWar(false),
 m_bAssignCity(false),
+m_bExcommunicate(false),
+m_iExcommunicationAnarchyTurns(0),
+m_iExcommunicationUnhappiness(0),
+m_iExcommunicationAttitudeChange(0),
+m_iExcommunicationDecayTurns(0),
+m_bExcommunicationStopTrading(false),
+m_bCrusade(false),
+m_bCrusadeNoStateReligion(false),
+m_iCrusadeTurns(0),
+m_bCrusadeNoPeace(false),
+m_iCrusadePromotion(NO_PROMOTION),
+m_iCrusadeAttitudeChange(0),
+m_iCrusadeAttitudeThreshold(ATTITUDE_CAUTIOUS),
+m_iCrusadeDefyMemoryCount(0),
+m_bCrusadeSecretaryGeneralNoWar(false),
+m_iCrusadeCooldownTurns(0),
 m_pbForceCivic(NULL),
 m_abVoteSourceTypes(NULL)
 {
@@ -20371,6 +21024,124 @@ bool CvVoteInfo::isVoteSourceType(int i) const
 	return m_abVoteSourceTypes ? m_abVoteSourceTypes[i] : false; 
 }
 
+// Excommunication (added by this mod): the vote is against a full member (VoteSelectionSubData::ePlayer) that a player of
+// the team of the secretary general can excommunicate (CvPlayer::canExcommunicate). Passed: CvPlayer::excommunicate
+bool CvVoteInfo::isExcommunicate() const
+{
+	return m_bExcommunicate;
+}
+
+// Excommunication/iAnarchyTurns: anarchy of the excommunicated player, times iAnarchyPercent of the game speed
+int CvVoteInfo::getExcommunicationAnarchyTurns() const
+{
+	return m_iExcommunicationAnarchyTurns;
+}
+
+// Excommunication/iUnhappiness: unhappiness in its cities with the religion of the vote source
+int CvVoteInfo::getExcommunicationUnhappiness() const
+{
+	return m_iExcommunicationUnhappiness;
+}
+
+// Excommunication/iAttitudeChange: attitude of the players with that state religion toward it (negative)
+int CvVoteInfo::getExcommunicationAttitudeChange() const
+{
+	return m_iExcommunicationAttitudeChange;
+}
+
+// Excommunication/iDecayTurns: every this many turns (times iAnarchyPercent of the game speed) the unhappiness and the
+// attitude move 1 toward 0. 0: they last
+int CvVoteInfo::getExcommunicationDecayTurns() const
+{
+	return m_iExcommunicationDecayTurns;
+}
+
+// Excommunication/bStopTrading: the voting members stop trading with it (as bForceNoTrade)
+bool CvVoteInfo::isExcommunicationStopTrading() const
+{
+	return m_bExcommunicationStopTrading;
+}
+
+// Crusade (added by this mod): the vote is against a heathen (a player met by a full member, not a full member, not a
+// vassal, with another state religion than the religion of the vote source). Passed: CvPlayer::startCrusade
+bool CvVoteInfo::isCrusade() const
+{
+	return m_bCrusade;
+}
+
+// Crusade/bNoStateReligion: the players without a state religion are heathens too
+bool CvVoteInfo::isCrusadeNoStateReligion() const
+{
+	return m_bCrusadeNoStateReligion;
+}
+
+// Crusade/iTurns: length of the crusade, times iAnarchyPercent of the game speed
+int CvVoteInfo::getCrusadeTurns() const
+{
+	return m_iCrusadeTurns;
+}
+
+// Crusade/bNoPeace: the crusaders and the heathen cannot make peace during the crusade
+bool CvVoteInfo::isCrusadeNoPeace() const
+{
+	return m_bCrusadeNoPeace;
+}
+
+// Crusade/PromotionType: the units of the crusaders have it during the crusade
+int CvVoteInfo::getCrusadePromotion() const
+{
+	return m_iCrusadePromotion;
+}
+
+// Crusade/iAttitudeChange: attitude of the crusaders toward the heathen during the crusade
+int CvVoteInfo::getCrusadeAttitudeChange() const
+{
+	return m_iCrusadeAttitudeChange;
+}
+
+// Crusade/AttitudeThreshold: an AI with the religion of the vote source as state religion votes yes when its attitude
+// toward the heathen is this or worse (default ATTITUDE_CAUTIOUS)
+int CvVoteInfo::getCrusadeAttitudeThreshold() const
+{
+	return m_iCrusadeAttitudeThreshold;
+}
+
+// Crusade/iDefyMemoryCount: the other voting members remember a player that defies the crusade as MEMORY_DENIED_JOIN_WAR
+// this many times (humans too, for the excommunication)
+int CvVoteInfo::getCrusadeDefyMemoryCount() const
+{
+	return m_iCrusadeDefyMemoryCount;
+}
+
+// Crusade/bSecretaryGeneralNoWar: the team of the secretary general does not declare war on the heathen (it is a crusader
+// only if already at war with it)
+bool CvVoteInfo::isCrusadeSecretaryGeneralNoWar() const
+{
+	return m_bCrusadeSecretaryGeneralNoWar;
+}
+
+// Crusade/iCooldownTurns: after a crusade ends, no new crusade against the same player for that many turns (times
+// iAnarchyPercent of the game speed)
+int CvVoteInfo::getCrusadeCooldownTurns() const
+{
+	return m_iCrusadeCooldownTurns;
+}
+
+int CvVoteInfo::getNumPrereqOrTraits() const
+{
+	return (int)m_aiPrereqOrTraits.size();
+}
+
+int CvVoteInfo::getPrereqOrTraits(int i) const
+{
+	return (i > -1 && i < getNumPrereqOrTraits()) ? m_aiPrereqOrTraits[i] : -1;
+}
+
+const std::vector<int>& CvVoteInfo::getPrereqOrTraitsVector() const
+{
+	return m_aiPrereqOrTraits;
+}
+
 bool CvVoteInfo::read(CvXMLLoadUtility* pXML)
 {
 	if (!CvInfoBase::read(pXML))
@@ -20395,6 +21166,39 @@ bool CvVoteInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_bForceNoTrade, "bForceNoTrade");
 	pXML->GetChildXmlValByName(&m_bForceWar, "bForceWar");
 	pXML->GetChildXmlValByName(&m_bAssignCity, "bAssignCity");
+	// Excommunication (added by this mod): iAnarchyTurns, iUnhappiness, iAttitudeChange, iDecayTurns, bStopTrading
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Excommunication"))
+	{
+		m_bExcommunicate = true;
+		pXML->GetChildXmlValByName(&m_iExcommunicationAnarchyTurns, "iAnarchyTurns");
+		pXML->GetChildXmlValByName(&m_iExcommunicationUnhappiness, "iUnhappiness");
+		pXML->GetChildXmlValByName(&m_iExcommunicationAttitudeChange, "iAttitudeChange");
+		pXML->GetChildXmlValByName(&m_iExcommunicationDecayTurns, "iDecayTurns");
+		pXML->GetChildXmlValByName(&m_bExcommunicationStopTrading, "bStopTrading");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+	// Crusade (added by this mod; the promotions and the attitudes are loaded before the votes)
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Crusade"))
+	{
+		CvString szTextVal;
+
+		m_bCrusade = true;
+		pXML->GetChildXmlValByName(&m_bCrusadeNoStateReligion, "bNoStateReligion");
+		pXML->GetChildXmlValByName(&m_iCrusadeTurns, "iTurns");
+		pXML->GetChildXmlValByName(&m_bCrusadeNoPeace, "bNoPeace");
+		pXML->GetChildXmlValByName(szTextVal, "PromotionType");
+		m_iCrusadePromotion = szTextVal.empty() ? NO_PROMOTION : pXML->FindInInfoClass(szTextVal);
+		pXML->GetChildXmlValByName(&m_iCrusadeAttitudeChange, "iAttitudeChange");
+		szTextVal.clear();
+		pXML->GetChildXmlValByName(szTextVal, "AttitudeThreshold");
+		m_iCrusadeAttitudeThreshold = szTextVal.empty() ? ATTITUDE_CAUTIOUS : pXML->FindInInfoClass(szTextVal);
+		pXML->GetChildXmlValByName(&m_iCrusadeDefyMemoryCount, "iDefyMemoryCount");
+		pXML->GetChildXmlValByName(&m_bCrusadeSecretaryGeneralNoWar, "bSecretaryGeneralNoWar");
+		pXML->GetChildXmlValByName(&m_iCrusadeCooldownTurns, "iCooldownTurns");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+	// PrereqOrTraits (added by this mod; the traits are loaded before the votes)
+	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
 
 	pXML->SetVariableListTagPair(&m_pbForceCivic, "ForceCivics", sizeof(GC.getCivicInfo((CivicTypes)0)), GC.getNumCivicInfos());
 	pXML->SetVariableListTagPair(&m_abVoteSourceTypes, "DiploVotes", sizeof(GC.getVoteSourceInfo((VoteSourceTypes)0)), GC.getNumVoteSourceInfos());
@@ -20431,7 +21235,8 @@ m_bAllowsNukes(false),
 m_piBonusProductionModifier(NULL),
 m_piVictoryThreshold(NULL),
 m_piVictoryMinThreshold(NULL),
-m_piProjectsNeeded(NULL)
+m_piProjectsNeeded(NULL),
+m_iRelocateDirection(NO_DIRECTION)
 {
 }
 
@@ -20590,11 +21395,6 @@ int CvProjectInfo::getPrereqOrTechs(int i) const
 	return m_aiPrereqOrTechs[i];
 }
 
-const std::vector<int>& CvProjectInfo::getPrereqOrTechsVector() const
-{
-	return m_aiPrereqOrTechs;
-}
-
 // PrereqOrTraits (added by this mod): only the players with one of the traits can create the project
 // (CvPlayer::canCreate). Empty: everyone
 int CvProjectInfo::getNumPrereqOrTraits() const
@@ -20612,6 +21412,13 @@ int CvProjectInfo::getPrereqOrTraits(int i) const
 const std::vector<int>& CvProjectInfo::getPrereqOrTraitsVector() const
 {
 	return m_aiPrereqOrTraits;
+}
+
+// RelocateDirection (added by this mod): the project moves the city that creates it one plot that way
+// (CvCity::canRelocate, CvCity::relocate). NO_DIRECTION: an ordinary project
+int CvProjectInfo::getRelocateDirection() const
+{
+	return m_iRelocateDirection;
 }
 
 bool CvProjectInfo::read(CvXMLLoadUtility* pXML)
@@ -20646,6 +21453,20 @@ bool CvProjectInfo::read(CvXMLLoadUtility* pXML)
 
 	pXML->GetChildXmlValByName(&m_bSpaceship, "bSpaceship");
 	pXML->GetChildXmlValByName(&m_bAllowsNukes, "bAllowsNukes");
+
+	// RelocateDirection (added by this mod): one of the eight DIRECTION_* of GlobalTypes.xml
+	pXML->GetChildXmlValByName(szTextVal, "RelocateDirection");
+	m_iRelocateDirection = NO_DIRECTION;
+	if (szTextVal.GetLength() > 0 && szTextVal != "NONE")
+	{
+		m_iRelocateDirection = GC.getTypesEnum(szTextVal);
+		if (m_iRelocateDirection < 0 || m_iRelocateDirection >= NUM_DIRECTION_TYPES)
+		{
+			FAssertMsg(false, "RelocateDirection must be one of the DIRECTION_* types");
+			m_iRelocateDirection = NO_DIRECTION;
+		}
+	}
+
 	pXML->GetChildXmlValByName(m_szMovieArtDef, "MovieDefineTag");
 
 	pXML->SetVariableListTagPair(&m_piBonusProductionModifier, "BonusProductionModifiers", sizeof(GC.getBonusInfo((BonusTypes)0)), GC.getNumBonusInfos());
@@ -24999,7 +25820,8 @@ CvEventTriggerInfo::CvEventTriggerInfo() :
 	m_bHeadquarters(false),
 	m_bProbabilityUnitMultiply(false),
 	m_bProbabilityBuildingMultiply(false),
-	m_bPrereqEventCity(false)
+	m_bPrereqEventCity(false),
+	m_bNoIgnore(false)
 {
 }
 
@@ -25197,6 +26019,14 @@ int CvEventTriggerInfo::getPrereqOrTraits(int i) const
 const std::vector<int>& CvEventTriggerInfo::getPrereqOrTraitsVector() const
 {
 	return m_aiPrereqOrTraits;
+}
+
+// bNoIgnore (added by this mod): the choice of Events/bIgnore of the traits is not in the popup of this trigger, the AI with
+// bIgnore does not ignore it, and Events/bAvoidBad does not leave it out. For the parts of the chains (stories), which
+// would stop there
+bool CvEventTriggerInfo::isNoIgnore() const
+{
+	return m_bNoIgnore;
 }
 
 int CvEventTriggerInfo::getPrereqAndTechs(int i) const
@@ -25663,13 +26493,20 @@ void CvEventTriggerInfo::read(FDataStreamBase* stream)
 	{
 		m_aiPrereqOrTraits.clear();
 	}
+
+	// uiFlag < 2: cache written before bNoIgnore existed (added by this mod)
+	m_bNoIgnore = false;
+	if (uiFlag > 1)
+	{
+		stream->Read(&m_bNoIgnore);
+	}
 }
 
 void CvEventTriggerInfo::write(FDataStreamBase* stream)
 {
 	CvInfoBase::write(stream);
 
-	uint uiFlag=1;	// 1: PrereqOrTraits (added by this mod)
+	uint uiFlag=2;	// 1: PrereqOrTraits, 2: bNoIgnore (added by this mod)
 	stream->Write(uiFlag);		// flag for expansion
 
 	stream->Write(m_iPercentGamesActive);
@@ -25814,6 +26651,7 @@ void CvEventTriggerInfo::write(FDataStreamBase* stream)
 	stream->WriteString(m_szPythonCanDoCity);
 	stream->WriteString(m_szPythonCanDoUnit);
 	writePrereqOrTraits(stream, m_aiPrereqOrTraits);
+	stream->Write(m_bNoIgnore);
 }
 
 bool CvEventTriggerInfo::read(CvXMLLoadUtility* pXML)
@@ -25940,8 +26778,9 @@ bool CvEventTriggerInfo::read(CvXMLLoadUtility* pXML)
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 
-	// PrereqOrTraits (added by this mod)
+	// PrereqOrTraits, bNoIgnore (added by this mod)
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
+	pXML->GetChildXmlValByName(&m_bNoIgnore, "bNoIgnore");
 
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(),"AndPreReqs"))
 	{
@@ -27755,7 +28594,7 @@ bool CvEspionageMissionInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iCounterespionageNumTurns, "iCounterespionageNumTurns");
 	pXML->GetChildXmlValByName(&m_iCounterespionageMod, "iCounterespionageMod");
 	pXML->GetChildXmlValByName(&m_iDifficultyMod, "iDifficultyMod");
-	// Added by this mod. The traits are loaded before the espionage missions (LoadPostMenuGlobals)
+	// Added by this mod. The traits are loaded before the espionage missions
 	readPrereqOrTraits(pXML, m_aiPrereqOrTraits);
 	readTypeList(pXML, "DisableTraits", m_aiDisableTraits);
 	pXML->GetChildXmlValByName(&m_bKillGreatPerson, "bKillGreatPerson");

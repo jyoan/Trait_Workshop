@@ -203,6 +203,9 @@ public:
 		return m_bWrapX || m_bWrapY;
 	}
 #endif
+	void updateTraitWrap();	// MapWrap of the traits (added by this mod): the edges follow the traits of the living players
+	void setWrap(bool bNewWrapX, bool bNewWrapY);	// added by this mod: connects or disconnects the edges during the game
+	bool setIceMelted(bool bNewValue, std::vector<int>& aiFrozenPlots);	// MapWrap/bMeltIce of the traits (added by this mod): melts the ice or brings it back
 	DllExport WorldSizeTypes getWorldSize();															// Exposed to Python
 	DllExport ClimateTypes getClimate();																	// Exposed to Python
 	DllExport SeaLevelTypes getSeaLevel();																// Exposed to Python
@@ -264,6 +267,11 @@ public:
 	int getPlotRegion(int iPlotIndex) const;
 	bool isRegionNewWorld(int iRegion) const;														// Exposed to Python
 
+	// Mountain ranges for the tunnels (bTunnel of the improvements, added by this mod). See calculatePeakRanges
+	int getPlotPeakRange(int iPlotIndex) const;
+	int getPeakRangeTunnels(int iRange) const;
+	void setPeakRangesDirty();
+
 	void resetPathDistance();																		// Exposed to Python
 	int calculatePathDistance(CvPlot *pSource, CvPlot *pDest);	// Exposed to Python
 
@@ -298,8 +306,27 @@ protected:
 	std::vector<int> m_aiPlotRegion;	// region of each plot, -1 for deep water and impassable water
 	std::vector<bool> m_abRegionNewWorld;	// one entry per region
 
+	// Mountain ranges (added by this mod), not saved: computed again from the map when needed
+	bool m_bPeakRangesCalculated;
+	std::vector<int> m_aiPlotPeakRange;	// range of each plot, -1 for plots that are no peaks
+	std::vector<int> m_aiPeakRangeTunnels;	// tunnel entrances of each range
+
+	// MapWrap of the traits (added by this mod): the wrapping the map was made with (the map script and the traits the
+	// players started with). The traits gained during the game connect more edges on top of it (updateTraitWrap)
+	bool m_bBaseWrapX;
+	bool m_bBaseWrapY;
+
+	// MapWrap/bMeltIce of the traits (added by this mod): whether the ice is melted, and the plots it melted from with its
+	// feature and variety, to bring it back (one entry per plot in each vector)
+	bool m_bIceMelted;
+	std::vector<int> m_aiMeltedIcePlots;
+	std::vector<int> m_aiMeltedIceFeatures;
+	std::vector<int> m_aiMeltedIceVarieties;
+
 	void calculateAreas();
 	void ensureRegions() const;
+	void calculatePeakRanges();
+	void ensurePeakRanges() const;
 
 };
 

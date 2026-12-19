@@ -106,11 +106,18 @@ public:
 	int getNumAdjacentPeaks() const;		// added by this mod
 	int getImprovementAdjacentYieldChange(ImprovementTypes eImprovement, YieldTypes eYield) const;	// added by this mod
 	void updateAdjacentImprovementYields();	// added by this mod
+	int getAdjacentPlotYieldChange(YieldTypes eYield, PlayerTypes ePlayer, bool bDisplay) const;	// added by this mod
+	void updateAdjacentPlotYields(ImprovementTypes eOldImprovement);	// added by this mod
 	ImprovementLimitTypes getImprovementLimit(ImprovementTypes eImprovement, PlayerTypes ePlayer) const;	// added by this mod
 	int getImprovementRangeValue(TeamTypes eTeam, int (CvImprovementInfo::*pfValue)() const) const;	// added by this mod
 	int getOwnerVisibilityRange() const;	// added by this mod
 	bool isImprovementCultureRange(PlayerTypes ePlayer) const;	// added by this mod
 	void doImprovementCulture();	// added by this mod
+	// Transform of the improvements (added by this mod)
+	int getTransformProgress() const;	// Exposed to Python: turns the citizens worked the plot since the improvement was built
+	int getTransformTurnsLeft() const;	// Exposed to Python: -1 when the improvement does not transform
+	void doImprovementTransform(CvCity* pCity);
+	void transformImprovement(CvCity* pCity);
 	bool isRiverSide() const;																																		// Exposed to Python
 	bool isRiver() const;																																				// Exposed to Python
 	bool isRiverConnection(DirectionTypes eDirection) const;																		// Exposed to Python
@@ -177,6 +184,9 @@ public:
 	DllExport bool isVisible(TeamTypes eTeam, bool bDebug) const;																			// Exposed to Python
 	DllExport bool isActiveVisible(bool bDebug) const;																								// Exposed to Python
 	bool isVisibleToCivTeam() const;																																	// Exposed to Python
+	// Barbarian/bSpawnInSight of the traits (added by this mod): what keeps barbarians from appearing
+	bool isVisibleToSpawnBlockingTeam() const;
+	bool isSpawnBlockingUnit() const;
 	bool isVisibleToWatchingHuman() const;																														// Exposed to Python
 	bool isAdjacentVisible(TeamTypes eTeam, bool bDebug) const;																				// Exposed to Python
 	bool isAdjacentNonvisible(TeamTypes eTeam) const;																				// Exposed to Python
@@ -222,6 +232,23 @@ public:
 	bool isValidDomainForLocation(const CvUnit& unit) const;																					// Exposed to Python
 	bool isValidDomainForAction(const CvUnit& unit) const;																						// Exposed to Python
 	bool isImprovementPassable() const;	// bMakesPassable of the improvement (added by this mod)
+	// Tunnels through the mountain ranges (bTunnel of the improvements, added by this mod)
+	bool isTunnelEntrance() const;
+	int getPeakRangeTunnels() const;
+	bool isTunnelActive() const;
+	bool isTunnelStep(const CvPlot* pToPlot) const;
+	void updateTunnels();
+	// Labyrinth (added by this mod): walls on the edges of the plots of a player, see CvLabyrinth.cpp
+	int getLabyrinthWalls() const;
+	bool isLabyrinthWall(CardinalDirectionTypes eEdge) const;
+	void setLabyrinthWall(CardinalDirectionTypes eEdge, bool bNewValue);
+	void clearLabyrinthWalls();
+	int getEdgeWallPicture() const;	// the parts of the walls that the plot draws: edges (1 << CardinalDirectionTypes)
+	void setEdgeWallLayoutDirty();	// the plot and its neighbours, whose pictures depend on its walls and bonus
+	BonusTypes getEdgeWallBonus() const;	// BONUS_EDGE_WALL_<parts> that draws the walls of the plot
+	BonusTypes getVisibleEdgeWallBonus() const;	// the walls in the picture of the active team, as the bonus of the plot
+	bool isLabyrinthStepBlocked(const CvPlot* pToPlot, TeamTypes eTeam) const;
+	bool isEnemyTerritoryImprovement(TeamTypes eTeam) const;	// bEnemyTerritory of the improvement (added by this mod)
 	bool isImpassable() const;																															// Exposed to Python
 
 	DllExport int getX() const;																																				// Exposed to Python
@@ -317,6 +344,7 @@ public:
 	bool isFlatlands() const;																																											// Exposed to Python
 	DllExport bool isHills() const;																																								// Exposed to Python
 	DllExport bool isPeak() const;																																								// Exposed to Python
+	TerrainTypes getShapeTerrain() const;	// TERRAIN_PEAK, TERRAIN_HILL or NO_TERRAIN (added by this mod)
 	void setPlotType(PlotTypes eNewValue, bool bRecalculate = true, bool bRebuildGraphics = true);			// Exposed to Python
 
 	DllExport TerrainTypes getTerrainType() const;																																	// Exposed to Python
@@ -443,9 +471,11 @@ public:
 	DllExport bool isLayoutStateDifferent() const;
 	DllExport void setLayoutStateToCurrent();
 	bool updatePlotBuilder();
+	void recreatePlotBuilder();	// added by this mod
 
 	DllExport void getVisibleImprovementState(ImprovementTypes& eType, bool& bWorked);				// determines how the improvement state is shown in the engine
 	DllExport void getVisibleBonusState(BonusTypes& eType, bool& bImproved, bool& bWorked);		// determines how the bonus state is shown in the engine
+	BonusTypes getActiveVisibleBonusType() const;	// the bonus the active team sees (added by this mod, from getVisibleBonusState)
 	DllExport bool shouldUsePlotBuilder();
 	DllExport CvPlotBuilder* getPlotBuilder() { return m_pPlotBuilder; }
 
@@ -506,6 +536,16 @@ public:
 	DllExport int getSoundScriptId() const;
 	DllExport int get3DAudioScriptFootstepIndex(int iFootstepTag) const;
 	DllExport float getAqueductSourceWeight() const;  // used to place aqueducts on the map
+	// LongAqueduct of the traits (added by this mod): see CvAqueduct.cpp
+	CvPlot* getLongAqueductSource(PlayerTypes ePlayer, TeamTypes eRevealedTeam) const;
+	void getAqueductPlots(const CvPlot* pSource, std::vector<CvPlot*>& apPlots) const;
+	CvPlot* getShortAqueductPlot() const;
+	bool isAqueduct() const;	// Exposed to Python
+	bool isFreshWaterAqueduct() const;
+	void changeAqueductCount(int iChange, bool bFreshWater);
+	bool isAqueductOfPlayer(PlayerTypes ePlayer) const;
+	int getAqueductYieldChange(YieldTypes eYield, PlayerTypes ePlayer) const;
+	void updateFreshWaterIrrigation();
 	DllExport bool shouldDisplayBridge(CvPlot* pToPlot, PlayerTypes ePlayer) const;
 	DllExport bool checkLateEra() const;
 
@@ -522,6 +562,10 @@ protected:
 	short m_iOwnershipDuration;
 	short m_iImprovementDuration;
 	short m_iUpgradeProgress;
+	short m_iTransformProgress;	// added by this mod
+	short m_iAqueductCount;	// added by this mod: the long aqueducts that cross the plot or end there
+	short m_iFreshWaterAqueductCount;	// added by this mod: those of them with bFreshWater
+	short m_iLabyrinthWalls;	// added by this mod: a bit (1 << CardinalDirectionTypes) for each edge with a wall of the labyrinth
 	short m_iForceUnownedTimer;
 	short m_iCityRadiusCount;
 	int m_iRiverID;

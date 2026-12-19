@@ -14,6 +14,7 @@ class CvArea;
 class CvGenericBuilding;
 class CvArtInfoBuilding;
 class CvSpecialistInfo;	// added by this mod
+struct CityCondition;	// CvInfos.h (added by this mod)
 
 class CvCity : public CvDLLEntity
 {
@@ -28,6 +29,17 @@ public:
 	void setupGraphical();
 
 	void kill(bool bUpdatePlotGroups);																								// Exposed to Python
+
+	// RelocateDirection of the projects (added by this mod, CvCityRelocate.cpp): the same city moves one plot, or across
+	// water, keeping all its data
+	CvPlot* getRelocatePlot(DirectionTypes eDirection) const;	// Exposed to Python: the plot it would move to, or NULL
+	bool canRelocate(DirectionTypes eDirection) const;			// Exposed to Python
+	bool relocate(DirectionTypes eDirection);
+	static const wchar* getRelocateDirectionTextKey(DirectionTypes eDirection);	// the name of the direction
+	void showRelocateColoredPlots() const;	// the destination of the move in production, on the map
+	void changeAreaCounts(CvArea* pArea, int iChange);	// the values of the city in the counts of the area
+	void beginMapWrapChange();	// MapWrap of the traits: before an edge next to the city is connected or disconnected
+	void endMapWrapChange();	// and after it (CvMap::setWrap)
 
 	void doTurn();
 
@@ -128,7 +140,7 @@ public:
 	int getCapitalBuildingProductionModifier(BuildingTypes eBuilding) const;	// added by this mod
 	int countCityPlots(TerrainTypes eTerrain, FeatureTypes eFeature) const;	// added by this mod. Exposed to Python
 	int getCityPlotBuildingProductionModifier(BuildingTypes eBuilding) const;	// added by this mod. Exposed to Python
-	int getFormerCapitalBuildingProductionModifier(BuildingTypes eBuilding) const;	// added by this mod. Exposed to Python
+	int getCityEffectBuildingProductionModifier(BuildingTypes eBuilding) const;	// added by this mod: CityEffects of the traits. Exposed to Python
 	void doWonderCompletedTraits(BuildingTypes eBuilding, int iProductionNeeded);	// added by this mod
 	int getProductionModifier(ProjectTypes eProject) const;												// Exposed to Python
 
@@ -179,6 +191,15 @@ public:
 
 	bool isCapital() const;																				// Exposed to Python
 	bool isCoastal(int iMinWaterSize) const;																									// Exposed to Python
+	bool isCityConditionMet(const CityCondition& kCondition) const;	// added by this mod: CityCondition of the CityEffects
+	static bool isNewCityConditionMet(const CityCondition& kCondition, const CvPlot* pPlot, PlayerTypes ePlayer);	// added by this mod
+	void updateCityEffects(bool bTradeRoutes = true);	// added by this mod: CityEffects of the traits
+	// LongAqueduct of the traits (added by this mod): see CvAqueduct.cpp
+	CvPlot* getAqueductSource() const;
+	int getAqueductLength() const;	// Exposed to Python
+	int getAqueductHealth() const;
+	int getAqueductHealth(BuildingTypes eBuilding) const;
+	void updateAqueduct(bool bRemove = false);
 	bool isDisorder() const;																			// Exposed to Python				 
 	bool isHolyCity(ReligionTypes eIndex) const;									// Exposed to Python				
 	bool isHolyCity() const;																			// Exposed to Python				
@@ -431,6 +452,7 @@ public:
 
 	int getBonusGoodHappiness() const;																		// Exposed to Python  
 	int getTraitReligionHappiness() const;	// added by this mod: iHappinessPerReligion of the traits
+	int getExcommunicationUnhappiness() const;	// added by this mod: Excommunication of the votes
 	int getTraitReligionCommerce(CommerceTypes eIndex) const;	// added by this mod: CommercePerReligion of the traits
 	int getTraitWorldWonderCommerce(CommerceTypes eIndex) const;	// added by this mod: (Global)WorldWonderCommerceChanges of the traits
 	int getNearbyCityCommerce(CommerceTypes eIndex) const;	// added by this mod: NearbyCityCommerce of the traits
@@ -442,7 +464,18 @@ public:
 	int getTraitReligionHealth() const;	// added by this mod: iHealthPerReligion of the traits
 	int getTraitBonusHappiness(bool bGood) const;	// added by this mod: BonusHappinessChanges of the traits
 	int getTraitBonusHealth(bool bGood) const;	// added by this mod: BonusHealthChanges of the traits
-	int getTraitCapitalTerrainYield(YieldTypes eIndex) const;	// added by this mod: CapitalTerrainYieldPercents of the traits
+	int getTraitCityTerrainYield(YieldTypes eIndex) const;	// added by this mod: TerrainYieldPercents of the CityEffects of the traits
+	// The CityEffects of the traits of the owner whose condition the city meets (added by this mod)
+	int getCityEffectHappiness() const;	// iHappiness
+	int getCityEffectHealth() const;	// iHealth
+	int getCityEffectFreeSpecialist() const;	// iFreeSpecialist
+	int getCityEffectTradeRoutes() const;	// iTradeRoutes
+	int getCityEffectYield(YieldTypes eIndex) const;	// YieldChanges
+	int getCityEffectCommerce(CommerceTypes eIndex) const;	// CommerceChanges
+	int getPopulationYield(YieldTypes eIndex) const;	// PopulationYieldPercents
+	int getPopulationCommerceTimes100(CommerceTypes eIndex) const;	// PopulationCommercePercents
+	int getCityEffectYieldModifier(YieldTypes eIndex) const;	// added by this mod: YieldModifiers of the CityEffects of the traits
+	int getCityEffectCommerceModifier(CommerceTypes eIndex, TraitTypes eTrait = NO_TRAIT) const;	// added by this mod: CommerceModifiers of the CityEffects
 	int getTraitCommerceHealth() const;	// added by this mod: CommerceHealths of the traits
 	int getTraitYield(YieldTypes eIndex) const;	// added by this mod: YieldChanges, YieldPerReligion, (Global)WorldWonderYieldChanges of the traits
 	int getGreatPeopleUnitRateWithTraits(UnitTypes eIndex) const;	// added by this mod: GreatPeopleClassRateModifiers of the traits
@@ -640,11 +673,13 @@ public:
 	void setFormerCapitalOwner(PlayerTypes eNewValue);	// added by this mod
 	bool isFormerForeignCapital() const;	// Exposed to Python: the capital of a player other than the owner (added by this mod)
 	bool isAcquiredByConquest() const;	// Exposed to Python: the owner took the city by conquest (added by this mod)
+	bool isConqueredForeignCity() const;	// added by this mod: the same, and the owner did not found it
 	void setAcquiredByConquest(bool bNewValue);	// added by this mod
 
 	CultureLevelTypes getCultureLevel() const;														// Exposed to Python
 	int getCultureRange() const;																// Exposed to Python: how far the borders reach (added by this mod)
 	void updateCultureRange(bool bUpdatePlotGroups);										// added by this mod
+	void changeCultureRangeCitiesAround(const CvPlot* pCenter, int iChange);				// added by this mod: the culture range counted around pCenter
 	int getCultureThreshold() const;																	// Exposed to Python
 	static int getCultureThreshold(CultureLevelTypes eLevel);
 	void setCultureLevel(CultureLevelTypes eNewValue, bool bUpdatePlotGroups);
@@ -721,6 +756,10 @@ public:
 	void updateCorporationYield(YieldTypes eIndex);
 	void updateCorporationBonus();
 
+	// BonusCountYields of the traits (added by this mod): base yields for each copy of the bonuses of the city
+	int getBonusCountYield(YieldTypes eIndex) const;
+	void updateBonusCountYields();
+
 	int getCommerceRateModifier(CommerceTypes eIndex) const;										// Exposed to Python
 	void changeCommerceRateModifier(CommerceTypes eIndex, int iChange);
 
@@ -774,6 +813,9 @@ public:
 
 	int getFreeBonus(BonusTypes eIndex) const;																		// Exposed to Python
 	void changeFreeBonus(BonusTypes eIndex, int iChange);																		// Exposed to Python
+	// Transform of the improvements (added by this mod): bonuses the city absorbed from transformed improvements, part of getFreeBonus
+	int getAbsorbedBonus(BonusTypes eIndex) const;	// Exposed to Python
+	void changeAbsorbedBonus(BonusTypes eIndex, int iChange);
 
 	int getNumBonuses(BonusTypes eIndex) const;																		// Exposed to Python
 	bool hasBonus(BonusTypes eIndex) const;															// Exposed to Python
@@ -1151,6 +1193,9 @@ protected:
 	PlayerTypes m_eOriginalOwner;
 	PlayerTypes m_eFormerCapitalOwner;	// the last player that had this city as its capital, NO_PLAYER if none (added by this mod)
 	bool m_bAcquiredByConquest;	// the owner took the city by conquest (Liberation of the traits, added by this mod)
+	int m_iAqueductSourceX;	// the source of the long aqueduct, INVALID_PLOT_COORD if none (LongAqueduct of the traits, added by this mod)
+	int m_iAqueductSourceY;	// added by this mod
+	bool m_bAqueductFreshWater;	// the plots count the long aqueduct as fresh water (added by this mod)
 	CultureLevelTypes m_eCultureLevel;
 	int m_iCultureRange;	// the culture level with iCultureRangeChange of the owner, as counted in the plots (added by this mod)
 	BuildingTypes m_eRevealedWonderProduction;	// the world wonder of the production at the last check, not saved (bRevealWonderProduction, added by this mod)
@@ -1170,6 +1215,7 @@ protected:
 	int* m_aiBonusYieldRateModifier;
 	int* m_aiTradeYield;
 	int* m_aiCorporationYield;
+	int m_aiBonusCountYield[NUM_YIELD_TYPES];	// added by this mod
 	int* m_aiExtraSpecialistYield;
 	int* m_aiCommerceRate;
 	int* m_aiProductionToCommerceModifier;
@@ -1194,6 +1240,7 @@ protected:
 
 	int* m_paiNoBonus;
 	int* m_paiFreeBonus;
+	int* m_paiAbsorbedBonus;	// added by this mod
 	int* m_paiNumBonuses;
 	int* m_paiNumCorpProducedBonuses;
 	int* m_paiProjectProduction;

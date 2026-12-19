@@ -53,6 +53,8 @@ m_iCityRadiusChange(0),
 m_iCityRadiusCultureLevel(NO_CULTURELEVEL),
 m_iMaxCities(0),
 m_iMaxCitiesPercent(0),
+m_bOneCityChallenge(false),
+m_iBonusStackLimit(0),
 m_iSummonDuration(0),
 m_iGoldenAgeModifier(0),
 m_iGoldenAgeGreatPeopleRateModifier(0),
@@ -67,6 +69,8 @@ m_bFoundInForeignTerritory(false),
 m_bNoGlobalWarmingInBorders(false),
 m_iReligionSpreadChange(0),
 m_iCorporationSpreadChange(0),
+m_iLandMovesChange(0),
+m_iSeaMovesChange(0),
 m_iGoldenAgeLandMovesChange(0),
 m_iGoldenAgeSeaMovesChange(0),
 m_iGoldenAgeUnitsChange(0),
@@ -74,6 +78,18 @@ m_iInflationModifier(0),
 m_bInlandCanals(false),
 m_bBarbarianAlly(false),
 m_bBarbarianVision(false),
+m_bBarbarianPermanentAlliance(false),
+m_bBarbarianNoAIBonus(false),
+m_bBarbarianNoCityFlip(false),
+m_bBarbarianHeal(false),
+m_bBarbarianHandOverCities(false),
+m_bBarbarianCityView(false),
+m_bBarbarianUnitsJoin(false),
+m_iBarbarianGatherRange(0),
+m_bBarbarianShareMilitaryTech(false),
+m_bBarbarianTrade(false),
+m_bBarbarianUseBonuses(false),
+m_bBarbarianSpawnInSight(false),
 m_iStartBiasCoastal(0),
 m_iStartBiasRiver(0),
 m_piStartBiasTerrains(NULL),
@@ -81,6 +97,9 @@ m_piStartBiasFeatures(NULL),
 m_piStartBiasBonuses(NULL),
 m_bSeaStart(false),
 m_iSeaStartUnitClass(NO_UNITCLASS),
+m_bWrapX(false),
+m_bWrapY(false),
+m_bMeltIce(false),
 m_bFoundingVassal(false),
 m_iFoundingVassalCivilization(NO_CIVILIZATION),
 m_iFoundingVassalLeader(NO_LEADER),
@@ -119,6 +138,8 @@ m_iStateReligionFreeExperience(0),
 m_iEnemyMoveCostInBorders(0),
 m_iKnownTechCostModifier(0),
 m_iKnownTechCostLimit(0),
+m_iKnownTechCostUnknownModifier(0),
+m_iIgnoreTechPrereqEras(0),
 m_bConquestHeal(false),
 m_bStackCityDefense(false),
 m_bRevealWonderProduction(false),
@@ -129,8 +150,10 @@ m_bImprovementUpgradeUnworked(false),
 m_bUnsettleGreatPeople(false),
 m_bClaimLastReligion(false),
 m_bIgnoreEvents(false),
+m_bAvoidBadEvents(false),
 m_iEventChanceChange(0),
 m_bNoFirstEventDelay(false),
+m_iEventChancePercent(0),
 m_bBuyCities(false),
 m_iDealCityValueModifier(0),
 m_iDealGoldLimitModifier(0),
@@ -140,6 +163,8 @@ m_iLendLeaseResearchPercent(0),
 m_iLendLeaseGoldPercent(0),
 m_iLendLeaseAttitudeChange(0),
 m_iLendLeaseAttitudeLimit(0),
+m_bLendLeaseOpenBordersOnly(false),
+m_bLendLeaseMilitaryOnly(false),
 m_iGreatPeopleHurryGold(0),
 m_iGreatPeopleHurryUnitClass(NO_UNITCLASS),
 m_bNoCultureFlip(false),
@@ -158,6 +183,7 @@ m_iAttitudeChange(0),
 m_iDenounceAttitudeChange(0),
 m_iLiberationGreatGenerals(0),
 m_iLiberationAttitudeChange(0),
+m_iExcommunicationAttitude(NO_ATTITUDE),
 m_iRouteMovementModifierInBorders(0),
 m_iHappinessPerReligion(0),
 m_paiCommercePerReligion(NULL),
@@ -172,9 +198,6 @@ m_iWonderProductionCulturePercent(0),
 m_paiWorldWonderCommerceChange(NULL),
 m_paiGlobalWorldWonderCommerceChange(NULL),
 m_iEnemyWarWearinessModifier(0),
-m_iNearbyCityRange(0),
-m_paiNearbyCityCommerce(NULL),
-m_bNearbyCityDoubleInCapital(false),
 m_bConquestStateReligion(false),
 m_pabConquestReligionBuilding(NULL),
 m_pabNoTechCivic(NULL),
@@ -191,6 +214,8 @@ m_iRandomBasicTraitCount(0),
 m_bGainTraitsOnFriendly(false),
 m_bGainTraitsOnFriendlyAll(false),
 m_iMaxExperienceAfterUpgrade(0),
+m_bUpgradeKeepMoves(false),
+m_bUpgradeWithoutMoves(false),
 m_iExpOutsideBordersChange(0),
 m_iWeLoveTheKingChance(0),
 m_paiHappyYieldPercent(NULL),
@@ -218,6 +243,8 @@ m_iFreeUnitsPopulationPercent(0),
 m_iFreeMilitaryUnitsPopulationPercent(0),
 m_iGoldPerUnit(0),
 m_iGoldPerMilitaryUnit(0),
+m_iUnitUpkeepModifier(0),
+m_iUnitSupplyModifier(0),
 m_iCorporationMaintenanceModifier(0),
 m_iMaintenanceModifier(0),
 m_iMaxConscript(0),
@@ -239,11 +266,10 @@ m_iForeignTradeRouteModifier(0),
 m_iAllCityDefense(0),
 m_iBombardDefense(0),
 m_iEspionageDefense(0),
+m_bStockEspionageBeforeContact(false),
 m_bNewCityStateReligion(false),
 m_paiExtraYieldThreshold(NULL),
 m_paiYieldModifier(NULL),
-m_paiCapitalYieldModifier(NULL),
-m_paiCapitalCommerceModifier(NULL),
 m_paiSpecialistExtraCommerce(NULL),
 m_paiUnitCombatFreeExperience(NULL),
 m_paiUnitCombatProductionModifier(NULL),
@@ -252,6 +278,11 @@ m_pabUpgradeAnywhereUnitCombat(NULL),
 m_pabUpgradeAnywhereExcludeEnemy(NULL),
 m_paiRiverPlotYieldChange(NULL),
 m_paiRiverEdgeYieldPercent(NULL),
+m_iLongAqueductRange(0),
+m_iLongAqueductBuildingClass(NO_BUILDINGCLASS),
+m_iLongAqueductHealthPerPlot(0),
+m_bLongAqueductFreshWater(false),
+m_paiLongAqueductPlotYieldChange(NULL),
 m_paiLakePlotYieldChange(NULL),
 m_paiLakePlotYieldChangePerEra(NULL),
 m_paiAngryYieldChange(NULL),
@@ -270,7 +301,6 @@ m_pabNoObsoleteBuildingClass(NULL),
 m_pabNoObsoleteSpecialBuilding(NULL),
 m_bIgnoreBonusObsolescence(false),
 m_pabNoObsoleteBonus(NULL),
-m_pabForbiddenCivic(NULL),
 m_iFeatureProductionModifier(0),
 m_iAnarchyModifier(0),
 m_iHurryAngerModifier(0),
@@ -278,7 +308,10 @@ m_iAirUnitCapacity(0),
 m_iAirlift(0),
 m_bAllowsNukes(false),
 m_bNukeImmuneBuildings(false),
-m_paiGlobalSeaPlotYieldChange(NULL)
+m_paiGlobalSeaPlotYieldChange(NULL),
+m_iGlobalSpaceProductionModifier(0),
+m_iLaunchDelayPercent(0),
+m_iLaunchSuccessChange(0)
 {
 	int iI;
 
@@ -314,9 +347,7 @@ CvTraitInfo::~CvTraitInfo()
 	SAFE_DELETE_ARRAY(m_paiCommerceChange);
 	SAFE_DELETE_ARRAY(m_paiCommerceModifier);
 	SAFE_DELETE_ARRAY(m_paiYieldModifier);
-	SAFE_DELETE_ARRAY(m_paiCapitalYieldModifier);
 	SAFE_DELETE_ARRAY(m_paiGlobalSeaPlotYieldChange);
-	SAFE_DELETE_ARRAY(m_paiCapitalCommerceModifier);
 	SAFE_DELETE_ARRAY(m_paiSpecialistExtraCommerce);
 	SAFE_DELETE_ARRAY(m_paiUnitCombatFreeExperience);
 	SAFE_DELETE_ARRAY(m_paiUnitCombatProductionModifier);
@@ -325,6 +356,7 @@ CvTraitInfo::~CvTraitInfo()
 	SAFE_DELETE_ARRAY(m_pabUpgradeAnywhereExcludeEnemy);
 	SAFE_DELETE_ARRAY(m_paiRiverPlotYieldChange);
 	SAFE_DELETE_ARRAY(m_paiRiverEdgeYieldPercent);
+	SAFE_DELETE_ARRAY(m_paiLongAqueductPlotYieldChange);
 	SAFE_DELETE_ARRAY(m_paiLakePlotYieldChange);
 	SAFE_DELETE_ARRAY(m_paiLakePlotYieldChangePerEra);
 	SAFE_DELETE_ARRAY(m_paiAngryYieldChange);
@@ -341,7 +373,6 @@ CvTraitInfo::~CvTraitInfo()
 	SAFE_DELETE_ARRAY(m_piStartBiasTerrains);
 	SAFE_DELETE_ARRAY(m_piStartBiasFeatures);
 	SAFE_DELETE_ARRAY(m_piStartBiasBonuses);
-	SAFE_DELETE_ARRAY(m_pabForbiddenCivic);
 	SAFE_DELETE_ARRAY(m_pabNoTechCivic);
 	SAFE_DELETE_ARRAY(m_pabNoAnarchyCivic);
 	SAFE_DELETE_ARRAY(m_pabConquestReligionBuilding);
@@ -366,7 +397,6 @@ CvTraitInfo::~CvTraitInfo()
 	SAFE_DELETE_ARRAY(m_pabSpecialBuildingNotRequired);
 	SAFE_DELETE_ARRAY(m_paiWorldWonderCommerceChange);
 	SAFE_DELETE_ARRAY(m_paiGlobalWorldWonderCommerceChange);
-	SAFE_DELETE_ARRAY(m_paiNearbyCityCommerce);
 }
 
 int CvTraitInfo::getHealth() const									
@@ -517,6 +547,13 @@ int CvTraitInfo::getMaxCitiesLimit(WorldSizeTypes eWorldSize) const
 	return std::max(1, iLimit);
 }
 
+// bOneCityChallenge (added by this mod): the player plays the One-City Challenge, AI or human, whatever the game option
+// (CvPlayer::isOneCityChallenge)
+bool CvTraitInfo::isOneCityChallenge() const
+{
+	return m_bOneCityChallenge;
+}
+
 int CvTraitInfo::getSummonDuration() const
 {
 	return m_iSummonDuration;
@@ -532,6 +569,38 @@ int CvTraitInfo::getGoldenAgeModifier() const
 int CvTraitInfo::getGoldenAgeGreatPeopleRateModifier() const
 {
 	return m_iGoldenAgeGreatPeopleRateModifier;
+}
+
+// BonusCountYields (added by this mod): yields in every city for each copy of the bonus it has, in 1/100
+int CvTraitInfo::getBonusCountYield(int iBonus, int iYield) const
+{
+	FAssertMsg(iBonus < GC.getNumBonusInfos(), "Index out of bounds");
+	FAssertMsg(iYield < NUM_YIELD_TYPES, "Index out of bounds");
+
+	if ((iBonus < 0) || (iBonus >= (int)m_aaiBonusCountYield.size()) || (iYield < 0) || (iYield >= NUM_YIELD_TYPES))
+	{
+		return 0;
+	}
+
+	return m_aaiBonusCountYield[iBonus][iYield];
+}
+
+bool CvTraitInfo::isAnyBonusCountYield() const
+{
+	return !m_aaiBonusCountYield.empty();
+}
+
+// RelocateWaterRanges (added by this mod): the water plots a moving city can cross with the tech
+int CvTraitInfo::getRelocateWaterPlots(int iTech) const
+{
+	FAssertMsg(iTech < GC.getNumTechInfos(), "Index out of bounds");
+
+	if ((iTech < 0) || (iTech >= (int)m_aiRelocateWaterPlots.size()))
+	{
+		return 0;
+	}
+
+	return m_aiRelocateWaterPlots[iTech];
 }
 
 // Yields of the plots with the bonus in the territory of the player (BonusYieldChanges)
@@ -606,6 +675,17 @@ int CvTraitInfo::getReligionSpreadChange() const
 int CvTraitInfo::getCorporationSpreadChange() const
 {
 	return m_iCorporationSpreadChange;
+}
+
+// iLandMovesChange / iSeaMovesChange (added by this mod): added to the moves of the land and sea units of the player
+int CvTraitInfo::getLandMovesChange() const
+{
+	return m_iLandMovesChange;
+}
+
+int CvTraitInfo::getSeaMovesChange() const
+{
+	return m_iSeaMovesChange;
 }
 
 // Added to the moves of the land and sea units of the player during a golden age (added by this mod)
@@ -695,6 +775,37 @@ int CvTraitInfo::getSeaStartUnitClass() const
 	return m_iSeaStartUnitClass;
 }
 
+// MapWrap/bWrapX, bWrapY (added by this mod): the map connects its east and west edges / its north and south edges when a player
+// starts with the trait (CvGame::isMapWrapInGame, used by CvMap::reset), or while a living player has it after gaining it
+// during the game (CvMap::updateTraitWrap)
+bool CvTraitInfo::isWrapX() const
+{
+	return m_bWrapX;
+}
+
+bool CvTraitInfo::isWrapY() const
+{
+	return m_bWrapY;
+}
+
+// MapWrap/bMeltIce (added by this mod): while the trait connects an edge the map was not made with (bWrapX, bWrapY), the
+// ice of the map melts; it comes back when no such trait of a living player connects one (CvMap::updateTraitWrap,
+// setIceMelted)
+bool CvTraitInfo::isMeltIce() const
+{
+	return m_bMeltIce;
+}
+
+bool CvTraitInfo::isMeltIceX() const
+{
+	return m_bMeltIce && m_bWrapX;
+}
+
+bool CvTraitInfo::isMeltIceY() const
+{
+	return m_bMeltIce && m_bWrapY;
+}
+
 // CityFoundedUnits (added by this mod): units the player gets in each city it founds
 int CvTraitInfo::getNumCityFoundedUnits() const
 {
@@ -711,9 +822,12 @@ int CvTraitInfo::getCityFoundedUnitNum(int i) const
 	return (i > -1 && i < getNumCityFoundedUnits()) ? m_aiCityFoundedUnitNums[i] : 0;
 }
 
-bool CvTraitInfo::isCityFoundedUnitCoastalOnly(int i) const
+// CityCondition of the item: the founded city must meet it
+const CityCondition& CvTraitInfo::getCityFoundedUnitCondition(int i) const
 {
-	return (i > -1 && i < getNumCityFoundedUnits()) ? m_abCityFoundedUnitCoastalOnly[i] : false;
+	FAssertMsg(i < getNumCityFoundedUnits(), "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return m_aCityFoundedUnitConditions[i];
 }
 
 // FoundingVassal (added by this mod): when the player founds its first city, an AI civilization joins the game near it,
@@ -844,6 +958,78 @@ bool CvTraitInfo::isBarbarianVision() const
 	return m_bBarbarianVision;
 }
 
+// Barbarian/bPermanentAlliance (added by this mod): with bAlly, no war with the barbarians can be declared
+bool CvTraitInfo::isBarbarianPermanentAlliance() const
+{
+	return m_bBarbarianPermanentAlliance;
+}
+
+// Barbarian/bNoAIBonus (added by this mod): the AI has no combat bonus against the barbarians (all AI players)
+bool CvTraitInfo::isBarbarianNoAIBonus() const
+{
+	return m_bBarbarianNoAIBonus;
+}
+
+// Barbarian/bNoCityFlip (added by this mod): no culture makes a barbarian city revolt or flip
+bool CvTraitInfo::isBarbarianNoCityFlip() const
+{
+	return m_bBarbarianNoCityFlip;
+}
+
+// Barbarian/bHeal (added by this mod): units heal in the barbarian lands and cities as in their own
+bool CvTraitInfo::isBarbarianHeal() const
+{
+	return m_bBarbarianHeal;
+}
+
+// Barbarian/bHandOverCities (added by this mod): a captured city can be handed to the barbarians
+bool CvTraitInfo::isBarbarianHandOverCities() const
+{
+	return m_bBarbarianHandOverCities;
+}
+
+// Barbarian/bCityView (added by this mod): the screens of the barbarian cities can be opened, read only
+bool CvTraitInfo::isBarbarianCityView() const
+{
+	return m_bBarbarianCityView;
+}
+
+// Barbarian/bUnitsJoin (added by this mod): the barbarian units in the lands of the player join it
+bool CvTraitInfo::isBarbarianUnitsJoin() const
+{
+	return m_bBarbarianUnitsJoin;
+}
+
+// Barbarian/iGatherRange (added by this mod): barbarians with nothing to raid walk to a city within this range
+int CvTraitInfo::getBarbarianGatherRange() const
+{
+	return m_iBarbarianGatherRange;
+}
+
+// Barbarian/bShareMilitaryTech (added by this mod): the barbarians get the military techs of the team
+bool CvTraitInfo::isBarbarianShareMilitaryTech() const
+{
+	return m_bBarbarianShareMilitaryTech;
+}
+
+// Barbarian/bTrade (added by this mod): trade routes with the barbarian cities
+bool CvTraitInfo::isBarbarianTrade() const
+{
+	return m_bBarbarianTrade;
+}
+
+// Barbarian/bUseBonuses (added by this mod): the resources of the connected barbarian cities
+bool CvTraitInfo::isBarbarianUseBonuses() const
+{
+	return m_bBarbarianUseBonuses;
+}
+
+// Barbarian/bSpawnInSight (added by this mod): barbarian units can appear in the sight of the team
+bool CvTraitInfo::isBarbarianSpawnInSight() const
+{
+	return m_bBarbarianSpawnInSight;
+}
+
 // PassableTerrainsInBorders / PassableFeaturesInBorders (added by this mod): the units of the player enter these impassable
 // plots in its territory without damage. TERRAIN_PEAK stands for peak plots
 bool CvTraitInfo::isPassableTerrainInBorders(int iTerrain) const
@@ -912,14 +1098,6 @@ int CvTraitInfo::getPeaceAngerMax() const
 int CvTraitInfo::getCultureRangeChange() const
 {
 	return m_iCultureRangeChange;
-}
-
-// The player cannot adopt the civic (added by this mod)
-bool CvTraitInfo::isForbiddenCivic(int i) const
-{
-	FAssertMsg(i < GC.getNumCivicInfos(), "Index out of bounds");
-	FAssertMsg(i > -1, "Index out of bounds");
-	return m_pabForbiddenCivic ? m_pabForbiddenCivic[i] : false;
 }
 
 // The culture level new cities start with (NO_CULTURELEVEL: none)
@@ -1046,6 +1224,19 @@ int CvTraitInfo::getKnownTechCostModifier() const
 int CvTraitInfo::getKnownTechCostLimit() const
 {
 	return m_iKnownTechCostLimit;
+}
+
+// KnownTechCost/iUnknownModifier (added by this mod): research cost % of a tech that no known civilization has. See CvTeam::getResearchCost
+int CvTraitInfo::getKnownTechCostUnknownModifier() const
+{
+	return m_iKnownTechCostUnknownModifier;
+}
+
+// IgnoreTechPrereqs/iEras (added by this mod): the player can research a tech without its prereqs if the era of the tech is
+// at most this many eras after the current era of the player (0: never). See CvPlayer::canIgnoreTechPrereqs
+int CvTraitInfo::getIgnoreTechPrereqEras() const
+{
+	return m_iIgnoreTechPrereqEras;
 }
 
 // Conquest/bHeal (added by this mod): the units that conquer a city are healed (CvUnit::setXY)
@@ -1201,10 +1392,19 @@ static void readStackPromotions(CvXMLLoadUtility* pXML, std::vector<StackPromoti
 }
 
 // bIgnoreEvents (added by this mod): the popup of a random event of the player has one more choice that ignores the event
-// (CvDLLButtonPopup::launchEventPopup, CvPlayer::ignoreEvent). The AI does not use it
+// (CvDLLButtonPopup::launchEventPopup, CvPlayer::ignoreEvent). The AI ignores the events whose best choice has a negative
+// value for it (CvPlayer::trigger)
 bool CvTraitInfo::isIgnoreEvents() const
 {
 	return m_bIgnoreEvents;
+}
+
+// Events/bAvoidBad (added by this mod): a new random event whose best choice has a negative value for the player (the value
+// of the AI, as for bIgnore) is left out before the pick, so another event can come in its place. Not for the triggers that
+// fire at once (iWeight -1: quests done, the next parts of the chains) or have bNoIgnore (CvPlayer::doEvents)
+bool CvTraitInfo::isAvoidBadEvents() const
+{
+	return m_bAvoidBadEvents;
 }
 
 // iEventChanceChange (added by this mod): added to iEventChancePerTurn of the era (out of EVENT_PROBABILITY_ROLL_SIDES,
@@ -1219,6 +1419,33 @@ int CvTraitInfo::getEventChanceChange() const
 bool CvTraitInfo::isNoFirstEventDelay() const
 {
 	return m_bNoFirstEventDelay;
+}
+
+// Events/iChancePercent (added by this mod): the chance of a new random event each turn (with iChanceChange) is multiplied
+// by 100 + the sum of the traits % (200: three times). See CvPlayer::doEvents
+int CvTraitInfo::getEventChancePercent() const
+{
+	return m_iEventChancePercent;
+}
+
+// Events/IgnoreButton (added by this mod): the text key of the choice of bIgnore in the popups of the random events, in place
+// of TXT_KEY_POPUP_IGNORE_EVENT. Empty if none. See CvPlayer::getIgnoreEventButtonText
+const TCHAR* CvTraitInfo::getIgnoreEventButton() const
+{
+	return m_szIgnoreEventButton;
+}
+
+// Events/IgnoreMessages (added by this mod): text keys; when the human player ignores an event, one of the messages of all
+// its traits, picked at random, is shown in a popup. See CvPlayer::ignoreEvent
+int CvTraitInfo::getNumIgnoreEventMessages() const
+{
+	return (int)m_aszIgnoreEventMessages.size();
+}
+
+const TCHAR* CvTraitInfo::getIgnoreEventMessage(int i) const
+{
+	FAssertMsg(i >= 0 && i < getNumIgnoreEventMessages(), "Index out of bounds");
+	return m_aszIgnoreEventMessages[i];
 }
 
 // Deals/bBuyCities (added by this mod): the AI sells its cities other than the capital to the player in peace, too
@@ -1280,6 +1507,20 @@ int CvTraitInfo::getLendLeaseAttitudeChange() const
 int CvTraitInfo::getLendLeaseAttitudeLimit() const
 {
 	return m_iLendLeaseAttitudeLimit;
+}
+
+// LendLease/bOpenBordersOnly (added by this mod): units can be sent only to the civilizations with Open Borders; team mates
+// and the vassals of the player need none (CvUnit::getLendLeaseDenial)
+bool CvTraitInfo::isLendLeaseOpenBordersOnly() const
+{
+	return m_bLendLeaseOpenBordersOnly;
+}
+
+// LendLease/bMilitaryOnly (added by this mod): only the military units can be sent, the units with bMilitaryProduction
+// (CvUnit::getLendLeaseDenial)
+bool CvTraitInfo::isLendLeaseMilitaryOnly() const
+{
+	return m_bLendLeaseMilitaryOnly;
 }
 
 // GreatPeopleHurry/iGoldPerPoint (added by this mod): clicking the great people bar of a city of the player buys the
@@ -1403,6 +1644,34 @@ int CvTraitInfo::getLiberationGreatGenerals() const
 int CvTraitInfo::getLiberationAttitudeChange() const
 {
 	return m_iLiberationAttitudeChange;
+}
+
+// Excommunication/AttitudeThreshold (added by this mod): the player may have a player of the same state religion
+// excommunicated when its own attitude toward that player is this or worse (CvPlayer::canExcommunicate). NO_ATTITUDE: never
+int CvTraitInfo::getExcommunicationAttitude() const
+{
+	return m_iExcommunicationAttitude;
+}
+
+// VoteSources/AlwaysSecretaryGeneral (added by this mod): the team of the player is the secretary general of the vote source
+// while the player is a full member of it (CvGame::getSecretaryGeneral). No election of the secretary general then
+bool CvTraitInfo::isAlwaysSecretaryGeneral(int iVoteSource) const
+{
+	return (std::find(m_aiAlwaysSecretaryGeneral.begin(), m_aiAlwaysSecretaryGeneral.end(), iVoteSource) != m_aiAlwaysSecretaryGeneral.end());
+}
+
+// VoteSources/ExtraVotes (added by this mod): extra votes of the player in each vote of the vote source while it is a voting
+// member, as % of the votes of all players without extra votes. Not in the votes with bVictory (CvPlayer::getVotes)
+int CvTraitInfo::getVoteSourceExtraVotesPercent(int iVoteSource) const
+{
+	return (iVoteSource >= 0 && iVoteSource < (int)m_aiVoteSourceExtraVotesPercent.size()) ? m_aiVoteSourceExtraVotesPercent[iVoteSource] : 0;
+}
+
+// VoteSources/IntervalPercents (added by this mod): % to the turns between two votes of the vote source while the team of the
+// player is its secretary general (CvGame::doVoteSelection). -50: twice as often
+int CvTraitInfo::getVoteSourceIntervalPercent(int iVoteSource) const
+{
+	return (iVoteSource >= 0 && iVoteSource < (int)m_aiVoteSourceIntervalPercent.size()) ? m_aiVoteSourceIntervalPercent[iVoteSource] : 0;
 }
 
 
@@ -1573,26 +1842,6 @@ int* CvTraitInfo::getGlobalWorldWonderCommerceChangeArray() const
 	return m_paiGlobalWorldWonderCommerceChange;
 }
 
-// NearbyCityCommerce (added by this mod): each city of the player gets CommerceChanges for each other city of the player
-// within iRange tiles (plotDistance, any area), doubled in the capital with bDoubleInCapital. Each trait counts with its
-// own range (CvCity::getNearbyCityCommerce)
-int CvTraitInfo::getNearbyCityRange() const
-{
-	return m_iNearbyCityRange;
-}
-
-int CvTraitInfo::getNearbyCityCommerce(int i) const
-{
-	FAssertMsg(i < NUM_COMMERCE_TYPES, "Index out of bounds");
-	FAssertMsg(i > -1, "Index out of bounds");
-	return m_paiNearbyCityCommerce ? m_paiNearbyCityCommerce[i] : 0;
-}
-
-bool CvTraitInfo::isNearbyCityDoubleInCapital() const
-{
-	return m_bNearbyCityDoubleInCapital;
-}
-
 // iEnemyWarWearinessModifier (added by this mod, as the tag of the buildings): war weariness % of the teams at war with the team
 // of the player, against that team (CvTeam::changeEnemyWarWearinessModifier in CvPlayer::processTrait)
 int CvTraitInfo::getEnemyWarWearinessModifier() const
@@ -1756,6 +2005,18 @@ int CvTraitInfo::getMaxExperienceAfterUpgrade() const
 	return m_iMaxExperienceAfterUpgrade;
 }
 
+// bUpgradeKeepMoves (added by this mod): an upgraded unit keeps the moves it had (CvUnit::upgrade)
+bool CvTraitInfo::isUpgradeKeepMoves() const
+{
+	return m_bUpgradeKeepMoves;
+}
+
+// bUpgradeWithoutMoves (added by this mod): a unit with no moves left can upgrade (CvUnit::isReadyForUpgrade)
+bool CvTraitInfo::isUpgradeWithoutMoves() const
+{
+	return m_bUpgradeWithoutMoves;
+}
+
 // iExpOutsideBordersChange (added by this mod): experience added to the combat experience outside our borders
 int CvTraitInfo::getExpOutsideBordersChange() const
 {
@@ -1908,13 +2169,6 @@ int CvTraitInfo::getNationalWonderMaxChange(int iBuildingClass) const
 	return getVectorValue(m_aiNationalWonderMaxChange, iBuildingClass);
 }
 
-// FormerCapitalBuildingProductionModifiers (added by this mod): production % of the buildings of the class in the cities
-// that were the capital of another player (CvCity::getFormerCapitalBuildingProductionModifier)
-int CvTraitInfo::getFormerCapitalBuildingProductionModifier(int iBuildingClass) const
-{
-	return getVectorValue(m_aiFormerCapitalBuildingProductionModifier, iBuildingClass);
-}
-
 // BonusHappinessChanges / BonusHealthChanges (added by this mod): as the buildings, for each city with the bonus
 int CvTraitInfo::getBonusHappinessChange(int iBonus) const
 {
@@ -1931,6 +2185,13 @@ bool CvTraitInfo::isAnyBonusHappinessOrHealthChange() const
 	return (!m_aiBonusHappinessChange.empty() || !m_aiBonusHealthChange.empty());
 }
 
+// iBonusStackLimit (added by this mod): the happiness and health of a bonus count once per copy the city has, up to this
+// many copies. 0: not set (once, as usual), -1: every copy (CvCity::getTraitBonusHappiness)
+int CvTraitInfo::getBonusStackLimit() const
+{
+	return m_iBonusStackLimit;
+}
+
 // TerrainTrades (added by this mod): as the techs, the terrain connects the trade network of the team (CvPlayer::processTrait)
 bool CvTraitInfo::isTerrainTrade(int iTerrain) const
 {
@@ -1939,20 +2200,192 @@ bool CvTraitInfo::isTerrainTrade(int iTerrain) const
 	return m_pabTerrainTrade ? m_pabTerrainTrade[iTerrain] : false;
 }
 
-// CapitalTerrainYieldPercents (added by this mod): yield of the capital, in 1/100, for each plot of the terrain in its city
-// radius (CvCity::getTraitCapitalTerrainYield). Not a change of the plots of the terrain
-int CvTraitInfo::getCapitalTerrainYieldPercent(int iTerrain, int iYield) const
+// CityEffects (added by this mod): effects in the cities of the player that meet the CityCondition of each item
+// (CvPlayer::sumCityEffectValues). readCityEffects also reads the tags of v1.0 it replaces into it
+int CvTraitInfo::getNumCityEffects() const
 {
-	if (iTerrain < 0 || iTerrain >= (int)m_aaiCapitalTerrainYieldPercent.size() || iYield < 0 || iYield >= NUM_YIELD_TYPES)
+	return (int)m_aCityEffects.size();
+}
+
+const CityEffect& CvTraitInfo::getCityEffect(int i) const
+{
+	FAssertMsg(i < getNumCityEffects(), "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return m_aCityEffects[i];
+}
+
+bool CvTraitInfo::isAnyCityEffect() const
+{
+	return !m_aCityEffects.empty();
+}
+
+bool CvTraitInfo::isAnyCityTerrainYieldPercent() const
+{
+	int iI;
+
+	for (iI = 0; iI < getNumCityEffects(); iI++)
+	{
+		if (!m_aCityEffects[iI].aaiTerrainYieldPercents.empty())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool CvTraitInfo::isAnyNearbyCityCommerce() const
+{
+	int iI;
+
+	for (iI = 0; iI < getNumCityEffects(); iI++)
+	{
+		if (m_aCityEffects[iI].isNearbyCityCommerce())
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool CvTraitInfo::isAnyCityTradeRoutes() const
+{
+	int iI;
+
+	for (iI = 0; iI < getNumCityEffects(); iI++)
+	{
+		if (m_aCityEffects[iI].iTradeRoutes != 0)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// CityCondition (added by this mod): see CvInfos.h. CvCity::isCityConditionMet checks it
+bool CityCondition::isEmpty() const
+{
+	return (getNumSet() == 0);
+}
+
+int CityCondition::getNumSet() const
+{
+	int iNum = 0;
+
+	iNum += (bCapital ? 1 : 0);
+	iNum += (bCoastal ? 1 : 0);
+	iNum += (bFreshWater ? 1 : 0);
+	iNum += (bRiver ? 1 : 0);
+	iNum += (bFormerCapital ? 1 : 0);
+	iNum += (bHills ? 1 : 0);
+	iNum += (bOverseas ? 1 : 0);
+	iNum += (bConquered ? 1 : 0);
+	iNum += (bStateReligion ? 1 : 0);
+	iNum += ((iMinPopulation > 0) ? 1 : 0);
+
+	return iNum;
+}
+
+// Reads the node CityCondition under the current node, if it is there
+void CityCondition::read(CvXMLLoadUtility* pXML)
+{
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "CityCondition"))
+	{
+		pXML->GetChildXmlValByName(&bCapital, "bCapital");
+		pXML->GetChildXmlValByName(&bCoastal, "bCoastal");
+		pXML->GetChildXmlValByName(&bFreshWater, "bFreshWater");
+		pXML->GetChildXmlValByName(&bRiver, "bRiver");
+		pXML->GetChildXmlValByName(&bFormerCapital, "bFormerCapital");
+		pXML->GetChildXmlValByName(&bHills, "bHills");
+		pXML->GetChildXmlValByName(&bOverseas, "bOverseas");
+		pXML->GetChildXmlValByName(&bConquered, "bConquered");
+		pXML->GetChildXmlValByName(&bStateReligion, "bStateReligion");
+		pXML->GetChildXmlValByName(&iMinPopulation, "iMinPopulation");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+}
+
+// CityEffect (added by this mod): see CvInfos.h
+int CityEffect::getHappiness() const
+{
+	return iHappiness;
+}
+
+int CityEffect::getHealth() const
+{
+	return iHealth;
+}
+
+int CityEffect::getFreeSpecialist() const
+{
+	return iFreeSpecialist;
+}
+
+int CityEffect::getTradeRoutes() const
+{
+	return iTradeRoutes;
+}
+
+int CityEffect::getYieldChange(int iYield) const
+{
+	return getVectorValue(aiYieldChanges, iYield);
+}
+
+int CityEffect::getCommerceChange(int iCommerce) const
+{
+	return getVectorValue(aiCommerceChanges, iCommerce);
+}
+
+int CityEffect::getPopulationYieldPercent(int iYield) const
+{
+	return getVectorValue(aiPopulationYieldPercents, iYield);
+}
+
+int CityEffect::getPopulationCommercePercent(int iCommerce) const
+{
+	return getVectorValue(aiPopulationCommercePercents, iCommerce);
+}
+
+int CityEffect::getYieldModifier(int iYield) const
+{
+	return getVectorValue(aiYieldModifiers, iYield);
+}
+
+int CityEffect::getCommerceModifier(int iCommerce) const
+{
+	return getVectorValue(aiCommerceModifiers, iCommerce);
+}
+
+int CityEffect::getTerrainYieldPercent(int iTerrain, int iYield) const
+{
+	if (iTerrain < 0 || iTerrain >= (int)aaiTerrainYieldPercents.size())
 	{
 		return 0;
 	}
-	return m_aaiCapitalTerrainYieldPercent[iTerrain][iYield];
+	return getVectorValue(aaiTerrainYieldPercents[iTerrain], iYield);
 }
 
-bool CvTraitInfo::isAnyCapitalTerrainYieldPercent() const
+int CityEffect::getBuildingProductionModifier(int iBuildingClass) const
 {
-	return !m_aaiCapitalTerrainYieldPercent.empty();
+	return getVectorValue(aiBuildingProductionModifiers, iBuildingClass);
+}
+
+int CityEffect::getNearbyCityCommerce(int iCommerce) const
+{
+	return ((iNearbyCityRange > 0) ? getVectorValue(aiNearbyCityCommerce, iCommerce) : 0);
+}
+
+bool CityEffect::isNearbyCityCommerce() const
+{
+	return (iNearbyCityRange > 0 && !aiNearbyCityCommerce.empty());
+}
+
+// No effect at all: readCityEffects leaves the item out, so every effect must be checked here
+bool CityEffect::isEmpty() const
+{
+	return (iHappiness == 0 && iHealth == 0 && iFreeSpecialist == 0 && iTradeRoutes == 0 && aiYieldChanges.empty() && aiCommerceChanges.empty() && aiPopulationYieldPercents.empty() && aiPopulationCommercePercents.empty() && aiYieldModifiers.empty() && aiCommerceModifiers.empty() && aaiTerrainYieldPercents.empty() && aiBuildingProductionModifiers.empty() && aszBuildingProductionTypes.empty() && !isNearbyCityCommerce());
 }
 
 // The item applies to the unit or building (added by this mod). No flag: any unit or building
@@ -2082,6 +2515,18 @@ int CvTraitInfo::getGoldPerUnit() const
 int CvTraitInfo::getGoldPerMilitaryUnit() const
 {
 	return m_iGoldPerMilitaryUnit;
+}
+
+// iUnitUpkeepModifier (added by this mod): % change of the unit cost
+int CvTraitInfo::getUnitUpkeepModifier() const
+{
+	return m_iUnitUpkeepModifier;
+}
+
+// iUnitSupplyModifier (added by this mod): % change of the supply cost of the units abroad
+int CvTraitInfo::getUnitSupplyModifier() const
+{
+	return m_iUnitSupplyModifier;
 }
 
 // iCorporationMaintenanceModifier (added by this mod): as the civics, maintenance % of the corporations
@@ -2221,6 +2666,13 @@ int CvTraitInfo::getEspionageDefense() const
 	return m_iEspionageDefense;
 }
 
+// bStockEspionageBeforeContact (added by this mod): the espionage points the player makes before it has met another
+// civilization are kept for the civilizations it meets, in BtS they are lost (CvPlayer::receiveEspionage)
+bool CvTraitInfo::isStockEspionageBeforeContact() const
+{
+	return m_bStockEspionageBeforeContact;
+}
+
 // ImprovedBonusYieldChanges (added by this mod): yields of a plot with the bonus and an improvement that trades it
 int CvTraitInfo::getImprovedBonusYieldChange(int iBonus, int iYield) const
 {
@@ -2323,30 +2775,6 @@ int CvTraitInfo::getYieldModifier(int i) const
 int* CvTraitInfo::getYieldModifierArray() const
 {
 	return m_paiYieldModifier;
-}
-
-int CvTraitInfo::getCapitalYieldModifier(int i) const
-{
-	FAssertMsg(i < NUM_YIELD_TYPES, "Index out of bounds");
-	FAssertMsg(i > -1, "Index out of bounds");
-	return m_paiCapitalYieldModifier ? m_paiCapitalYieldModifier[i] : 0;
-}
-
-int* CvTraitInfo::getCapitalYieldModifierArray() const
-{
-	return m_paiCapitalYieldModifier;
-}
-
-int CvTraitInfo::getCapitalCommerceModifier(int i) const
-{
-	FAssertMsg(i < NUM_COMMERCE_TYPES, "Index out of bounds");
-	FAssertMsg(i > -1, "Index out of bounds");
-	return m_paiCapitalCommerceModifier ? m_paiCapitalCommerceModifier[i] : 0;
-}
-
-int* CvTraitInfo::getCapitalCommerceModifierArray() const
-{
-	return m_paiCapitalCommerceModifier;
 }
 
 int CvTraitInfo::getSpecialistExtraCommerce(int i) const
@@ -2637,6 +3065,24 @@ int* CvTraitInfo::getGlobalSeaPlotYieldChangeArray() const
 	return m_paiGlobalSeaPlotYieldChange;
 }
 
+// BuildingEffects/iGlobalSpaceProductionModifier: CvPlayer::processTraitBuildingEffects adds it to CvPlayer::getSpaceProductionModifier
+int CvTraitInfo::getGlobalSpaceProductionModifier() const
+{
+	return m_iGlobalSpaceProductionModifier;
+}
+
+// Spaceship (added by this mod): what a trait does to the launch of a victory with projects (CvTeam::getVictoryDelay and
+// CvTeam::getLaunchSuccessRate sum the values of the players of the team)
+int CvTraitInfo::getLaunchDelayPercent() const
+{
+	return m_iLaunchDelayPercent;
+}
+
+int CvTraitInfo::getLaunchSuccessChange() const
+{
+	return m_iLaunchSuccessChange;
+}
+
 // ConditionalFreeTraits (added by this mod): the traits the player has while the conditions hold
 int CvTraitInfo::getNumConditionalFreeTraits() const
 {
@@ -2898,6 +3344,45 @@ int CvTraitInfo::getRiverEdgeYieldPercent(int i) const
 	return m_paiRiverEdgeYieldPercent ? m_paiRiverEdgeYieldPercent[i] : 0;
 }
 
+// Water/LongAqueduct (added by this mod): the aqueduct of a city brings the water from the farthest peak, lake or oasis within
+// iRange plots (at most MAX_LONG_AQUEDUCT_RANGE, 0 without the tag), or else from an adjacent hill. See CvAqueduct.cpp
+int CvTraitInfo::getLongAqueductRange() const
+{
+	return m_iLongAqueductRange;
+}
+
+int CvTraitInfo::getLongAqueductBuildingClass() const
+{
+	return m_iLongAqueductBuildingClass;
+}
+
+bool CvTraitInfo::isLongAqueductBuildingClass(int i) const
+{
+	return (m_iLongAqueductRange > 0 && m_iLongAqueductBuildingClass == i);
+}
+
+int CvTraitInfo::getLongAqueductHealthPerPlot() const
+{
+	return m_iLongAqueductHealthPerPlot;
+}
+
+bool CvTraitInfo::isLongAqueductFreshWater() const
+{
+	return m_bLongAqueductFreshWater;
+}
+
+int CvTraitInfo::getLongAqueductPlotYieldChange(int i) const
+{
+	FAssertMsg(i < NUM_YIELD_TYPES, "Index out of bounds");
+	FAssertMsg(i > -1, "Index out of bounds");
+	return m_paiLongAqueductPlotYieldChange ? m_paiLongAqueductPlotYieldChange[i] : 0;
+}
+
+int* CvTraitInfo::getLongAqueductPlotYieldChangeArray() const
+{
+	return m_paiLongAqueductPlotYieldChange;
+}
+
 // Yields of the lake plots in the territory of the player (added by this mod, from the Touhou Epic mod)
 int CvTraitInfo::getLakePlotYieldChange(int i) const
 {
@@ -3105,6 +3590,7 @@ void CvTraitInfo::readModValues(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(m_szCityRadiusCultureLevel, "CityRadiusCultureLevel");
 	pXML->GetChildXmlValByName(&m_iMaxCities, "iMaxCities");
 	pXML->GetChildXmlValByName(&m_iMaxCitiesPercent, "iMaxCitiesPercent");
+	pXML->GetChildXmlValByName(&m_bOneCityChallenge, "bOneCityChallenge");
 	pXML->GetChildXmlValByName(&m_iSummonDuration, "iSummonDuration");
 	pXML->GetChildXmlValByName(&m_iGoldenAgeModifier, "iGoldenAgeModifier");
 	pXML->GetChildXmlValByName(&m_iCapitalBuildingProductionModifier, "iCapitalBuildingProductionModifier");
@@ -3119,15 +3605,21 @@ void CvTraitInfo::readModValues(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_bInlandCanals, "bInlandCanals");
 }
 
-// The part of read() for CityFoundedUnits (added by this mod)
+// Defined with readCityEffects below
+static bool hasChildTag(CvXMLLoadUtility* pXML, const TCHAR* szTag);
+static void logDeprecatedTag(const TCHAR* szTraitType, const TCHAR* szOldTag, const TCHAR* szNewTags);
+
+// The part of read() for CityFoundedUnits (added by this mod). bCoastalOnly of v1.0 is read as CityCondition/bCoastal, with a
+// line in xml.log; the next release removes it
 void CvTraitInfo::readCityFoundedUnits(CvXMLLoadUtility* pXML)
 {
 	CvString szTextVal;
+	bool bCoastalOnlyFound = false;
 
 	// CityFoundedUnits (added by this mod): the unit classes are loaded before the traits
 	m_aiCityFoundedUnitClasses.clear();
 	m_aiCityFoundedUnitNums.clear();
-	m_abCityFoundedUnitCoastalOnly.clear();
+	m_aCityFoundedUnitConditions.clear();
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "CityFoundedUnits"))
 	{
 		if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "CityFoundedUnit"))
@@ -3136,18 +3628,25 @@ void CvTraitInfo::readCityFoundedUnits(CvXMLLoadUtility* pXML)
 			{
 				int iFoundedUnitClass;
 				int iFoundedUnitNum = 1;
-				bool bFoundedUnitCoastalOnly = false;
+				CityCondition kFoundedUnitCondition;
 
 				pXML->GetChildXmlValByName(szTextVal, "UnitClassType");
 				iFoundedUnitClass = pXML->FindInInfoClass(szTextVal);
 				pXML->GetChildXmlValByName(&iFoundedUnitNum, "iNumUnits", 1);
-				pXML->GetChildXmlValByName(&bFoundedUnitCoastalOnly, "bCoastalOnly");
+				kFoundedUnitCondition.read(pXML);
+				if (hasChildTag(pXML, "bCoastalOnly"))
+				{
+					bool bCoastalOnly = false;
+					pXML->GetChildXmlValByName(&bCoastalOnly, "bCoastalOnly");
+					kFoundedUnitCondition.bCoastal = (kFoundedUnitCondition.bCoastal || bCoastalOnly);
+					bCoastalOnlyFound = true;
+				}
 
 				if (iFoundedUnitClass > -1 && iFoundedUnitNum > 0)
 				{
 					m_aiCityFoundedUnitClasses.push_back(iFoundedUnitClass);
 					m_aiCityFoundedUnitNums.push_back(iFoundedUnitNum);
-					m_abCityFoundedUnitCoastalOnly.push_back(bFoundedUnitCoastalOnly);
+					m_aCityFoundedUnitConditions.push_back(kFoundedUnitCondition);
 				}
 			}
 			while (gDLL->getXMLIFace()->LocateNextSiblingNodeByTagName(pXML->GetXML(), "CityFoundedUnit"));
@@ -3156,6 +3655,11 @@ void CvTraitInfo::readCityFoundedUnits(CvXMLLoadUtility* pXML)
 		}
 
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+
+	if (bCoastalOnlyFound)
+	{
+		logDeprecatedTag(getType(), "CityFoundedUnits/CityFoundedUnit/bCoastalOnly", "CityFoundedUnits/CityFoundedUnit/CityCondition/bCoastal");
 	}
 }
 
@@ -3309,6 +3813,17 @@ void CvTraitInfo::readStartBias(CvXMLLoadUtility* pXML)
 	m_aiStartBiasBonusValues.clear();
 	m_bSeaStart = false;
 	m_iSeaStartUnitClass = NO_UNITCLASS;
+	// MapWrap (added by this mod): bWrapX, bWrapY, bMeltIce
+	m_bWrapX = false;
+	m_bWrapY = false;
+	m_bMeltIce = false;
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "MapWrap"))
+	{
+		pXML->GetChildXmlValByName(&m_bWrapX, "bWrapX");
+		pXML->GetChildXmlValByName(&m_bWrapY, "bWrapY");
+		pXML->GetChildXmlValByName(&m_bMeltIce, "bMeltIce");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "StartBias"))
 	{
 		pXML->GetChildXmlValByName(&m_iStartBiasCoastal, "iCoastal");
@@ -3392,7 +3907,7 @@ void CvTraitInfo::readStartBias(CvXMLLoadUtility* pXML)
 	}
 }
 
-// The part of read() for gold interest, peace anger, culture range, ForbiddenCivics and the new cities (added by this mod)
+// The part of read() for gold interest, peace anger, culture range and the new cities (added by this mod)
 void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 {
 	// GoldInterest: iPercent, iMax (0 = no limit)
@@ -3412,8 +3927,6 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 	pXML->GetChildXmlValByName(&m_iCultureRangeChange, "iCultureRangeChange");
-	// Civics are loaded after the traits: readPass3() finds the types
-	readTypeList(pXML, "ForbiddenCivics", m_aszForbiddenCivicTypes);
 	// The culture levels are loaded after the traits: readPass3() finds the type
 	pXML->GetChildXmlValByName(m_szNewCityCultureLevel, "NewCityCultureLevel");
 	pXML->GetChildXmlValByName(&m_iNewCityPopulation, "iNewCityPopulation");
@@ -3441,11 +3954,18 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iStateReligionUnitProductionModifier, "iStateReligionUnitProductionModifier");
 	pXML->GetChildXmlValByName(&m_iStateReligionBuildingProductionModifier, "iStateReligionBuildingProductionModifier");
 	pXML->GetChildXmlValByName(&m_iStateReligionFreeExperience, "iStateReligionFreeExperience");
-	// KnownTechCost: iModifier, iLimit (0 = no limit)
+	// KnownTechCost: iModifier, iLimit (0 = no limit), iUnknownModifier
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "KnownTechCost"))
 	{
 		pXML->GetChildXmlValByName(&m_iKnownTechCostModifier, "iModifier");
 		pXML->GetChildXmlValByName(&m_iKnownTechCostLimit, "iLimit");
+		pXML->GetChildXmlValByName(&m_iKnownTechCostUnknownModifier, "iUnknownModifier");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+	// IgnoreTechPrereqs: iEras
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "IgnoreTechPrereqs"))
+	{
+		pXML->GetChildXmlValByName(&m_iIgnoreTechPrereqEras, "iEras");
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 	pXML->GetChildXmlValByName(&m_bStackCityDefense, "bStackCityDefense");
@@ -3481,7 +4001,7 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 		pXML->GetChildXmlValByName(&m_iDealGoldValueModifier, "iGoldValueModifier");
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
-	// LendLease: bLendLease, iResearchPercent, iGoldPercent, iAttitudeChange, iAttitudeLimit
+	// LendLease: bLendLease, iResearchPercent, iGoldPercent, iAttitudeChange, iAttitudeLimit, bOpenBordersOnly, bMilitaryOnly
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "LendLease"))
 	{
 		pXML->GetChildXmlValByName(&m_bLendLease, "bLendLease");
@@ -3489,6 +4009,8 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 		pXML->GetChildXmlValByName(&m_iLendLeaseGoldPercent, "iGoldPercent");
 		pXML->GetChildXmlValByName(&m_iLendLeaseAttitudeChange, "iAttitudeChange");
 		pXML->GetChildXmlValByName(&m_iLendLeaseAttitudeLimit, "iAttitudeLimit");
+		pXML->GetChildXmlValByName(&m_bLendLeaseOpenBordersOnly, "bOpenBordersOnly");
+		pXML->GetChildXmlValByName(&m_bLendLeaseMilitaryOnly, "bMilitaryOnly");
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 	// Liberation: iGreatGenerals, iAttitudeChange
@@ -3496,6 +4018,22 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 	{
 		pXML->GetChildXmlValByName(&m_iLiberationGreatGenerals, "iGreatGenerals");
 		pXML->GetChildXmlValByName(&m_iLiberationAttitudeChange, "iAttitudeChange");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+	// Excommunication: AttitudeThreshold (the attitudes are loaded before the traits)
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Excommunication"))
+	{
+		CvString szAttitude;
+		pXML->GetChildXmlValByName(szAttitude, "AttitudeThreshold");
+		m_iExcommunicationAttitude = szAttitude.empty() ? NO_ATTITUDE : pXML->FindInInfoClass(szAttitude);
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+	// VoteSources: AlwaysSecretaryGeneral, ExtraVotes, IntervalPercents (the vote sources are loaded before the traits)
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "VoteSources"))
+	{
+		readTypeList(pXML, "AlwaysSecretaryGeneral", m_aiAlwaysSecretaryGeneral);
+		readTypeValueList(pXML, "ExtraVotes", "ExtraVote", "DiploVoteType", "iPercent", GC.getNumVoteSourceInfos(), m_aiVoteSourceExtraVotesPercent);
+		readTypeValueList(pXML, "IntervalPercents", "IntervalPercent", "DiploVoteType", "iPercent", GC.getNumVoteSourceInfos(), m_aiVoteSourceIntervalPercent);
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 	// GreatPeopleHurry: iGoldPerPoint, UnitClassType (the unit classes are loaded before the traits)
@@ -3564,13 +4102,11 @@ void CvTraitInfo::readCityAndEconomyValues(CvXMLLoadUtility* pXML)
 	readCommerceChanges(pXML, "WorldWonderCommerceChanges", &m_paiWorldWonderCommerceChange);
 	readCommerceChanges(pXML, "GlobalWorldWonderCommerceChanges", &m_paiGlobalWorldWonderCommerceChange);
 	pXML->GetChildXmlValByName(&m_iEnemyWarWearinessModifier, "iEnemyWarWearinessModifier");
-	// NearbyCityCommerce: iRange, CommerceChanges, bDoubleInCapital
-	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "NearbyCityCommerce"))
+	// NearbyCityCommerce: readCityEffects
+	readTypeList(pXML, "ForbiddenCivics", m_aszForbiddenCivicTypes);	// the tag of v1.0: readPass3()
+	if (!m_aszForbiddenCivicTypes.empty())
 	{
-		pXML->GetChildXmlValByName(&m_iNearbyCityRange, "iRange");
-		readCommerceChanges(pXML, "CommerceChanges", &m_paiNearbyCityCommerce);
-		pXML->GetChildXmlValByName(&m_bNearbyCityDoubleInCapital, "bDoubleInCapital");
-		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+		logDeprecatedTag(getType(), "ForbiddenCivics", "DisableTraits of the civics in CIV4CivicInfos.xml");
 	}
 	readTypeList(pXML, "NoTechCivics", m_aszNoTechCivicTypes);	// civics are loaded later: readPass3()
 	readTypeList(pXML, "NoAnarchyCivics", m_aszNoAnarchyCivicTypes);	// civics are loaded later: readPass3()
@@ -3590,8 +4126,7 @@ void CvTraitInfo::readYieldAndUnitArrays(CvXMLLoadUtility* pXML)
 	readCommerceChanges(pXML, "CommerceChanges", &m_paiCommerceChange);
 	readCommerceChanges(pXML, "CommerceModifiers", &m_paiCommerceModifier);
 	readYieldChanges(pXML, "YieldModifiers", &m_paiYieldModifier);
-	readYieldChanges(pXML, "CapitalYieldModifiers", &m_paiCapitalYieldModifier);
-	readCommerceChanges(pXML, "CapitalCommerceModifiers", &m_paiCapitalCommerceModifier);
+	// CapitalYieldModifiers and CapitalCommerceModifiers: readCityEffects
 	readCommerceChanges(pXML, "SpecialistExtraCommerces", &m_paiSpecialistExtraCommerce);
 
 	pXML->SetVariableListTagPair(&m_paiUnitCombatFreeExperience, "UnitCombatFreeExperiences", sizeof(GC.getUnitCombatInfo((UnitCombatTypes)0)), GC.getNumUnitCombatInfos());
@@ -3736,6 +4271,19 @@ void CvTraitInfo::readBuildingEffects(CvXMLLoadUtility* pXML)
 		pXML->GetChildXmlValByName(&m_bAllowsNukes, "bAllowsNukes");
 		pXML->GetChildXmlValByName(&m_bNukeImmuneBuildings, "bNukeImmuneBuildings");
 		readYieldChanges(pXML, "GlobalSeaPlotYieldChanges", &m_paiGlobalSeaPlotYieldChange);
+		pXML->GetChildXmlValByName(&m_iGlobalSpaceProductionModifier, "iGlobalSpaceProductionModifier");
+
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+}
+
+// The part of read() for the node Spaceship (added by this mod): the launch of a victory with projects (the spaceship)
+void CvTraitInfo::readSpaceship(CvXMLLoadUtility* pXML)
+{
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Spaceship"))
+	{
+		pXML->GetChildXmlValByName(&m_iLaunchDelayPercent, "iLaunchDelayPercent");
+		pXML->GetChildXmlValByName(&m_iLaunchSuccessChange, "iLaunchSuccessChange");
 
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
@@ -3916,10 +4464,16 @@ void CvTraitInfo::readPlotYieldChanges(CvXMLLoadUtility* pXML)
 void CvTraitInfo::readUnitAndCityValues(CvXMLLoadUtility* pXML)
 {
 	pXML->GetChildXmlValByName(&m_iMaxExperienceAfterUpgrade, "iMaxExperienceAfterUpgrade");
+	pXML->GetChildXmlValByName(&m_bUpgradeKeepMoves, "bUpgradeKeepMoves");
+	pXML->GetChildXmlValByName(&m_bUpgradeWithoutMoves, "bUpgradeWithoutMoves");
 	pXML->GetChildXmlValByName(&m_iExpOutsideBordersChange, "iExpOutsideBordersChange");
 	pXML->GetChildXmlValByName(&m_iWeLoveTheKingChance, "iWeLoveTheKingChance");
 	// The specialists are loaded before the traits
 	readTypeValueList(pXML, "SpecialistSlotChanges", "SpecialistSlotChange", "SpecialistType", "iSlots", GC.getNumSpecialistInfos(), m_aiSpecialistSlotChange);
+	// The techs are loaded before the traits
+	readTypeValueList(pXML, "RelocateWaterRanges", "RelocateWaterRange", "TechType", "iWaterPlots", GC.getNumTechInfos(), m_aiRelocateWaterPlots);
+	// The values of the corporations (1/100 per copy). The bonuses are loaded after the traits: readPass3()
+	readYieldChanges(pXML, "BonusCountYields", "BonusCountYield", "BonusType", "YieldsProduced", m_aszBonusCountYieldTypes, m_aaiBonusCountYieldValues);
 	// The hurries are loaded after the traits: readPass3() finds the types
 	// Same format as BonusYieldChanges. Resolved in readPass3()
 	readYieldChanges(pXML, "ImprovedBonusYieldChanges", "ImprovedBonusYieldChange", "BonusType", "Yields", m_aszImprovedBonusYieldChangeTypes, m_aaiImprovedBonusYieldChangeValues);
@@ -3933,7 +4487,7 @@ void CvTraitInfo::readUnitAndCityValues(CvXMLLoadUtility* pXML)
 // the start of the game (added by this mod)
 void CvTraitInfo::readRevealAndStartValues(CvXMLLoadUtility* pXML)
 {
-	// Bonuses: readPass3(). Processes are loaded with LoadPostMenuGlobals: readPass4()
+	// Bonuses: readPass3(). Processes are loaded after that: readPass4()
 	readTypeList(pXML, "NoTechProcesses", m_aszNoTechProcessTypes);
 	// Same format as FreeTechs of the civilizations. The techs are loaded before the traits
 	pXML->SetVariableListTagPair(&m_pabFreeTech, "FreeTechs", sizeof(GC.getTechInfo((TechTypes)0)), GC.getNumTechInfos());
@@ -4033,18 +4587,11 @@ void CvTraitInfo::readCounterpartValues(CvXMLLoadUtility* pXML)
 	readTypeStringValueList(pXML, "BuildingHappinessChanges", "BuildingHappinessChange", "BuildingClassType", "iHappinessChange", m_aszBuildingHappinessChangeTypes, m_aiBuildingHappinessChangeValues);
 	readTypeStringValueList(pXML, "BuildingHealthChanges", "BuildingHealthChange", "BuildingClassType", "iHealthChange", m_aszBuildingHealthChangeTypes, m_aiBuildingHealthChangeValues);
 	readTypeStringValueList(pXML, "NationalWonderMaxChanges", "NationalWonderMaxChange", "BuildingClassType", "iMaxChange", m_aszNationalWonderMaxChangeTypes, m_aiNationalWonderMaxChangeValues);
-	readTypeStringValueList(pXML, "FormerCapitalBuildingProductionModifiers", "FormerCapitalBuildingProductionModifier", "BuildingClassType", "iProductionModifier", m_aszFormerCapitalBuildingProductionTypes, m_aiFormerCapitalBuildingProductionValues);
 	readTypeStringValueList(pXML, "BonusHappinessChanges", "BonusHappinessChange", "BonusType", "iHappinessChange", m_aszBonusHappinessChangeTypes, m_aiBonusHappinessChangeValues);
 	readTypeStringValueList(pXML, "BonusHealthChanges", "BonusHealthChange", "BonusType", "iHealthChange", m_aszBonusHealthChangeTypes, m_aiBonusHealthChangeValues);
-	// TerrainTrades (the format of the techs) and CapitalTerrainYieldPercents (the format of TerrainYieldChanges). The
-	// terrains are loaded before the traits
+	pXML->GetChildXmlValByName(&m_iBonusStackLimit, "iBonusStackLimit");
+	// TerrainTrades (the format of the techs). The terrains are loaded before the traits
 	pXML->SetVariableListTagPair(&m_pabTerrainTrade, "TerrainTrades", sizeof(GC.getTerrainInfo((TerrainTypes)0)), GC.getNumTerrainInfos(), false);
-	{
-		std::vector<CvString> aszTypes;
-		std::vector< std::vector<int> > aaiYields;
-		readYieldChanges(pXML, "CapitalTerrainYieldPercents", "CapitalTerrainYieldPercent", "TerrainType", "Yields", aszTypes, aaiYields);
-		resolveYieldChanges("CapitalTerrainYieldPercents", aszTypes, aaiYields, GC.getNumTerrainInfos(), m_aaiCapitalTerrainYieldPercent);
-	}
 	// Hurrys. The hurries are loaded after the traits: readPass3()
 	readTraitHurrys(pXML, m_aHurrys, m_aszHurryTypes);
 	// Bonuses and commerce rates. The bonuses are loaded after the traits: readPass3()
@@ -4059,6 +4606,8 @@ void CvTraitInfo::readCounterpartValues(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iFreeMilitaryUnitsPopulationPercent, "iFreeMilitaryUnitsPopulationPercent");
 	pXML->GetChildXmlValByName(&m_iGoldPerUnit, "iGoldPerUnit");
 	pXML->GetChildXmlValByName(&m_iGoldPerMilitaryUnit, "iGoldPerMilitaryUnit");
+	pXML->GetChildXmlValByName(&m_iUnitUpkeepModifier, "iUnitUpkeepModifier");
+	pXML->GetChildXmlValByName(&m_iUnitSupplyModifier, "iUnitSupplyModifier");
 	pXML->GetChildXmlValByName(&m_iCorporationMaintenanceModifier, "iCorporationMaintenanceModifier");
 	pXML->GetChildXmlValByName(&m_iMaintenanceModifier, "iMaintenanceModifier");
 	// Military, as the civics and buildings. The domains are loaded before the traits
@@ -4077,6 +4626,8 @@ void CvTraitInfo::readCounterpartValues(CvXMLLoadUtility* pXML)
 	}
 	pXML->GetChildXmlValByName(&m_bMilitaryFoodProduction, "bMilitaryFoodProduction");
 	pXML->GetChildXmlValByName(&m_iHealRateChange, "iHealRateChange");
+	pXML->GetChildXmlValByName(&m_iLandMovesChange, "iLandMovesChange");
+	pXML->GetChildXmlValByName(&m_iSeaMovesChange, "iSeaMovesChange");
 	readTypeValueList(pXML, "DomainFreeExperiences", "DomainFreeExperience", "DomainType", "iExperience", NUM_DOMAIN_TYPES, m_aiDomainFreeExperience);
 	readTypeValueList(pXML, "DomainProductionModifiers", "DomainProductionModifier", "DomainType", "iProductionModifier", NUM_DOMAIN_TYPES, m_aiDomainProductionModifier);
 	// Cities and population, as the civics and buildings
@@ -4092,6 +4643,209 @@ void CvTraitInfo::readCounterpartValues(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iAllCityDefense, "iAllCityDefense");
 	pXML->GetChildXmlValByName(&m_iBombardDefense, "iBombardDefense");
 	pXML->GetChildXmlValByName(&m_iEspionageDefense, "iEspionageDefense");
+	pXML->GetChildXmlValByName(&m_bStockEspionageBeforeContact, "bStockEspionageBeforeContact");
+}
+
+// Whether the current node has a child szTag (added by this mod)
+static bool hasChildTag(CvXMLLoadUtility* pXML, const TCHAR* szTag)
+{
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), szTag))
+	{
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+		return true;
+	}
+	return false;
+}
+
+// A list of yields (<iYield>) or commerce (<iCommerce>) under szTag for a CityEffect (added by this mod): aiValues is left
+// empty when the tag is not there or all its values are 0. Returns whether the tag is there
+static bool readCityEffectArray(CvXMLLoadUtility* pXML, const TCHAR* szTag, bool bCommerce, std::vector<int>& aiValues)
+{
+	int* piValues = NULL;
+	int iNum = (bCommerce ? NUM_COMMERCE_TYPES : NUM_YIELD_TYPES);
+	bool bFound = false;
+	int iI;
+
+	aiValues.clear();
+
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), szTag))
+	{
+		bFound = true;
+		if (bCommerce)
+		{
+			pXML->SetCommerce(&piValues);
+		}
+		else
+		{
+			pXML->SetYields(&piValues);
+		}
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+
+	if (piValues != NULL)
+	{
+		for (iI = 0; iI < iNum; iI++)
+		{
+			if (piValues[iI] != 0)
+			{
+				aiValues.assign(piValues, piValues + iNum);
+				break;
+			}
+		}
+		SAFE_DELETE_ARRAY(piValues);
+	}
+
+	return bFound;
+}
+
+// NearbyCityCommerce under the current node (added by this mod): iRange and CommerceChanges. bDoubleInCapital of v1.0 is
+// returned in bDouble (bDoubleFound: the tag is there); the caller adds the copy for the capital
+static void readNearbyCityCommerce(CvXMLLoadUtility* pXML, CityEffect& kEffect, bool& bDouble, bool& bDoubleFound)
+{
+	bDouble = false;
+	bDoubleFound = false;
+
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "NearbyCityCommerce"))
+	{
+		pXML->GetChildXmlValByName(&kEffect.iNearbyCityRange, "iRange");
+		readCityEffectArray(pXML, "CommerceChanges", true, kEffect.aiNearbyCityCommerce);
+		bDoubleFound = hasChildTag(pXML, "bDoubleInCapital");
+		pXML->GetChildXmlValByName(&bDouble, "bDoubleInCapital");
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+}
+
+// A tag of v1.0 that CityEffects, CityCondition or DisableTraits of the civics replaces (added by this mod): one line in
+// xml.log for each trait that has it. v2 reads it as the new tags; the next release removes it
+static void logDeprecatedTag(const TCHAR* szTraitType, const TCHAR* szOldTag, const TCHAR* szNewTags)
+{
+	CvString szMsg;
+	szMsg.Format("Deprecated tag: %s of %s in CIV4TraitInfos.xml, read as %s. It will be removed in the next release.", szOldTag, szTraitType, szNewTags);
+	gDLL->logMsg("xml.log", szMsg.c_str());
+}
+
+// CityEffects (added by this mod): any number of CityEffect, each a CityCondition and its effects (see CityEffect in
+// CvInfos.h). The tags of v1.0 that it replaces are read into it here, with a line in xml.log; the next release removes them:
+//   CapitalYieldModifiers, CapitalCommerceModifiers, CapitalTerrainYieldPercents: an item with CityCondition/bCapital
+//   FormerCapitalBuildingProductionModifiers: an item with CityCondition/bFormerCapital and BuildingProductionModifiers
+//   NearbyCityCommerce/bDoubleInCapital: one more item with CityCondition/bCapital and the same NearbyCityCommerce
+// NearbyCityCommerce directly under the trait is not deprecated: it is an item without a condition. Written both ways, the
+// effects add up
+void CvTraitInfo::readCityEffects(CvXMLLoadUtility* pXML)
+{
+	std::vector<CvString> aszTypes;
+	std::vector< std::vector<int> > aaiYields;
+	bool bDouble;
+	bool bDoubleFound;
+
+	m_aCityEffects.clear();
+
+	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "CityEffects"))
+	{
+		if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "CityEffect"))
+		{
+			do
+			{
+				CityEffect kEffect;
+				kEffect.kCondition.read(pXML);
+				pXML->GetChildXmlValByName(&kEffect.iHappiness, "iHappiness");
+				pXML->GetChildXmlValByName(&kEffect.iHealth, "iHealth");
+				pXML->GetChildXmlValByName(&kEffect.iFreeSpecialist, "iFreeSpecialist");
+				pXML->GetChildXmlValByName(&kEffect.iTradeRoutes, "iTradeRoutes");
+				readCityEffectArray(pXML, "YieldChanges", false, kEffect.aiYieldChanges);
+				readCityEffectArray(pXML, "CommerceChanges", true, kEffect.aiCommerceChanges);
+				readCityEffectArray(pXML, "PopulationYieldPercents", false, kEffect.aiPopulationYieldPercents);
+				readCityEffectArray(pXML, "PopulationCommercePercents", true, kEffect.aiPopulationCommercePercents);
+				readCityEffectArray(pXML, "YieldModifiers", false, kEffect.aiYieldModifiers);
+				readCityEffectArray(pXML, "CommerceModifiers", true, kEffect.aiCommerceModifiers);
+				// The terrains are loaded before the traits
+				readYieldChanges(pXML, "TerrainYieldPercents", "TerrainYieldPercent", "TerrainType", "Yields", aszTypes, aaiYields);
+				resolveYieldChanges("CityEffects/TerrainYieldPercents", aszTypes, aaiYields, GC.getNumTerrainInfos(), kEffect.aaiTerrainYieldPercents);
+				// The building classes are loaded after the traits: readPass3()
+				readTypeStringValueList(pXML, "BuildingProductionModifiers", "BuildingProductionModifier", "BuildingClassType", "iProductionModifier", kEffect.aszBuildingProductionTypes, kEffect.aiBuildingProductionValues);
+				readNearbyCityCommerce(pXML, kEffect, bDouble, bDoubleFound);
+
+				if (!kEffect.isEmpty())
+				{
+					m_aCityEffects.push_back(kEffect);
+				}
+				if (bDoubleFound)
+				{
+					logDeprecatedTag(getType(), "CityEffects/CityEffect/NearbyCityCommerce/bDoubleInCapital", "one more CityEffect with CityCondition/bCapital");
+				}
+				if (bDouble && !kEffect.kCondition.bCapital && kEffect.isNearbyCityCommerce())
+				{
+					CityEffect kCapital;
+					kCapital.kCondition = kEffect.kCondition;
+					kCapital.kCondition.bCapital = true;
+					kCapital.iNearbyCityRange = kEffect.iNearbyCityRange;
+					kCapital.aiNearbyCityCommerce = kEffect.aiNearbyCityCommerce;
+					m_aCityEffects.push_back(kCapital);
+				}
+			}
+			while (gDLL->getXMLIFace()->LocateNextSiblingNodeByTagName(pXML->GetXML(), "CityEffect"));
+
+			gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+		}
+
+		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+	}
+
+	// The tags of v1.0 for the capital
+	{
+		CityEffect kEffect;
+		kEffect.kCondition.bCapital = true;
+		if (readCityEffectArray(pXML, "CapitalYieldModifiers", false, kEffect.aiYieldModifiers))
+		{
+			logDeprecatedTag(getType(), "CapitalYieldModifiers", "CityEffects/CityEffect with CityCondition/bCapital and YieldModifiers");
+		}
+		if (readCityEffectArray(pXML, "CapitalCommerceModifiers", true, kEffect.aiCommerceModifiers))
+		{
+			logDeprecatedTag(getType(), "CapitalCommerceModifiers", "CityEffects/CityEffect with CityCondition/bCapital and CommerceModifiers");
+		}
+		if (hasChildTag(pXML, "CapitalTerrainYieldPercents"))
+		{
+			logDeprecatedTag(getType(), "CapitalTerrainYieldPercents", "CityEffects/CityEffect with CityCondition/bCapital and TerrainYieldPercents");
+			readYieldChanges(pXML, "CapitalTerrainYieldPercents", "CapitalTerrainYieldPercent", "TerrainType", "Yields", aszTypes, aaiYields);
+			resolveYieldChanges("CapitalTerrainYieldPercents", aszTypes, aaiYields, GC.getNumTerrainInfos(), kEffect.aaiTerrainYieldPercents);
+		}
+		if (!kEffect.isEmpty())
+		{
+			m_aCityEffects.push_back(kEffect);
+		}
+	}
+
+	// The tag of v1.0 for the former capitals of other players
+	if (hasChildTag(pXML, "FormerCapitalBuildingProductionModifiers"))
+	{
+		CityEffect kEffect;
+		kEffect.kCondition.bFormerCapital = true;
+		logDeprecatedTag(getType(), "FormerCapitalBuildingProductionModifiers", "CityEffects/CityEffect with CityCondition/bFormerCapital and BuildingProductionModifiers");
+		readTypeStringValueList(pXML, "FormerCapitalBuildingProductionModifiers", "FormerCapitalBuildingProductionModifier", "BuildingClassType", "iProductionModifier", kEffect.aszBuildingProductionTypes, kEffect.aiBuildingProductionValues);
+		if (!kEffect.isEmpty())
+		{
+			m_aCityEffects.push_back(kEffect);
+		}
+	}
+
+	// NearbyCityCommerce directly under the trait: every city, and the capital once more with bDoubleInCapital of v1.0
+	{
+		CityEffect kEffect;
+		readNearbyCityCommerce(pXML, kEffect, bDouble, bDoubleFound);
+		if (!kEffect.isEmpty())
+		{
+			m_aCityEffects.push_back(kEffect);
+		}
+		if (bDoubleFound)
+		{
+			logDeprecatedTag(getType(), "NearbyCityCommerce/bDoubleInCapital", "one more CityEffect with CityCondition/bCapital and the same NearbyCityCommerce");
+		}
+		if (bDouble && !kEffect.isEmpty())
+		{
+			kEffect.kCondition.bCapital = true;
+			m_aCityEffects.push_back(kEffect);
+		}
+	}
 }
 
 // Turns the types and values of readTypeStringValueList() into a value per info (iNumInfos), the vector left empty when
@@ -4122,8 +4876,7 @@ static void resolveTypeValueList(const TCHAR* szListTag, std::vector<CvString>& 
 	aiValues.clear();
 }
 
-// NoTechProcesses (added by this mod): CvXMLLoadUtility::LoadPostMenuGlobals calls this after it loads the processes. The
-// types stay as strings, in case it runs again
+// NoTechProcesses (added by this mod): CvXMLLoadUtility::LoadPreMenuGlobals calls this after it loads the processes
 void CvTraitInfo::readPass4()
 {
 	resolveTypeList("NoTechProcesses", m_aszNoTechProcessTypes, GC.getNumProcessInfos(), &m_pabNoTechProcess);
@@ -4204,8 +4957,12 @@ void CvTraitInfo::readNodes(CvXMLLoadUtility* pXML)
 	if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "Events"))
 	{
 		pXML->GetChildXmlValByName(&m_bIgnoreEvents, "bIgnore");
+		pXML->GetChildXmlValByName(&m_bAvoidBadEvents, "bAvoidBad");
 		pXML->GetChildXmlValByName(&m_iEventChanceChange, "iChanceChange");
 		pXML->GetChildXmlValByName(&m_bNoFirstEventDelay, "bNoFirstDelay");
+		pXML->GetChildXmlValByName(&m_iEventChancePercent, "iChancePercent");
+		pXML->GetChildXmlValByName(m_szIgnoreEventButton, "IgnoreButton");
+		readTypeList(pXML, "IgnoreMessages", m_aszIgnoreEventMessages);
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 }
@@ -4250,6 +5007,18 @@ void CvTraitInfo::readNodes2(CvXMLLoadUtility* pXML)
 	{
 		pXML->GetChildXmlValByName(&m_bBarbarianAlly, "bAlly");
 		pXML->GetChildXmlValByName(&m_bBarbarianVision, "bVision");
+		pXML->GetChildXmlValByName(&m_bBarbarianPermanentAlliance, "bPermanentAlliance");
+		pXML->GetChildXmlValByName(&m_bBarbarianNoAIBonus, "bNoAIBonus");
+		pXML->GetChildXmlValByName(&m_bBarbarianNoCityFlip, "bNoCityFlip");
+		pXML->GetChildXmlValByName(&m_bBarbarianHeal, "bHeal");
+		pXML->GetChildXmlValByName(&m_bBarbarianHandOverCities, "bHandOverCities");
+		pXML->GetChildXmlValByName(&m_bBarbarianCityView, "bCityView");
+		pXML->GetChildXmlValByName(&m_bBarbarianUnitsJoin, "bUnitsJoin");
+		pXML->GetChildXmlValByName(&m_iBarbarianGatherRange, "iGatherRange");
+		pXML->GetChildXmlValByName(&m_bBarbarianShareMilitaryTech, "bShareMilitaryTech");
+		pXML->GetChildXmlValByName(&m_bBarbarianTrade, "bTrade");
+		pXML->GetChildXmlValByName(&m_bBarbarianUseBonuses, "bUseBonuses");
+		pXML->GetChildXmlValByName(&m_bBarbarianSpawnInSight, "bSpawnInSight");
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 
@@ -4342,6 +5111,19 @@ void CvTraitInfo::readNodes2(CvXMLLoadUtility* pXML)
 		readYieldChanges(pXML, "RiverEdgeYieldPercents", &m_paiRiverEdgeYieldPercent);
 		readYieldChanges(pXML, "LakeYieldChanges", &m_paiLakePlotYieldChange);
 		readYieldChanges(pXML, "LakeYieldChangesPerEra", &m_paiLakePlotYieldChangePerEra);
+
+		// LongAqueduct. The building classes are loaded after the traits: readPass3()
+		if (gDLL->getXMLIFace()->SetToChildByTagName(pXML->GetXML(), "LongAqueduct"))
+		{
+			pXML->GetChildXmlValByName(m_szLongAqueductBuildingClass, "BuildingClassType");
+			pXML->GetChildXmlValByName(&m_iLongAqueductRange, "iRange");
+			m_iLongAqueductRange = range(m_iLongAqueductRange, 0, MAX_LONG_AQUEDUCT_RANGE);
+			pXML->GetChildXmlValByName(&m_bLongAqueductFreshWater, "bFreshWater");
+			pXML->GetChildXmlValByName(&m_iLongAqueductHealthPerPlot, "iHealthPerPlot");
+			readYieldChanges(pXML, "PlotYieldChanges", &m_paiLongAqueductPlotYieldChange);
+			gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
+		}
+
 		gDLL->getXMLIFace()->SetToParent(pXML->GetXML());
 	}
 	else
@@ -4385,6 +5167,7 @@ bool CvTraitInfo::read(CvXMLLoadUtility* pXML)
 	readAbilities(pXML);
 	readCivicRules(pXML);
 	readBuildingEffects(pXML);
+	readSpaceship(pXML);
 	readConditionalFreeTraits(pXML);
 	readFreePromotionSets(pXML);
 	readPlotYieldChanges(pXML);
@@ -4393,6 +5176,7 @@ bool CvTraitInfo::read(CvXMLLoadUtility* pXML)
 	readCounterpartValues(pXML);
 	readNodes(pXML);
 	readNodes2(pXML);
+	readCityEffects(pXML);
 
 	return true;
 }
@@ -4608,6 +5392,10 @@ bool CvTraitInfo::readPass3()
 	m_aszBonusYieldChangeTypes.clear();
 	m_aaiBonusYieldChangeValues.clear();
 
+	resolveYieldChanges("BonusCountYields", m_aszBonusCountYieldTypes, m_aaiBonusCountYieldValues, GC.getNumBonusInfos(), m_aaiBonusCountYield);
+	m_aszBonusCountYieldTypes.clear();
+	m_aaiBonusCountYieldValues.clear();
+
 	m_iNewCityCultureLevel = NO_CULTURELEVEL;
 	if (!m_szNewCityCultureLevel.empty() && m_szNewCityCultureLevel != "NONE")
 	{
@@ -4641,7 +5429,20 @@ bool CvTraitInfo::readPass3()
 	m_aConditionalFreeTraits = aConditions;
 	m_aszConditionalFreeTraitTypes.clear();
 
-	resolveTypeList("ForbiddenCivics", m_aszForbiddenCivicTypes, GC.getNumCivicInfos(), &m_pabForbiddenCivic);
+	// ForbiddenCivics, the tag of v1.0: the same as DisableTraits of these civics with this trait
+	bool* pabForbiddenCivic = NULL;
+	resolveTypeList("ForbiddenCivics", m_aszForbiddenCivicTypes, GC.getNumCivicInfos(), &pabForbiddenCivic);
+	if (pabForbiddenCivic != NULL)
+	{
+		for (i = 0; i < GC.getNumCivicInfos(); i++)
+		{
+			if (pabForbiddenCivic[i])
+			{
+				GC.getCivicInfo((CivicTypes)i).addDisableTrait(GC.getInfoTypeForString(getType()));
+			}
+		}
+	}
+	SAFE_DELETE_ARRAY(pabForbiddenCivic);
 	m_aszForbiddenCivicTypes.clear();
 	resolveTypeList("NoTechCivics", m_aszNoTechCivicTypes, GC.getNumCivicInfos(), &m_pabNoTechCivic);
 	m_aszNoTechCivicTypes.clear();
@@ -4656,7 +5457,12 @@ bool CvTraitInfo::readPass3()
 	resolveTypeValueList("BuildingHappinessChanges", m_aszBuildingHappinessChangeTypes, m_aiBuildingHappinessChangeValues, GC.getNumBuildingClassInfos(), m_aiBuildingHappinessChange);
 	resolveTypeValueList("BuildingHealthChanges", m_aszBuildingHealthChangeTypes, m_aiBuildingHealthChangeValues, GC.getNumBuildingClassInfos(), m_aiBuildingHealthChange);
 	resolveTypeValueList("NationalWonderMaxChanges", m_aszNationalWonderMaxChangeTypes, m_aiNationalWonderMaxChangeValues, GC.getNumBuildingClassInfos(), m_aiNationalWonderMaxChange);
-	resolveTypeValueList("FormerCapitalBuildingProductionModifiers", m_aszFormerCapitalBuildingProductionTypes, m_aiFormerCapitalBuildingProductionValues, GC.getNumBuildingClassInfos(), m_aiFormerCapitalBuildingProductionModifier);
+	// CityEffects/BuildingProductionModifiers (added by this mod)
+	for (i = 0; i < (int)m_aCityEffects.size(); i++)
+	{
+		CityEffect& kEffect = m_aCityEffects[i];
+		resolveTypeValueList("CityEffects/BuildingProductionModifiers", kEffect.aszBuildingProductionTypes, kEffect.aiBuildingProductionValues, GC.getNumBuildingClassInfos(), kEffect.aiBuildingProductionModifiers);
+	}
 	resolveTypeValueList("BonusHappinessChanges", m_aszBonusHappinessChangeTypes, m_aiBonusHappinessChangeValues, GC.getNumBonusInfos(), m_aiBonusHappinessChange);
 	resolveTypeValueList("BonusHealthChanges", m_aszBonusHealthChangeTypes, m_aiBonusHealthChangeValues, GC.getNumBonusInfos(), m_aiBonusHealthChange);
 	resolveTypeValueList("FreeBonuses", m_aszFreeBonusTypes, m_aiFreeBonusValues, GC.getNumBonusInfos(), m_aiFreeBonus);
@@ -4706,6 +5512,19 @@ bool CvTraitInfo::readPass3()
 	resolveYieldChanges("ImprovedBonusYieldChanges", m_aszImprovedBonusYieldChangeTypes, m_aaiImprovedBonusYieldChangeValues, GC.getNumBonusInfos(), m_aaiImprovedBonusYieldChange);
 	m_aszImprovedBonusYieldChangeTypes.clear();
 	m_aaiImprovedBonusYieldChangeValues.clear();
+	// Water/LongAqueduct (added by this mod)
+	if (m_iLongAqueductRange > 0)
+	{
+		m_iLongAqueductBuildingClass = GC.getInfoTypeForString(m_szLongAqueductBuildingClass.GetCString(), true);
+		if (m_iLongAqueductBuildingClass < 0)
+		{
+			sprintf(szMessage, "Tag: %s in Water/LongAqueduct of CIV4TraitInfos.xml was incorrect", m_szLongAqueductBuildingClass.GetCString());
+			gDLL->MessageBox(szMessage, "XML Error");
+			m_iLongAqueductBuildingClass = NO_BUILDINGCLASS;
+			m_iLongAqueductRange = 0;
+		}
+	}
+
 	resolveTypeList("NoObsolescence/BuildingClasses", m_aszNoObsoleteBuildingClassTypes, GC.getNumBuildingClassInfos(), &m_pabNoObsoleteBuildingClass);
 	m_aszNoObsoleteBuildingClassTypes.clear();
 	resolveTypeList("NoObsolescence/SpecialBuildings", m_aszNoObsoleteSpecialBuildingTypes, GC.getNumSpecialBuildingInfos(), &m_pabNoObsoleteSpecialBuilding);

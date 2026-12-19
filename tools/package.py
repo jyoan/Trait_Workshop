@@ -2,16 +2,25 @@
 #
 #   python -I tools\package.py ja OUT.zip
 #   python -I tools\package.py en OUT.zip --english-bts "<English BtS folder>"
+#   python -I tools\package.py ja-steam OUT.zip
 #
 # ja: the Japanese edition. Run "build.bat" first (the DLL is CvGameCoreDLL\Release\CvGameCoreDLL.dll).
 # en: the English edition (see tools\deploy_english.py). Run "build.bat en" first.
+# ja-steam: for the English Steam version with the unofficial Japanese patch (Civ4 Multi Wiki, Civ4BeyondSword_japan.exe).
+#   The patch is the Japanese edition (fonts, Python) with the English DLL interface, and it shows the Japanese texts
+#   in the <French> slot. So the package has the Japanese Python and fonts, the DLL of "build.bat en" (CvGameCoreDLL\Release_en),
+#   and the texts whose <French> is replaced by the <Japanese> of the same entry. The manual is the Japanese one;
+#   the README is README_ja-steam.txt.
 #
 # What it does:
 #   1. stages Assets\ (English: Python, fonts and DLL of the English edition)
 #   2. removes the test data (see docs\test-data.md): every Info whose <Type> has the word TEST (TRAIT_TEST_GREAT_LEAP,
 #      CIVILIZATION_TEST, ...; PROTEST is not a match), every text whose <Tag> has it, every XML comment that has it
 #      (disabled test entries), every one-line reference to such a name left in the other Infos (a TRAIT_TEST in a list),
-#      the text file CIV4GameText_ClaudeSample_Test.xml and the console helper Python\ct.py
+#      the text file CIV4GameText_ClaudeSample_Test.xml and the console helper Python\ct.py. Fails when a list of conditions
+#      (PrereqOrTraits, ...) had only such references: empty, it is no condition, so everybody could use the Info.
+#      Also removes the lines from "# >>> TEST DATA" to "# <<< TEST DATA" of the other Python files (the helpers of the
+#      test entries)
 #   3. checks the result: no word TEST is left in the XML and in the code of the Python, and
 #      tools\check_refs.ps1 -Assets finds no error
 #   4. adds the modder manual of the edition (docs\manual\ja or docs\manual\en, as <MODNAME>\Manual\) when the branch has it,
@@ -39,6 +48,13 @@ TAG = re.compile(r'<!--.*?-->|<\?.*?\?>|<(/?)([A-Za-z_][\w.-]*)[^>]*?(/?)>', re.
 COMMENT = re.compile(r'<!--.*?-->', re.S)
 # a one-line element whose value is a name, e.g. <TraitType>TRAIT_TEST</TraitType>
 REFERENCE = re.compile(r'(?m)^[ \t]*<(\w+)>([A-Z][A-Z0-9_]*)</\1>[ \t]*\r?$')
+# a list of conditions with nothing in it, e.g. <PrereqOrTraits></PrereqOrTraits>
+EMPTY_CONDITION = re.compile(r'<(\w*(?i:prereq)\w*)>\s*</\1>')
+INFO_TYPE = re.compile(r'<Type>(\w+)</Type>')
+# the helpers of the test entries in the Python of the mod, with their marker lines
+PYTHON_TEST_BEGIN = b'# >>> TEST DATA'
+PYTHON_TEST_END = b'# <<< TEST DATA'
+PYTHON_TEST_BLOCK = re.compile(rb'(?ms)^# >>> TEST DATA.*?^# <<< TEST DATA[^\n]*\n')
 
 # a name of the test data in the manual (TRAIT_TEST_FOO, TEST_FOO); the names of the base game that have the word are allowed
 MANUAL_TEST_NAME = re.compile(r'(?<![A-Za-z0-9])(?:[A-Z0-9]+_)*TEST(?:_[A-Z0-9]+)*(?![A-Za-z0-9])')
@@ -117,6 +133,15 @@ def strip_references(text, name, report):
 	return remove_ranges(text, ranges)
 
 
+def empty_conditions(text):
+	"""The lists of conditions that have nothing in them, as 'TYPE of the Info: tag'."""
+	found = []
+	for m in EMPTY_CONDITION.finditer(text):
+		types = INFO_TYPE.findall(text, 0, m.start())
+		found.append('%s: %s' % (types[-1] if types else '?', m.group(1)))
+	return found
+
+
 def strip_tests(assets, report):
 	"""Remove the test data from a staged Assets folder. Returns the number of removed elements and comments."""
 	total = 0
@@ -145,8 +170,26 @@ def strip_tests(assets, report):
 				raise ValueError('%s: %s' % (relative, e))
 			total += count
 			if key == 'Type':
+				empty = empty_conditions(text)
 				text = strip_references(text, relative, report)
+				lost = [c for c in empty_conditions(text) if c not in empty]
+				if lost:
+					raise ValueError('%s: only test entries in the conditions of %s (give the Info a TEST name)' % (relative, ', '.join(lost)))
 			open(path, 'wb').write(text.encode('ascii'))
+	for folder, dirs, files in os.walk(os.path.join(assets, 'Python')):
+		for name in files:
+			if not name.endswith('.py'):
+				continue
+			path = os.path.join(folder, name)
+			data = open(path, 'rb').read()
+			begins = data.count(PYTHON_TEST_BEGIN)
+			if begins == 0 and PYTHON_TEST_END not in data:
+				continue
+			stripped, count = PYTHON_TEST_BLOCK.subn(b'', data)
+			if count != begins or data.count(PYTHON_TEST_END) != begins:
+				raise ValueError('%s: a TEST DATA block is not closed or not opened' % os.path.relpath(path, assets))
+			total += count
+			open(path, 'wb').write(stripped)
 	return total
 
 
@@ -185,6 +228,28 @@ def check_manual(manual):
 	return found
 
 
+def french_from_japanese(text_folder):
+	"""In every text entry that has <Japanese>, put its text into <French>. Returns the number of entries changed."""
+	count = [0]
+	def fix(entry):
+		japanese = re.search(rb'<Japanese>(.*?)</Japanese>', entry.group(0), re.S)
+		if not japanese:
+			return entry.group(0)
+		count[0] += 1
+		return re.sub(rb'<French>.*?</French>', lambda m: b'<French>' + japanese.group(1) + b'</French>',
+			entry.group(0), count=1, flags=re.S)
+	for folder, dirs, files in os.walk(text_folder):
+		for name in sorted(files):
+			if not name.lower().endswith('.xml'):
+				continue
+			path = os.path.join(folder, name)
+			data = open(path, 'rb').read()
+			changed = re.sub(rb'<TEXT>.*?</TEXT>', fix, data, flags=re.S)
+			if changed != data:
+				open(path, 'wb').write(changed)
+	return count[0]
+
+
 def git_state(repo):
 	def git(*arguments):
 		return subprocess.run(['git', '-C', repo] + list(arguments), capture_output=True, text=True).stdout.strip()
@@ -196,7 +261,7 @@ def git_state(repo):
 
 
 def main(argv):
-	if len(argv) < 3 or argv[1] not in ('ja', 'en'):
+	if len(argv) < 3 or argv[1] not in ('ja', 'en', 'ja-steam'):
 		print(__doc__)
 		return 1
 	edition = argv[1]
@@ -229,14 +294,22 @@ def main(argv):
 			if deploy.build_stage(repo, english_bts, stage) != 0:
 				return 1
 		else:
-			dll = os.path.join(repo, 'CvGameCoreDLL', 'Release', 'CvGameCoreDLL.dll')
+			if edition == 'ja-steam':
+				dll = os.path.join(repo, 'CvGameCoreDLL', 'Release_en', 'CvGameCoreDLL.dll')
+				rebuild = 'build.bat en'
+			else:
+				dll = os.path.join(repo, 'CvGameCoreDLL', 'Release', 'CvGameCoreDLL.dll')
+				rebuild = 'build.bat'
 			if not os.path.isfile(dll) or os.path.getmtime(dll) < deploy.newest_source(os.path.join(repo, 'CvGameCoreDLL')):
-				print('ERROR: %s is missing or older than the sources. Run build.bat first.' % dll)
+				print('ERROR: %s is missing or older than the sources. Run %s first.' % (dll, rebuild))
 				return 1
 			shutil.copytree(os.path.join(repo, 'Assets'), os.path.join(stage, 'Assets'),
 				ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
 			shutil.copyfile(dll, os.path.join(stage, 'Assets', 'CvGameCoreDLL.dll'))
 			shutil.copyfile(os.path.join(repo, mod_name + '.ini'), os.path.join(stage, mod_name + '.ini'))
+			if edition == 'ja-steam':
+				entries = sum(french_from_japanese(os.path.join(stage, 'Assets', *folder)) for folder in (('XML', 'Text'), ('Modules',)))
+				print('put the Japanese text into <French> in %d entries' % entries)
 		assets = os.path.join(stage, 'Assets')
 
 		references = []
@@ -244,6 +317,11 @@ def main(argv):
 		print('removed %d test elements and comments' % removed)
 		for line in references:
 			print('removed a reference: ' + line)
+		# The plot L-system again, without the test improvements
+		if subprocess.call(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+				os.path.join(repo, 'tools', 'make_plot_lsystem.ps1'), '-Bts', bts, '-Assets', assets]) != 0:
+			print('ERROR: make_plot_lsystem failed for the package')
+			return 1
 		problems = left_over(assets)
 		if problems:
 			print('ERROR: the word TEST is left:')
@@ -255,7 +333,7 @@ def main(argv):
 			print('ERROR: check_refs found errors in the package')
 			return 1
 
-		manual = os.path.join(repo, 'docs', 'manual', edition)
+		manual = os.path.join(repo, 'docs', 'manual', 'ja' if edition == 'ja-steam' else edition)
 		if os.path.isdir(manual):
 			shutil.copytree(manual, os.path.join(stage, 'Manual'))
 			problems = check_manual(os.path.join(stage, 'Manual'))
@@ -266,7 +344,7 @@ def main(argv):
 				return 1
 			print('added the manual (%d files)' % len(os.listdir(os.path.join(stage, 'Manual'))))
 		else:
-			print('no manual in this branch (docs\\manual\\%s)' % edition)
+			print('no manual in this branch (docs\\manual\\%s)' % os.path.basename(manual))
 
 		readme = os.path.join(repo, 'docs', 'package', mod_name, 'README_%s.txt' % edition)
 		if not os.path.isfile(readme):

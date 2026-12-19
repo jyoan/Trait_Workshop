@@ -7,7 +7,7 @@ Mods for **Civilization IV: Beyond the Sword 3.19** that make traits much more p
 | Mod | What it is |
 |---|---|
 | **Trait Workshop** | A framework for modders: hundreds of new XML tags and Python hooks for traits (and for promotions, civics, buildings and more), with a manual. |
-| **Trait Workshop: Civilizations** | An example mod built on it: every one of the 34 civilizations gets a civilization trait, and every one of the 52 leaders a third, unique trait. |
+| **Trait Workshop: Civilizations** | An example mod built on it: each of the 38 civilizations gets a civilization trait (four of them are new: the Vatican, the Huns, Hawaii and the Vandals), and each of the 61 leaders gets a third, unique trait (nine of them are new). It includes the framework. |
 
 ## Download
 
@@ -15,6 +15,10 @@ Get the zip files from [Releases](../../releases). Each mod comes in two edition
 
 - `_en.zip`: the English edition (Steam or disc, BtS 3.19)
 - `_ja.zip`: the Japanese edition (CyberFront, BtS 3.19)
+
+Trait Workshop: Civilizations also comes as `_ja-steam.zip`: Japanese text for the English Steam edition with the unofficial Japanese patch from civ4multi.info (start the game with `Civ4BeyondSword_japan.exe`).
+
+Updating from 1.0: delete the folder of 1.0 before you extract 2.0, and start a new game. Saved games of 1.0 are not supported.
 
 Extract the zip into the `Mods` folder of Beyond the Sword and load the mod from Advanced > Load a Mod. The `README.txt` and the `Manual` folder in the zip tell the rest.
 
@@ -55,6 +59,8 @@ Contact: [jyoan on civfanatics](https://forums.civfanatics.com/members/jyoan.292
 Civilization IV: Beyond the Sword（3.19）用の Mod です。
 
 - **Trait Workshop（トレイトワークショップ）**: 志向などに使える XML のタグと Python のフックを大きく増やす、Mod 作者向けの枠組みです。マニュアル付き。
-- **Trait Workshop: Civilizations**: その上に作った Mod です。34 の文明に文明の志向、52 人の指導者に 3 つ目の固有の志向が付きます。
+- **Trait Workshop: Civilizations**: その上に作った Mod です。38 の文明（うちバチカン・フン・ハワイ・ヴァンダルは新しい文明）に文明の志向、61 人の指導者（うち 9 人は新しい指導者）に 3 つ目の固有の志向が付きます。枠組みは同梱しています。
 
-[Releases](../../releases) から zip をダウンロードしてください。日本語版（サイバーフロント版）は `_ja.zip`、英語版は `_en.zip` です。Beyond the Sword(J) の Mods フォルダに展開し、「アドバンス」→「MODをロード」で選びます。詳しいことは zip 内の README.txt と Manual フォルダにあります。
+[Releases](../../releases) から zip をダウンロードしてください。日本語版（サイバーフロント版）は `_ja.zip`、英語版は `_en.zip` です。Steam 英語版に非公式日本語化パッチ（civ4multi.info）を入れた環境では、Trait Workshop: Civilizations の `_ja-steam.zip` を使い、`Civ4BeyondSword_japan.exe` で起動します。Beyond the Sword(J) の Mods フォルダに展開し、「アドバンス」→「MODをロード」で選びます。詳しいことは zip 内の README.txt と Manual フォルダにあります。
+
+1.0 から更新するときは、1.0 のフォルダを削除してから 2.0 を展開し、新しいゲームを始めてください（1.0 のセーブデータは使えません）。

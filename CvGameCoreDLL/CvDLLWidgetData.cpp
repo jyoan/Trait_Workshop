@@ -2554,6 +2554,12 @@ void CvDLLWidgetData::parseActionHelp(CvWidgetDataStruct &widgetDataStruct, CvWS
 			{
 				eBuild = ((BuildTypes)(GC.getActionInfo(widgetDataStruct.m_iData1).getMissionData()));
 				FAssert(eBuild != NO_BUILD);
+				// bFromAdjacentPlot (added by this mod)
+				if (GC.getBuildInfo(eBuild).isFromAdjacentPlot())
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_ACTION_PICK_ADJACENT_PLOT"));
+				}
 				eImprovement = ((ImprovementTypes)(GC.getBuildInfo(eBuild).getImprovement()));
 				eRoute = ((RouteTypes)(GC.getBuildInfo(eBuild).getRoute()));
 				eBonus = pMissionPlot->getBonusType(pHeadSelectedUnit->getTeam());
@@ -2634,7 +2640,16 @@ void CvDLLWidgetData::parseActionHelp(CvWidgetDataStruct &widgetDataStruct, CvWS
 						{
 							if (GC.getImprovementInfo(eImprovement).isOutsideBorders())
 							{
-								if (pMissionPlot->getTeam() != NO_TEAM)
+								// bEnemyTerritory (added by this mod)
+								if (GC.getImprovementInfo(eImprovement).isEnemyTerritory())
+								{
+									if (pMissionPlot->getTeam() != NO_TEAM && !atWar(pMissionPlot->getTeam(), pHeadSelectedUnit->getTeam()))
+									{
+										szBuffer.append(NEWLINE);
+										szBuffer.append(gDLL->getText("TXT_KEY_ACTION_NEEDS_ENEMY_TERRITORY"));
+									}
+								}
+								else if (pMissionPlot->getTeam() != NO_TEAM)
 								{
 									szBuffer.append(NEWLINE);
 									szBuffer.append(gDLL->getText("TXT_KEY_ACTION_NEEDS_OUT_RIVAL_CULTURE_BORDER"));
@@ -2969,7 +2984,14 @@ void CvDLLWidgetData::parseActionHelp(CvWidgetDataStruct &widgetDataStruct, CvWS
 					pSelectedUnitNode = gDLL->getInterfaceIFace()->nextSelectionListNode(pSelectedUnitNode);
 				}
 
-				iTurns = pMissionPlot->getBuildTurnsLeft(eBuild, iNowWorkRate, iThenWorkRate);
+				// A build with bFromAdjacentPlot in progress: the turns of the plot it works on (added by this mod)
+				CvPlot* pTurnsPlot = pMissionPlot;
+				if (pHeadSelectedUnit != NULL && pHeadSelectedUnit->getBuildType() == eBuild && pMissionPlot == pHeadSelectedUnit->plot())
+				{
+					pTurnsPlot = pHeadSelectedUnit->getBuildPlot();
+				}
+
+				iTurns = pTurnsPlot->getBuildTurnsLeft(eBuild, iNowWorkRate, iThenWorkRate);
 
 
 				szBuffer.append(NEWLINE);

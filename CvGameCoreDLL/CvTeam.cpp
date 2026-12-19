@@ -1062,6 +1062,28 @@ bool CvTeam::canChangeWarPeace(TeamTypes eTeam, bool bAllowVassal) const
 		return false;
 	}
 
+	// Crusade/bNoPeace (added by this mod): a crusader and its heathen at war cannot make peace during the crusade. This also
+	// ends the diplomacy between them (CvPlayer::canContact)
+	if (isAtWar(eTeam))
+	{
+		for (int iPlayer1 = 0; iPlayer1 < MAX_CIV_PLAYERS; ++iPlayer1)
+		{
+			if (GET_PLAYER((PlayerTypes)iPlayer1).getTeam() != getID() && GET_PLAYER((PlayerTypes)iPlayer1).getTeam() != eTeam)
+			{
+				continue;
+			}
+
+			for (int iPlayer2 = 0; iPlayer2 < MAX_CIV_PLAYERS; ++iPlayer2)
+			{
+				TeamTypes eOtherTeam = (GET_PLAYER((PlayerTypes)iPlayer1).getTeam() == getID()) ? eTeam : getID();
+				if (GET_PLAYER((PlayerTypes)iPlayer2).getTeam() == eOtherTeam && GET_PLAYER((PlayerTypes)iPlayer1).isCrusadeNoPeace((PlayerTypes)iPlayer2))
+				{
+					return false;
+				}
+			}
+		}
+	}
+
 	if (isPermanentWarPeace(eTeam) || GET_TEAM(eTeam).isPermanentWarPeace(getID()))
 	{
 		return false;
@@ -1166,6 +1188,12 @@ bool CvTeam::canDeclareWar(TeamTypes eTeam) const
 		return false;
 	}
 
+	// bPermanentAlliance of the traits with the barbarians (added by this mod)
+	if (isPermanentBarbarianPeace(eTeam))
+	{
+		return false;
+	}
+
 	for (int i = 0; i < MAX_TEAMS; ++i)
 	{
 		if (i != eTeam && i != getID() && GET_TEAM(eTeam).isVassal((TeamTypes)i))
@@ -1219,6 +1247,13 @@ void CvTeam::declareWar(TeamTypes eTeam, bool bNewDiplo, WarPlanTypes eWarPlan)
 
 	FAssertMsg(eTeam != NO_TEAM, "eTeam is not assigned a valid value");
 	FAssertMsg(eTeam != getID(), "eTeam is not expected to be equal with getID()");
+
+	// bPermanentAlliance of the traits with the barbarians (added by this mod): also the wars that come from elsewhere
+	// (vassals, defensive pacts, events, Python)
+	if (isPermanentBarbarianPeace(eTeam))
+	{
+		return;
+	}
 
 	if (!isAtWar(eTeam))
 	{
@@ -2655,7 +2690,7 @@ int CvTeam::getResearchCost(TechTypes eTech) const
 	}
 
 	// KnownTechCost/iModifier of the traits (added by this mod): % for each known full civilization (team) that has the tech,
-	// down to KnownTechCost/iLimit. The member with the strongest one counts
+	// down to KnownTechCost/iLimit, or KnownTechCost/iUnknownModifier when none has it. The member with the lowest % counts
 	int iKnownModifier = getKnownTechCostModifier(eTech);
 	if (iKnownModifier != 0)
 	{
@@ -2666,11 +2701,13 @@ int CvTeam::getResearchCost(TechTypes eTech) const
 	return std::max(1, iCost);
 }
 
-// KnownTechCost/iModifier and KnownTechCost/iLimit of the traits of the members (added by this mod): the % of the research cost
-// of eTech, 0 if none. The other alive teams of full civilizations that this team has met and that have the tech are counted
+// KnownTechCost/iModifier, KnownTechCost/iLimit and KnownTechCost/iUnknownModifier of the traits of the members (added by this mod):
+// the % of the research cost of eTech, 0 if none. The other alive teams of full civilizations that this team has met and that have
+// the tech are counted; iUnknownModifier is used when there is none. The member with the lowest % counts
 int CvTeam::getKnownTechCostModifier(TechTypes eTech) const
 {
 	int iBest = 0;
+	bool bAny = false;
 	int iKnown = -1;
 	int iI;
 
@@ -2683,7 +2720,8 @@ int CvTeam::getKnownTechCostModifier(TechTypes eTech) const
 		}
 
 		int iPerCiv = kMember.getKnownTechCostModifier();
-		if (iPerCiv == 0)
+		int iUnknown = kMember.getKnownTechCostUnknownModifier();
+		if (iPerCiv == 0 && iUnknown == 0)
 		{
 			continue;
 		}
@@ -2701,10 +2739,19 @@ int CvTeam::getKnownTechCostModifier(TechTypes eTech) const
 			}
 		}
 
-		int iModifier = std::max(iPerCiv * iKnown, kMember.getKnownTechCostLimit());
-		if (iModifier < iBest)
+		int iModifier;
+		if (iKnown == 0)
+		{
+			iModifier = iUnknown;
+		}
+		else
+		{
+			iModifier = std::max(iPerCiv * iKnown, kMember.getKnownTechCostLimit());
+		}
+		if (!bAny || iModifier < iBest)
 		{
 			iBest = iModifier;
+			bAny = true;
 		}
 	}
 
@@ -2776,6 +2823,30 @@ bool CvTeam::isBonusObsolete(BonusTypes eBonus) const
 	return false;
 }
 
+// DisableTraits of the techs (added by this mod): a living player of the team has one of the traits. For the team the tech
+// does not exist: it cannot have it (setHasTech: no research, trade, theft, free tech or tech of a team member), and the techs
+// after it do not need it (CvPlayer::canResearch)
+bool CvTeam::isTechDisabled(TechTypes eTech) const
+{
+	const std::vector<int>& aiTraits = GC.getTechInfo(eTech).getDisableTraitsVector();
+	int iI;
+
+	if (aiTraits.empty())
+	{
+		return false;
+	}
+
+	for (iI = 0; iI < MAX_PLAYERS; iI++)
+	{
+		if (GET_PLAYER((PlayerTypes)iI).isAlive() && GET_PLAYER((PlayerTypes)iI).getTeam() == getID() && GET_PLAYER((PlayerTypes)iI).hasDisableTrait(aiTraits))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 // A living player of the team has a trait that says yes (CvPlayer::hasTraitFlag; added by this mod)
 bool CvTeam::hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const
 {
@@ -2805,6 +2876,23 @@ bool CvTeam::hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iAr
 	}
 
 	return false;
+}
+
+// The sum of a value of the traits (CvPlayer::sumTraitValues) over the living players of the team (added by this mod)
+int CvTeam::sumPlayerTraitValues(int (CvTraitInfo::*pGetter)() const) const
+{
+	int iSum = 0;
+	int iI;
+
+	for (iI = 0; iI < MAX_PLAYERS; iI++)
+	{
+		if (GET_PLAYER((PlayerTypes)iI).isAlive() && GET_PLAYER((PlayerTypes)iI).getTeam() == getID())
+		{
+			iSum += GET_PLAYER((PlayerTypes)iI).sumTraitValues(pGetter);
+		}
+	}
+
+	return iSum;
 }
 
 // A living player of the team runs a civic with the flag (added by this mod)
@@ -2904,6 +2992,82 @@ void CvTeam::updateBarbarianAlly()
 	{
 		GET_TEAM(BARBARIAN_TEAM).declareWar(getID(), false, NO_WARPLAN);
 	}
+}
+
+// bPermanentAlliance of the traits (added by this mod): an ally of the barbarians with such a trait
+bool CvTeam::isBarbarianPermanentAlliance() const
+{
+	return isBarbarianAlly() && hasPlayerTraitFlag(&CvTraitInfo::isBarbarianPermanentAlliance);
+}
+
+// One of the two is the barbarian team and the other has isBarbarianPermanentAlliance (added by this mod)
+bool CvTeam::isPermanentBarbarianPeace(TeamTypes eTeam) const
+{
+	if (isBarbarian())
+	{
+		return GET_TEAM(eTeam).isBarbarianPermanentAlliance();
+	}
+
+	return GET_TEAM(eTeam).isBarbarian() && isBarbarianPermanentAlliance();
+}
+
+// bHeal of the traits (added by this mod): only while at peace with the barbarians
+bool CvTeam::isBarbarianHeal() const
+{
+	if (isBarbarian() || isAtWar(BARBARIAN_TEAM))
+	{
+		return false;
+	}
+
+	return hasPlayerTraitFlag(&CvTraitInfo::isBarbarianHeal);
+}
+
+// bHandOverCities of the traits (added by this mod): an ally of the barbarians with such a trait
+bool CvTeam::isBarbarianHandOver() const
+{
+	return isBarbarianAlly() && !isAtWar(BARBARIAN_TEAM) && hasPlayerTraitFlag(&CvTraitInfo::isBarbarianHandOverCities);
+}
+
+// bCityView of the traits (added by this mod)
+bool CvTeam::isBarbarianCityView() const
+{
+	return !isBarbarian() && hasPlayerTraitFlag(&CvTraitInfo::isBarbarianCityView);
+}
+
+// bUnitsJoin of the traits (added by this mod): an ally of the barbarians with such a trait
+bool CvTeam::isBarbarianUnitsJoin() const
+{
+	return isBarbarianAlly() && !isAtWar(BARBARIAN_TEAM) && hasPlayerTraitFlag(&CvTraitInfo::isBarbarianUnitsJoin);
+}
+
+// bSpawnInSight of the traits (added by this mod): an ally of the barbarians with such a trait
+bool CvTeam::isBarbarianSpawnInSight() const
+{
+	return isBarbarianAlly() && !isAtWar(BARBARIAN_TEAM) && hasPlayerTraitFlag(&CvTraitInfo::isBarbarianSpawnInSight);
+}
+
+// Barbarian/iGatherRange of the traits (added by this mod): the largest of the players of the team, 0 if the team is not
+// an ally of the barbarians
+int CvTeam::getBarbarianGatherRange() const
+{
+	int iRange;
+	int iI;
+
+	if (!isBarbarianAlly() || isAtWar(BARBARIAN_TEAM))
+	{
+		return 0;
+	}
+
+	iRange = 0;
+	for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)
+	{
+		if (GET_PLAYER((PlayerTypes)iI).isAlive() && GET_PLAYER((PlayerTypes)iI).getTeam() == getID())
+		{
+			iRange = std::max(iRange, GET_PLAYER((PlayerTypes)iI).getBarbarianGatherRange());
+		}
+	}
+
+	return iRange;
 }
 
 // bBarbarianVision of the traits (added by this mod): a living player of the team has such a trait
@@ -3988,6 +4152,11 @@ void CvTeam::setAtWar(TeamTypes eIndex, bool bNewValue)
 			if (GET_PLAYER((PlayerTypes)iI).isAlive() && GET_PLAYER((PlayerTypes)iI).getTeam() == getID())
 			{
 				GET_PLAYER((PlayerTypes)iI).updateConditionalTraits();
+				// Labyrinth (added by this mod): the walls stand while the team is at war with another civilization
+				if (!bNewValue && getAtWarCount(true) == 0)
+				{
+					GET_PLAYER((PlayerTypes)iI).clearLabyrinth();
+				}
 			}
 		}
 	}
@@ -5164,7 +5333,17 @@ int CvTeam::getVictoryDelay(VictoryTypes eVictory) const
 		}
 	}
 
-	return (GC.getGameINLINE().victoryDelay(eVictory)  * (100 + iExtraDelayPercent)) / 100;
+	int iDelay = (GC.getGameINLINE().victoryDelay(eVictory)  * (100 + iExtraDelayPercent)) / 100;
+
+	// Spaceship/iLaunchDelayPercent of the traits (added by this mod): the players of the team add up, down to 10% of the turns.
+	// A victory without a delay (0 turns) stays so
+	int iTraitPercent = sumPlayerTraitValues(&CvTraitInfo::getLaunchDelayPercent);
+	if (iTraitPercent != 0 && iDelay > 0)
+	{
+		iDelay = std::max(1, (iDelay * std::max(10, 100 + iTraitPercent)) / 100);
+	}
+
+	return iDelay;
 }
 
 void CvTeam::setCanLaunch(VictoryTypes eVictory, bool bCan)
@@ -5197,6 +5376,14 @@ int CvTeam::getLaunchSuccessRate(VictoryTypes eVictory) const
 				iSuccessRate -= (kProject.getSuccessRate() * (kProject.getVictoryThreshold(eVictory) - iCount));
 			}
 		}
+	}
+
+	// Spaceship/iLaunchSuccessChange of the traits (added by this mod): the players of the team add up. A rate of 100 stays
+	// the best, and a team below the minimum of the parts (returned 0 above) gets nothing
+	int iTraitChange = sumPlayerTraitValues(&CvTraitInfo::getLaunchSuccessChange);
+	if (iTraitChange != 0)
+	{
+		iSuccessRate = std::min(100, iSuccessRate + iTraitChange);
 	}
 
 	return iSuccessRate;
@@ -5319,6 +5506,12 @@ void CvTeam::setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, b
 	ReligionTypes eClaimSlot = NO_RELIGION;
 
 	if (eIndex == NO_TECH)
+	{
+		return;
+	}
+
+	// DisableTraits of the tech (added by this mod): the team cannot have it
+	if (bNewValue && !isHasTech(eIndex) && isTechDisabled(eIndex))
 	{
 		return;
 	}
