@@ -34,6 +34,12 @@
 | [espionage.md](espionage.md) | 諜報任務のタグ。 |
 | [spell.md](spell.md) | 呪文: ボタンで使うユニットの行動（FFH2 の仕組み）。 |
 
+### Trait Workshop: Civilizations
+
+| 章 | 内容 |
+|---|---|
+| [civilizations.md](civilizations.md) | Trait Workshop: Civilizations の 38 文明・61 人の指導者の志向（新しい 4 文明を含む）: それぞれの効果と、魅力・ほかとの違い。 |
+
 ### Mod 全体
 
 | 章 | 内容 |
