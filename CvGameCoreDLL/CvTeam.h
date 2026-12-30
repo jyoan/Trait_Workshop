@@ -8,8 +8,8 @@
 //#include "CvEnums.h"
 
 class CvArea;
-class CvTraitInfo;		// CvInfos.h (added by this mod)
-class CvCivicInfo;		// CvInfos.h (added by this mod)
+class CvTraitInfo;		// CvInfos.h (added by Trait Workshop)
+class CvCivicInfo;		// CvInfos.h (added by Trait Workshop)
 
 class CvTeam
 {
@@ -38,13 +38,13 @@ public:
 	void updatePowerHealth();
 	void updateCommerce();
 
-	bool canChangeWarPeace(TeamTypes eTeam, bool bAllowVassal = false) const;																			// Exposed to Python
-	bool canDeclareIndependenceWar(TeamTypes eMaster) const;	// added by this mod: FoundingOverlord of the traits
+	bool canChangeWarPeace(TeamTypes eTeam, bool bAllowVassal = false, bool bIgnoreMasters = false) const;	// Exposed to Python. bIgnoreMasters added by Trait Workshop: a new vassal agreement of a vassal (canJoinMasterWar)
+	bool canDeclareIndependenceWar(TeamTypes eMaster) const;	// added by Trait Workshop: FoundingOverlord of the traits
 	DllExport bool canDeclareWar(TeamTypes eTeam) const;																// Exposed to Python
 	DllExport void declareWar(TeamTypes eTeam, bool bNewDiplo, WarPlanTypes eWarPlan);										// Exposed to Python
-	static bool isCancellingWarDeals();	// added by this mod: declareWar is cancelling the deals between the two teams
+	static bool isCancellingWarDeals();	// added by Trait Workshop: declareWar is cancelling the deals between the two teams
 	DllExport void makePeace(TeamTypes eTeam, bool bBumpUnits = true);																		// Exposed to Python
-	void doWarPeaceTraitPythonHooks(TeamTypes eTeam, bool bWar);	// added by this mod: PyOnWarDeclared / PyOnPeaceMade
+	void doWarPeaceTraitPythonHooks(TeamTypes eTeam, bool bWar);	// added by Trait Workshop: PyOnWarDeclared / PyOnPeaceMade
 	bool canContact(TeamTypes eTeam) const;																							// Exposed to Python
 	void meet(TeamTypes eTeam, bool bNewDiplo);																		// Exposed to Python
 	void signOpenBorders(TeamTypes eTeam);																				// Exposed to Python
@@ -70,6 +70,27 @@ public:
 	int getVassalCount(TeamTypes eTeam = NO_TEAM) const;
 	bool isAVassal() const;																							// Exposed to Python
 	bool canVassalRevolt(TeamTypes eMaster) const;
+	bool isVassalNoIndependence(TeamTypes eMaster) const;	// Exposed to Python: VassalLoyalty of the traits of eMaster (added by Trait Workshop, CvSplitEmpire.cpp)
+	// MultipleMasters of the traits (added by Trait Workshop, CvMultipleMasters.cpp)
+	bool isMultipleMasters() const;		// Exposed to Python
+	int getNumMasters() const;			// Exposed to Python
+	int getMaxMasters() const;			// Exposed to Python: -1 for no limit, 1 as in BtS
+	bool canTakeMaster(TeamTypes eMaster) const;	// Exposed to Python: for TRADE_VASSAL
+	bool isVassalByOwnTech() const;
+	bool isVassalNeutral(TeamTypes eTeam) const;	// Exposed to Python
+	bool isMasterAtWar(TeamTypes eEnemy) const;
+	bool canJoinMasterWar(TeamTypes eEnemy) const;
+	void declareWarOfMaster(TeamTypes eTeam, bool bNewDiplo, WarPlanTypes eWarPlan);
+	void spreadWarToVassals(TeamTypes eLoopTeam, TeamTypes eTeam, bool bNewDiplo);
+	void spreadPeaceToVassals(TeamTypes eLoopTeam, TeamTypes eTeam, bool bBumpUnits);
+	void shareWarWithMaster(TeamTypes eLoopTeam, TeamTypes eMaster, bool bCapitulated);
+	void leaveMasterWars();
+	// Submission of the traits (added by Trait Workshop, CvWarDiplomacy.cpp)
+	bool isSubmissionBeforeWar() const;	// Exposed to Python
+	int getSubmissionPowerModifier() const;
+	int getTraitTechShare() const;	// TechShare of the traits (added by Trait Workshop, CvTeamTags.cpp)
+	void updateTraitTechShare();	// added by Trait Workshop: a player of the team got a trait with TechShare (CvTeamTags.cpp)
+	void doTraitTechShare();	// added by Trait Workshop: TechShare with an attitude or a limit per turn (CvTeamTags.cpp)
 
 	int getUnitClassMaking(UnitClassTypes eUnitClass) const;														// Exposed to Python
 	int getUnitClassCountPlusMaking(UnitClassTypes eIndex) const;												// Exposed to Python
@@ -89,36 +110,50 @@ public:
 	int countEnemyDangerByArea(CvArea* pArea) const;																		// Exposed to Python
 
 	int getResearchCost(TechTypes eTech) const;																// Exposed to Python
-	int getKnownTechCostModifier(TechTypes eTech) const;	// added by this mod: KnownTechCost of the traits
+	int getKnownTechCostModifier(TechTypes eTech) const;	// added by Trait Workshop: KnownTechCost of the traits
+
+	// Parts of the functions of BtS moved to the files of the mod (added by Trait Workshop)
+	bool isCrusadePeaceBanned(TeamTypes eTeam) const;
+	void startWarTraits(TeamTypes eTeam);
+	void endWarTraits(TeamTypes eTeam);
+	int getTechCostMembers() const;
+	int getTraitTechCost(TechTypes eTech, int iCost) const;
+	void doFirstContactHooks(TeamTypes eIndex);
+	void updateWarTraits(bool bNewValue);
+	void updateVassalTraits(TeamTypes eIndex);
+	void doVassalHooks(TeamTypes eIndex, bool bNewValue, bool bCapitulated);
+	void doTechAcquiredEvents(TechTypes eIndex, bool bNewValue, bool bFirst);
+
+	int getRivalTechCostModifier(TechTypes eTech, PlayerTypes* peHolder = NULL) const;	// added by Trait Workshop: RivalTechCosts of the traits of the other teams
 	int getResearchLeft(TechTypes eTech) const;																// Exposed to Python
 
 	bool hasHolyCity(ReligionTypes eReligion) const;																		// Exposed to Python
 	bool hasHeadquarters(CorporationTypes eCorporation) const;																		// Exposed to Python
 	bool hasBonus(BonusTypes eBonus) const;
 	bool isBonusObsolete(BonusTypes eBonus) const;
-	bool isBonusObsolescenceIgnored(BonusTypes eBonus) const;	// added by this mod: a trait of a player of the team keeps the bonus
-	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;			// added by this mod
-	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;	// added by this mod
-	int sumPlayerTraitValues(int (CvTraitInfo::*pGetter)() const) const;			// added by this mod: the values of the traits of the living players of the team
-	bool isTechDisabled(TechTypes eTech) const;	// Exposed to Python: DisableTraits of the tech (added by this mod)
-	bool hasPlayerCivicFlag(bool (CvCivicInfo::*pGetter)() const) const;	// added by this mod
-	bool hasMapVisibleTech() const;	// added by this mod: the team knows a tech with bMapVisible
+	bool isBonusObsolescenceIgnored(BonusTypes eBonus) const;	// added by Trait Workshop: a trait of a player of the team keeps the bonus
+	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;			// added by Trait Workshop
+	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;	// added by Trait Workshop
+	int sumPlayerTraitValues(int (CvTraitInfo::*pGetter)() const) const;			// added by Trait Workshop: the values of the traits of the living players of the team
+	bool isTechDisabled(TechTypes eTech) const;	// Exposed to Python: DisableTraits of the tech (added by Trait Workshop)
+	bool hasPlayerCivicFlag(bool (CvCivicInfo::*pGetter)() const) const;	// added by Trait Workshop
+	bool hasMapVisibleTech() const;	// added by Trait Workshop: the team knows a tech with bMapVisible
 
 	bool isHuman() const;																																// Exposed to Python
 	bool isBarbarian() const;																														// Exposed to Python
 	bool isMinorCiv() const;																														// Exposed to Python
-	bool isBarbarianAlly() const;		// added by this mod: a player of the team has a trait with bBarbarianAlly. Exposed to Python
-	void updateBarbarianAlly();			// added by this mod: peace or war with the barbarians as isBarbarianAlly says
-	bool isBarbarianVision() const;		// added by this mod: a player of the team has a trait with bBarbarianVision. Exposed to Python
-	void updateBarbarianVision(bool bTurn = false);	// added by this mod: sees what the barbarians see as isBarbarianVision says
-	bool isBarbarianPermanentAlliance() const;		// added by this mod: isBarbarianAlly and a trait with bPermanentAlliance
-	bool isPermanentBarbarianPeace(TeamTypes eTeam) const;	// added by this mod: this team and eTeam cannot go to war
-	bool isBarbarianHeal() const;					// added by this mod: heals in the barbarian lands as in its own
-	bool isBarbarianHandOver() const;				// added by this mod: can hand captured cities to the barbarians
-	bool isBarbarianCityView() const;				// added by this mod: can open the screens of the barbarian cities
-	bool isBarbarianUnitsJoin() const;				// added by this mod: barbarians in its lands join it
-	bool isBarbarianSpawnInSight() const;			// added by this mod: barbarians can appear in its sight
-	int getBarbarianGatherRange() const;			// added by this mod: barbarians this near a city walk to it, 0 if none
+	bool isBarbarianAlly() const;		// added by Trait Workshop: a player of the team has a trait with bBarbarianAlly. Exposed to Python
+	void updateBarbarianAlly();			// added by Trait Workshop: peace or war with the barbarians as isBarbarianAlly says
+	bool isBarbarianVision() const;		// added by Trait Workshop: a player of the team has a trait with bBarbarianVision. Exposed to Python
+	void updateBarbarianVision(bool bTurn = false);	// added by Trait Workshop: sees what the barbarians see as isBarbarianVision says
+	bool isBarbarianPermanentAlliance() const;		// added by Trait Workshop: isBarbarianAlly and a trait with bPermanentAlliance
+	bool isPermanentBarbarianPeace(TeamTypes eTeam) const;	// added by Trait Workshop: this team and eTeam cannot go to war
+	bool isBarbarianHeal() const;					// added by Trait Workshop: heals in the barbarian lands as in its own
+	bool isBarbarianHandOver() const;				// added by Trait Workshop: can hand captured cities to the barbarians
+	bool isBarbarianCityView() const;				// added by Trait Workshop: can open the screens of the barbarian cities
+	bool isBarbarianUnitsJoin() const;				// added by Trait Workshop: barbarians in its lands join it
+	bool isBarbarianSpawnInSight() const;			// added by Trait Workshop: barbarians can appear in its sight
+	int getBarbarianGatherRange() const;			// added by Trait Workshop: barbarians this near a city walk to it, 0 if none
 	PlayerTypes getLeaderID() const;																										// Exposed to Python
 	PlayerTypes getSecretaryID() const;																									// Exposed to Python
 	HandicapTypes getHandicapType() const;																							// Exposed to Python
@@ -208,15 +243,17 @@ public:
 	void changeEnemyWarWearinessModifier(int iChange);						// Exposed to Python
 	void changeWarWeariness(TeamTypes eOtherTeam, const CvPlot& kPlot, int iFactor);
 
-	int getCircumnavigatedOrder() const;		// Exposed to Python (added by this mod): 0 before the team circumnavigates the globe
+	int getCircumnavigatedOrder() const;		// Exposed to Python (added by Trait Workshop): 0 before the team circumnavigates the globe
 
-	// The side that declared each war (added by this mod): bDefensiveWar of ConditionalFreeTraits, iDenounceAttitudeChange
+	// The side that declared each war (added by Trait Workshop): bDefensiveWar of ConditionalFreeTraits, iDenounceAttitudeChange
 	bool isWarDeclaredOn(TeamTypes eTeam) const;	// Exposed to Python: this team declared the current war with eTeam
 	bool isAtDefensiveWar() const;					// Exposed to Python: at war with a team (not minor, not barbarian) that declared it on this team
+	bool isOutmatchedInWar() const;					// Exposed to Python (added by Trait Workshop): the war enemies together have more power than this team and its vassals
+	bool isInvaded() const;							// Exposed to Python (added by Trait Workshop): a land combat unit of a war enemy is in the territory of this team
 	void setWarDeclaration(TeamTypes eEnemy, bool bThisDeclared, bool bEnemyDeclared);
 
-	bool isFormerMaster(TeamTypes eTeam) const;			// Exposed to Python (added by this mod): this team was a vassal of eTeam and is not now
-	bool isMasterOrFormerMaster(TeamTypes eTeam) const;	// Exposed to Python (added by this mod)
+	bool isFormerMaster(TeamTypes eTeam) const;			// Exposed to Python (added by Trait Workshop): this team was a vassal of eTeam and is not now
+	bool isMasterOrFormerMaster(TeamTypes eTeam) const;	// Exposed to Python (added by Trait Workshop)
 
 	bool isMapCentering() const;																							// Exposed to Python	
 	void setMapCentering(bool bNewValue);																					// Exposed to Python	
@@ -244,6 +281,7 @@ public:
 	void changeExtraMoves(DomainTypes eIndex, int iChange);							// Exposed to Python
 
 	bool isHasMet(TeamTypes eIndex) const;																		// Exposed to Python
+	bool hasMetAllCivs() const;	// Exposed to Python: bPrereqMetAllCivs of the buildings (added by Trait Workshop, CvLaws.cpp)
 	void makeHasMet(TeamTypes eIndex, bool bNewDiplo);
 
 	DllExport bool isAtWar(TeamTypes eIndex) const;																			// Exposed to Python
@@ -261,6 +299,11 @@ public:
 
 	bool isForcePeace(TeamTypes eIndex) const;																// Exposed to Python
 	void setForcePeace(TeamTypes eIndex, bool bNewValue);
+	int getNonAggressionTurnsLeft(TeamTypes eTeam) const;	// Exposed to Python (added by Trait Workshop, CvWarDiplomacy.cpp)
+	bool isNonAggressionPact(TeamTypes eTeam) const;		// Exposed to Python (added by Trait Workshop)
+	bool isMarriageHeir(TeamTypes eTeam) const;	// added by Trait Workshop (CvMarriage.cpp)
+	void startTributes(TeamTypes eTeam);	// added by Trait Workshop (CvTribute.cpp)
+	void teachVassalUniques(TeamTypes eMaster) const;	// added by Trait Workshop: Conquest/bLearnFromVassals of the traits of the master
 
 	bool isVassal(TeamTypes eIndex) const;																// Exposed to Python
 	void setVassal(TeamTypes eIndex, bool bNewValue, bool bCapitulated);
@@ -315,7 +358,7 @@ public:
 
 	bool isHasTech(TechTypes eIndex) const;																																			// Exposed to Python
 	void setHasTech(TechTypes eIndex, bool bNewValue, PlayerTypes ePlayer, bool bFirst, bool bAnnounce);	// Exposed to Python
-	PlayerTypes getLastReligionClaim(TechTypes eTech, bool bBeforeFounding, ReligionTypes& eSlotReligion) const;	// bClaimLastReligion of the traits (added by this mod)
+	PlayerTypes getLastReligionClaim(TechTypes eTech, bool bBeforeFounding, ReligionTypes& eSlotReligion) const;	// bClaimLastReligion of the traits (added by Trait Workshop)
 
 	bool isNoTradeTech(TechTypes eIndex) const;																														// Exposed to Python
 	void setNoTradeTech(TechTypes eIndex, bool bNewValue);																					// Exposed to Python
@@ -355,8 +398,8 @@ public:
 	void verifySpyUnitsValidPlot();
 
 	void setForceRevealedBonus(BonusTypes eBonus, bool bRevealed);
-	bool hasBonusTraits(BonusTypes eBonus) const;	// PrereqOrTraits of the bonus (added by this mod)
-	bool isTraitRevealedBonus(BonusTypes eBonus) const;	// RevealBonuses of the traits (added by this mod)
+	bool hasBonusTraits(BonusTypes eBonus) const;	// PrereqOrTraits of the bonus (added by Trait Workshop)
+	bool isTraitRevealedBonus(BonusTypes eBonus) const;	// RevealBonuses of the traits (added by Trait Workshop)
 	bool isForceRevealedBonus(BonusTypes eBonus) const;
 
 	DllExport int countNumHumanGameTurnActive() const;
@@ -428,7 +471,7 @@ protected:
 	int m_iEnemyWarWearinessModifier;
 	int m_iRiverTradeCount;
 	int m_iEspionagePointsEver;
-	int m_iCircumnavigatedOrder;	// added by this mod: 1 for the first team to circumnavigate the globe, 2 for the second...
+	int m_iCircumnavigatedOrder;	// added by Trait Workshop: 1 for the first team to circumnavigate the globe, 2 for the second...
 
 	bool m_bMapCentering;
 	bool m_bCapitulated;
@@ -449,8 +492,8 @@ protected:
 	bool* m_abDefensivePact;
 	bool* m_abForcePeace;
 	bool* m_abVassal;
-	bool* m_abWarDeclaredOn;	// added by this mod: this team declared the current war with the team
-	bool* m_abFormerMaster;		// added by this mod: this team was a vassal of the team (set when the vassal state ends)
+	bool* m_abWarDeclaredOn;	// added by Trait Workshop: this team declared the current war with the team
+	bool* m_abFormerMaster;		// added by Trait Workshop: this team was a vassal of the team (set when the vassal state ends)
 	bool* m_abCanLaunch;
 
 	int* m_paiRouteChange;
@@ -491,6 +534,12 @@ protected:
 
 	virtual void read(FDataStreamBase* pStream);
 	virtual void write(FDataStreamBase* pStream);
+
+	// added by Trait Workshop: the data of the mod at the end of the save (CvSaveBlocks.cpp), and the saves of BtS and of
+	// Trait Workshop before 3.0 (CvSaveLegacy.cpp)
+	void readTraitWorkshop(FDataStreamBase* pStream);
+	void writeTraitWorkshop(FDataStreamBase* pStream);
+	void readLegacy(FDataStreamBase* pStream, uint uiFlag);
 };
 
 #endif

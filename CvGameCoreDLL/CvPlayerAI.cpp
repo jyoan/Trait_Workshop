@@ -29,9 +29,6 @@
 #define GREATER_FOUND_RANGE			(5)
 #define CIVIC_CHANGE_DELAY			(25)
 #define RELIGION_CHANGE_DELAY		(15)
-// Barbarian/bHandOverCities (added by this mod): AI_isHandOverCity
-#define HAND_OVER_CITY_POPULATION	(4)
-#define HAND_OVER_CITY_DISTANCE		(8)
 
 // statics
 
@@ -361,7 +358,7 @@ void CvPlayerAI::AI_doTurnPost()
 	}
 
 	AI_doDiplo();
-	AI_doGreatPeopleHurry();	// GreatPeopleHurry of the traits (added by this mod)
+	AI_doGreatPeopleHurry();	// GreatPeopleHurry of the traits (added by Trait Workshop)
 /************************************************************************************************/
 /* UNOFFICIAL_PATCH                       06/16/09                                jdog5000      */
 /*                                                                                              */
@@ -522,10 +519,10 @@ void CvPlayerAI::AI_doTurnUnitsPost()
 		}
 	}
 
-	// Spells at the start of the turn, after the promotions and upgrades (added by this mod)
+	// Spells at the start of the turn, after the promotions and upgrades (added by Trait Workshop)
 	AI_doSpells();
 
-	// LendLease of the traits (added by this mod)
+	// LendLease of the traits (added by Trait Workshop)
 	AI_doLendLease();
 
 	if (isBarbarian())
@@ -540,196 +537,11 @@ void CvPlayerAI::AI_doTurnUnitsPost()
 /************************************************************************************************/
 	// Moved here per alexman's suggestion
 	AI_doSplit();	
+	AI_doSplitCities();	// SplitEmpire of the traits (added by Trait Workshop)
 /************************************************************************************************/
 /* UNOFFICIAL_PATCH                        END                                                  */
 /************************************************************************************************/
 
-}
-
-
-// The value for the AI of one more religion in one of its cities by the traits that give something for each religion in
-// a city (added by this mod): HappinessPerReligion, CommercePerReligion, CommercePercentPerReligion, ExperiencePerReligion,
-// GreatPeopleRatePerReligion, HealthPerReligion, YieldPerReligion. Rough weights: 100 for 1 commerce or 5% of commerce.
-// 0 without such traits. Used for missionaries (AI_missionaryValue, CvCityAI::AI_bestSpreadUnit)
-int CvPlayerAI::AI_religionCountValue() const
-{
-	int iValue = 0;
-	int iI;
-
-	iValue += 200 * getHappinessPerReligion();
-	iValue += 100 * getHealthPerReligion();
-	iValue += 50 * getExperiencePerReligion();
-	iValue += 10 * getGreatPeopleRatePerReligion();
-
-	for (iI = 0; iI < NUM_YIELD_TYPES; iI++)
-	{
-		iValue += 150 * getYieldPerReligion((YieldTypes)iI);
-	}
-
-	for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
-	{
-		iValue += getCommercePerReligion((CommerceTypes)iI) * AI_commerceWeight((CommerceTypes)iI);
-		iValue += (20 * getCommercePercentPerReligion((CommerceTypes)iI) * AI_commerceWeight((CommerceTypes)iI)) / 100;
-	}
-
-	return std::max(0, iValue);
-}
-
-
-// NearbyCityCommerce of the CityEffects of the traits (added by this mod): the found value of the commerce a new city at
-// (iX, iY) would give and get with the other cities of the player within the range of each item
-// (CvPlayer::getNearbyCityCommerce). The new city gets it for each nearby city if it would meet the CityCondition of the
-// item (CvCity::isNewCityConditionMet), and each nearby city that meets it gets it for the new city.
-// 400 per commerce point, weighted by AI_commerceWeight like the other commerce of the AI
-int CvPlayerAI::AI_nearbyCityFoundValue(int iX, int iY) const
-{
-	CvPlot* pPlot = GC.getMapINLINE().plotINLINE(iX, iY);
-	CvCity* pLoopCity;
-	bool bNewCityMeets;
-	int iValue = 0;
-	int iCount;
-	int iMeetCount;
-	int iCommerce;
-	int iLoop;
-	int iI, iJ, iK;
-
-	for (iI = 0; iI < GC.getNumTraitInfos(); iI++)
-	{
-		const CvTraitInfo& kTrait = GC.getTraitInfo((TraitTypes)iI);
-
-		if (!kTrait.isAnyNearbyCityCommerce() || !hasTrait((TraitTypes)iI))
-		{
-			continue;
-		}
-
-		for (iJ = 0; iJ < kTrait.getNumCityEffects(); iJ++)
-		{
-			const CityEffect& kEffect = kTrait.getCityEffect(iJ);
-
-			if (!kEffect.isNearbyCityCommerce())
-			{
-				continue;
-			}
-
-			iCount = 0;
-			iMeetCount = 0;
-			for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-			{
-				if (plotDistance(iX, iY, pLoopCity->getX_INLINE(), pLoopCity->getY_INLINE()) <= kEffect.iNearbyCityRange)
-				{
-					iCount++;
-					if (pLoopCity->isCityConditionMet(kEffect.kCondition))
-					{
-						iMeetCount++;
-					}
-				}
-			}
-
-			if (iCount == 0)
-			{
-				continue;
-			}
-
-			iCommerce = 0;
-			for (iK = 0; iK < NUM_COMMERCE_TYPES; iK++)
-			{
-				iCommerce += kEffect.getNearbyCityCommerce(iK) * AI_commerceWeight((CommerceTypes)iK);
-			}
-
-			bNewCityMeets = CvCity::isNewCityConditionMet(kEffect.kCondition, pPlot, getID());
-
-			// x4: the commerce lasts for the whole game and makes up for the tiles shared with the nearby cities, which the
-			// found value does not count
-			iValue += 4 * iCommerce * ((bNewCityMeets ? iCount : 0) + iMeetCount);
-		}
-	}
-
-	return std::max(0, iValue);
-}
-
-
-// GreatPeopleHurry of the traits (added by this mod): the AI buys the great people of its cities with the gold above its
-// gold target (AI_goldTarget), the cheapest purchase first, and none while in financial trouble. Each purchase empties the
-// bar of the city, so a city buys at most once per turn. Called on every computer like the rest of the AI turn
-void CvPlayerAI::AI_doGreatPeopleHurry()
-{
-	CvCity* pLoopCity;
-	CvCity* pBestCity;
-	int iBestCost;
-	int iCost;
-	int iLoop;
-
-	if (getGreatPeopleHurryGold() <= 0 || AI_isFinancialTrouble())
-	{
-		return;
-	}
-
-	while (true)
-	{
-		pBestCity = NULL;
-		iBestCost = MAX_INT;
-
-		for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-		{
-			if (pLoopCity->canHurryGreatPeople())
-			{
-				iCost = pLoopCity->getGreatPeopleHurryCost();
-				if (getGold() - iCost >= AI_goldTarget() && iCost < iBestCost)
-				{
-					iBestCost = iCost;
-					pBestCity = pLoopCity;
-				}
-			}
-		}
-
-		if (pBestCity == NULL || !pBestCity->hurryGreatPeople())
-		{
-			return;
-		}
-	}
-}
-
-
-// AI units (barbarians too) cast the spell with the best value (CvUnitAI::AI_chooseSpell), at most one spell for each
-// unit each time: at the start of the turn (AI_doTurnUnitsPost) and at the end of the turn, after the units have moved
-// (CvGame::updateMoves; FFH2 casts only there). As in FFH2, cast is called without the command (added by this mod)
-void CvPlayerAI::AI_doSpells()
-{
-	PROFILE_FUNC();
-
-	std::vector<int> aiUnits;
-	CvUnit* pLoopUnit;
-	int iSpell;
-	int iLoop;
-	uint iI;
-
-	if (isHuman() || GC.getNumSpellInfos() == 0)
-	{
-		return;
-	}
-
-	// The units are collected first, as spells create and kill units
-	for (pLoopUnit = firstUnit(&iLoop); pLoopUnit != NULL; pLoopUnit = nextUnit(&iLoop))
-	{
-		aiUnits.push_back(pLoopUnit->getID());
-	}
-
-	for (iI = 0; iI < aiUnits.size(); iI++)
-	{
-		pLoopUnit = getUnit(aiUnits[iI]);
-
-		if (pLoopUnit == NULL || pLoopUnit->isDelayedDeath())
-		{
-			continue;
-		}
-
-		iSpell = static_cast<CvUnitAI*>(pLoopUnit)->AI_chooseSpell();
-
-		if (iSpell != NO_SPELL)
-		{
-			pLoopUnit->cast(iSpell);
-		}
-	}
 }
 
 
@@ -1419,7 +1231,7 @@ void CvPlayerAI::AI_conquerCity(CvCity* pCity)
 	int iRazeValue;
 	int iI;
 
-	if (canRaze(pCity))
+	if (canRaze(pCity) && !isPromisedCity(pCity))	// changed by Trait Workshop: a city for the player that hired this one (HireWar) stays
 	{
 	    iRazeValue = 0;
 		if (GC.getGameINLINE().getElapsedGameTurns() > 20)
@@ -1495,6 +1307,8 @@ void CvPlayerAI::AI_conquerCity(CvCity* pCity)
 						}
 					}
 					
+					iRazeValue -= AI_timeZoneValue(pCity->getX_INLINE(), pCity) / 10;	// TimeZones of the traits (added by Trait Workshop)
+
 					if (iRazeValue > 0)
 					{
 					    for (iI = 0; iI < GC.getNumTraitInfos(); iI++)
@@ -1509,7 +1323,7 @@ void CvPlayerAI::AI_conquerCity(CvCity* pCity)
                         if (GC.getGameINLINE().getSorenRandNum(100, "AI Raze City") < iRazeValue)
 						{
 							bRaze = true;
-							// Barbarian/bHandOverCities of the traits (added by this mod): to the barbarians instead
+							// Barbarian/bHandOverCities of the traits (added by Trait Workshop): to the barbarians instead
 							if (canHandOverToBarbarians(pCity))
 							{
 								pCity->doTask(TASK_GIFT, BARBARIAN_PLAYER);
@@ -1525,7 +1339,7 @@ void CvPlayerAI::AI_conquerCity(CvCity* pCity)
 		}
 	}
 
-	// Barbarian/bHandOverCities of the traits (added by this mod): the small and far cities it would keep too
+	// Barbarian/bHandOverCities of the traits (added by Trait Workshop): the small and far cities it would keep too
 	if (!bRaze && AI_isHandOverCity(pCity))
 	{
 		pCity->doTask(TASK_GIFT, BARBARIAN_PLAYER);
@@ -1546,122 +1360,6 @@ void CvPlayerAI::AI_conquerCity(CvCity* pCity)
 /************************************************************************************************/
 /* UNOFFICIAL_PATCH                        END                                                  */
 /************************************************************************************************/
-	}
-}
-
-
-// Barbarian/bHandOverCities of the traits (added by this mod): whether the AI hands a city it captured to the barbarians
-// rather than keeping it: a small one or one far from its capital, but no holy city, no city with a world wonder, no city
-// it founded itself and never its only city
-bool CvPlayerAI::AI_isHandOverCity(CvCity* pCity) const
-{
-	CvCity* pCapital = getCapitalCity();
-
-	if (!canHandOverToBarbarians(pCity) || pCapital == NULL || pCapital == pCity || getNumCities() <= 1)
-	{
-		return false;
-	}
-
-	if (pCity->isHolyCity() || pCity->hasActiveWorldWonder() || pCity->getOriginalOwner() == getID())
-	{
-		return false;
-	}
-
-	return (pCity->getPopulation() <= HAND_OVER_CITY_POPULATION ||
-		plotDistance(pCity->getX_INLINE(), pCity->getY_INLINE(), pCapital->getX_INLINE(), pCapital->getY_INLINE()) > HAND_OVER_CITY_DISTANCE);
-}
-
-
-// LendLease of the traits (added by this mod): while its team has no war and no war plan, the AI sends a military land unit
-// its cities can spare to a friend (pleased or better) with Open Borders that is at war, one a turn. A city keeps its
-// AI_neededDefenders most expensive defenders; of the others, the most expensive unit goes first
-void CvPlayerAI::AI_doLendLease()
-{
-	std::vector< std::pair<int, int> > aDefenders;	// minus the production cost and the ID, so that sorting puts the best first
-	CLLNode<IDInfo>* pUnitNode;
-	CvCity* pLoopCity;
-	CvUnit* pLoopUnit;
-	CvUnit* pBestUnit = NULL;
-	PlayerTypes eTarget = NO_PLAYER;
-	int iBestAttitude = 0;
-	int iBestCost = 0;
-	int iAttitude;
-	int iCost;
-	int iLoop;
-	int iI;
-
-	if (!isLendLease() || GET_TEAM(getTeam()).getAnyWarPlanCount(true) > 0)
-	{
-		return;
-	}
-
-	for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)
-	{
-		if (canLendLeaseTo((PlayerTypes)iI))
-		{
-			TeamTypes eTeam = GET_PLAYER((PlayerTypes)iI).getTeam();
-
-			if (GET_TEAM(getTeam()).isOpenBorders(eTeam) && GET_TEAM(eTeam).getAtWarCount(true) > 0 && AI_getAttitude((PlayerTypes)iI) >= ATTITUDE_PLEASED)
-			{
-				iAttitude = AI_getAttitudeVal((PlayerTypes)iI);
-
-				if (eTarget == NO_PLAYER || iAttitude > iBestAttitude)
-				{
-					iBestAttitude = iAttitude;
-					eTarget = (PlayerTypes)iI;
-				}
-			}
-		}
-	}
-
-	if (eTarget == NO_PLAYER)
-	{
-		return;
-	}
-
-	for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-	{
-		aDefenders.clear();
-
-		pUnitNode = pLoopCity->plot()->headUnitNode();
-		while (pUnitNode != NULL)
-		{
-			pLoopUnit = ::getUnit(pUnitNode->m_data);
-			pUnitNode = pLoopCity->plot()->nextUnitNode(pUnitNode);
-
-			if (pLoopUnit->getOwnerINLINE() == getID() && pLoopUnit->getDomainType() == DOMAIN_LAND && pLoopUnit->canDefend() &&
-				pLoopUnit->getUnitInfo().isMilitaryProduction())
-			{
-				aDefenders.push_back(std::make_pair(-getProductionNeeded(pLoopUnit->getUnitType()), pLoopUnit->getID()));
-			}
-		}
-
-		std::sort(aDefenders.begin(), aDefenders.end());
-
-		for (iI = std::max(0, pLoopCity->AI_neededDefenders()); iI < (int)aDefenders.size(); iI++)
-		{
-			pLoopUnit = getUnit(aDefenders[iI].second);
-			iCost = -aDefenders[iI].first;
-
-			// Not a unit led by a great general, the escort of a settler or a limited unit
-			if (pLoopUnit->getLeaderUnitType() != NO_UNIT || pLoopUnit->getGroup()->getHeadUnit()->AI_getUnitAIType() == UNITAI_SETTLE ||
-				isLimitedUnitClass((UnitClassTypes)pLoopUnit->getUnitClassType()))
-			{
-				continue;
-			}
-
-			if (iCost > iBestCost && pLoopUnit->getLendLeaseDenial(eTarget) == NULL)
-			{
-				iBestCost = iCost;
-				pBestUnit = pLoopUnit;
-			}
-		}
-	}
-
-	if (pBestUnit != NULL)
-	{
-		pBestUnit->joinGroup(NULL);	// lendLease sends the whole group
-		lendLease(eTarget, pBestUnit->getID());
 	}
 }
 
@@ -1980,7 +1678,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 	int iRange;
 	int iDX, iDY;
 	int iI;
-	// The city plot radius of a new city of this player (added by this mod)
+	// The city plot radius of a new city of this player (added by Trait Workshop)
 	int iCityRadius = getNextCityRadius();
 	int iNumCityPlots = calculateNumCityPlots(iCityRadius);
 	bool bIsCoastal;
@@ -1997,17 +1695,25 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 	int iNumAreaCities;
 
 	// A player with iMinCityRangeChange < 0 or NearbyCityCommerce of the traits packs its cities: more shared tiles and a
-	// shorter distance to the nearest city are accepted (added by this mod)
+	// shorter distance to the nearest city are accepted (added by Trait Workshop)
 	bool bDenseCities = !bStartingLoc && (getMinCityRange() < GC.getMIN_CITY_RANGE() || hasTraitFlag(&CvTraitInfo::isAnyNearbyCityCommerce));
+	// CityFoundedTerrains of the traits (added by Trait Workshop): the plots count as what they become, but not for the first city
+	bool bFoundedTerrains = !bStartingLoc && hasTraitFlag(&CvTraitInfo::isAnyCityFoundedTerrain);
 
 	pPlot = GC.getMapINLINE().plotINLINE(iX, iY);
 	
+	// SeaCities of the traits (added by Trait Workshop): the ocean, but no starting location there
+	if (pPlot->isWater() && (bStartingLoc || !AI_isOceanCitySite(pPlot)))
+	{
+		return 0;
+	}
+
 	if (!canFound(iX, iY))
 	{
 		return 0;
 	}
 	
-	bIsCoastal = pPlot->isCoastalLand(GC.getMIN_WATER_SIZE_FOR_OCEAN());
+	bIsCoastal = (pPlot->isWater() || pPlot->isCoastalLand(GC.getMIN_WATER_SIZE_FOR_OCEAN()));	// a city in the ocean is coastal (SeaCities, added by Trait Workshop)
 	pArea = pPlot->area();
 	iNumAreaCities = pArea->getCitiesPerPlayer(getID());
 	
@@ -2042,7 +1748,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		{
 			for (iI = 0; iI < iNumCityPlots; iI++)
 			{
-				pLoopPlot = plotCity(iX, iY, iI);
+				pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 				if (pLoopPlot != NULL)
 				{
 					for (int iJ = 0; iJ < AI_getNumCitySites(); iJ++)
@@ -2098,7 +1804,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 		for (iI = 0; iI < iNumCityPlots; iI++)
 		{
-			pLoopPlot = plotCity(iX, iY, iI);
+			pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 			if (pLoopPlot == NULL)
 			{
@@ -2111,7 +1817,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 	for (iI = 0; iI < iNumCityPlots; iI++)
 	{
-		pLoopPlot = plotCity(iX, iY, iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot == NULL)
 		{
@@ -2135,7 +1841,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 	for (iI = 0; iI < iNumCityPlots; iI++)
 	{
-		pLoopPlot = plotCity(iX, iY, iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (iI != CITY_HOME_PLOT)
 		{
@@ -2143,7 +1849,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 			{
 				iBadTile += 2;
 			}
-			else if (!(pLoopPlot->isFreshWater()) && !(pLoopPlot->isHills()))
+			else if (!(pLoopPlot->isFreshWater()) && !(pLoopPlot->isHills()) && !(bFoundedTerrains && getFoundedTerrain(pPlot, pLoopPlot) != NO_TERRAIN))	// getFoundedTerrain added by Trait Workshop
 			{
 				if ((pLoopPlot->calculateBestNatureYield(YIELD_FOOD, getTeam()) == 0) || (pLoopPlot->calculateTotalBestNatureYield(getTeam()) <= 1))
 				{
@@ -2177,7 +1883,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 			for (iI = 0; iI < iNumCityPlots; iI++)
 			{
-				pLoopPlot = plotCity(iX, iY, iI);
+				pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 				if (pLoopPlot != NULL)
 				{
@@ -2221,15 +1927,14 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 	}
 	else if (!bStartingLoc)
     {
-        for (iI = 0; iI < GC.getNumTraitInfos(); iI++)
+        // Only the traits the player has (getHeldTraits, added by Trait Workshop)
+        const std::vector<TraitTypes>& aeTraits = getHeldTraits();
+        for (iI = 0; iI < (int)aeTraits.size(); iI++)
         {
-            if (hasTrait((TraitTypes)iI))
-            {
-                //Greedy founding means getting the best possible sites - fitting maximum
-                //resources into the fat cross.
-                iGreed += (GC.getTraitInfo((TraitTypes)iI).getUpkeepModifier() / 2);
-                iGreed += 20 * (GC.getTraitInfo((TraitTypes)iI).getCommerceChange(COMMERCE_CULTURE));
-            }
+            //Greedy founding means getting the best possible sites - fitting maximum
+            //resources into the fat cross.
+            iGreed += (GC.getTraitInfo(aeTraits[iI]).getUpkeepModifier() / 2);
+            iGreed += 20 * (GC.getTraitInfo(aeTraits[iI]).getCommerceChange(COMMERCE_CULTURE));
         }
     }
     //iClaimThreshold is the culture required to pop the 2nd borders.
@@ -2248,14 +1953,14 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 /************************************************************************************************/
     
     int iYieldLostHere = 0;
-	// Dense cities (added by this mod): a tile in the radius of one of our cities is shared, not lost. It counts as half
+	// Dense cities (added by Trait Workshop): a tile in the radius of one of our cities is shared, not lost. It counts as half
 	// a taken tile and half its value (one of the two cities works it)
 	int iSharedTiles = 0;
 	bool bSharedTile;
 
 	for (iI = 0; iI < iNumCityPlots; iI++)
 	{
-		pLoopPlot = plotCity(iX, iY, iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 		bSharedTile = (bDenseCities && pLoopPlot != NULL && !abCitySiteRadius[iI] && pLoopPlot->isCityRadius() && pLoopPlot->getOwnerINLINE() == getID());
 
 		if (pLoopPlot == NULL)
@@ -2322,7 +2027,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 			for (int iYieldType = 0; iYieldType < NUM_YIELD_TYPES; ++iYieldType)
 			{
 				YieldTypes eYield = (YieldTypes)iYieldType;
-				aiYield[eYield] = pLoopPlot->getYield(eYield);
+				aiYield[eYield] = pLoopPlot->getYield(eYield) + (bFoundedTerrains ? AI_foundedTerrainYieldChange(pPlot, pLoopPlot, eYield) : 0);	// AI_foundedTerrainYieldChange added by Trait Workshop
 
 				if (iI == CITY_HOME_PLOT)
 				{
@@ -2370,7 +2075,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 				iTempValue += aiYield[YIELD_PRODUCTION] * 60;
 				iTempValue += aiYield[YIELD_COMMERCE] * 40;
 			}
-			else if (aiYield[YIELD_FOOD] >= GC.getFOOD_CONSUMPTION_PER_POPULATION())
+			else if (aiYield[YIELD_FOOD] >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION))	// RuleChanges of the traits (changed by Trait Workshop)
 			{
 				iTempValue += aiYield[YIELD_FOOD] * 40;
 				iTempValue += aiYield[YIELD_PRODUCTION] * 40;
@@ -2381,7 +2086,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 					iTempValue *= 2;
 				}
 			}
-			else if (aiYield[YIELD_FOOD] == GC.getFOOD_CONSUMPTION_PER_POPULATION() - 1)
+			else if (aiYield[YIELD_FOOD] == getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION) - 1)	// RuleChanges of the traits (changed by Trait Workshop)
 			{
 				iTempValue += aiYield[YIELD_FOOD] * 25;
 				iTempValue += aiYield[YIELD_PRODUCTION] * 25;
@@ -2399,7 +2104,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 				if (aiYield[YIELD_COMMERCE] > 1)
 				{
 					iTempValue += bIsCoastal ? 30 : -20;
-					if (bIsCoastal && (aiYield[YIELD_FOOD] >= GC.getFOOD_CONSUMPTION_PER_POPULATION()))
+					if (bIsCoastal && (aiYield[YIELD_FOOD] >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION)))	// RuleChanges of the traits (changed by Trait Workshop)
 					{
 						iSpecialFoodPlus += 1;                    	
 					}
@@ -2435,7 +2140,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 			iTempValue *= iCultureMultiplier;
 			iTempValue /= 100;
 
-			// A tile shared with one of our cities: half the value (added by this mod)
+			// A tile shared with one of our cities: half the value (added by Trait Workshop)
 			if (bSharedTile)
 			{
 				iTempValue /= 2;
@@ -2452,7 +2157,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 					{
 						iHealth += GC.getFeatureInfo(eFeature).getHealthPercent();
 
-						iSpecialFoodPlus += std::max(0, aiYield[YIELD_FOOD] - GC.getFOOD_CONSUMPTION_PER_POPULATION());
+						iSpecialFoodPlus += std::max(0, aiYield[YIELD_FOOD] - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION));	// RuleChanges of the traits (changed by Trait Workshop)
 					}
 				}
 
@@ -2489,7 +2194,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 							iSpecialFood += iSpecialFoodTemp;
 
-							iSpecialFoodTemp -= GC.getFOOD_CONSUMPTION_PER_POPULATION();
+							iSpecialFoodTemp -= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION);	// RuleChanges of the traits (changed by Trait Workshop)
 
 							iSpecialFoodPlus += std::max(0,iSpecialFoodTemp);
 							iSpecialFoodMinus -= std::min(0,iSpecialFoodTemp);
@@ -2525,7 +2230,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 	iValue += std::max(0, iResourceValue);
 
-	// Dense cities (added by this mod): a shared tile counts as half a taken tile, up to half of the tiles may be taken, and
+	// Dense cities (added by Trait Workshop): a shared tile counts as half a taken tile, up to half of the tiles may be taken, and
 	// more tiles of planned city sites
 	iTakenTiles += iSharedTiles / 2;
 	if (iTakenTiles > (iNumCityPlots / (bDenseCities ? 2 : 3)) && iResourceValue < 250)
@@ -2538,7 +2243,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		return 0;
 	}
 
-	// NearbyCityCommerce of the traits (added by this mod)
+	// NearbyCityCommerce of the traits (added by Trait Workshop)
 	if (bDenseCities)
 	{
 		iValue += AI_nearbyCityFoundValue(iX, iY);
@@ -2586,22 +2291,13 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		iValue += 40;
 	}
 
-	if (pPlot->isFreshWater())
+	if (pPlot->isFreshWater() || (!bStartingLoc && AI_isNewCityFreshWater(pPlot)))	// changed by Trait Workshop: fresh water of the CityEffects of the traits
 	{
 		iValue += 40;
 		iValue += (GC.getDefineINT("FRESH_WATER_HEALTH_CHANGE") * 30);
 	}
 
-	// LongAqueduct of the traits (added by this mod): the longer the aqueduct, the better. Not for the starting plots, as
-	// nothing is revealed then
-	if (!bStartingLoc && getLongAqueductRange() > 0)
-	{
-		CvPlot* pAqueductSource = pPlot->getLongAqueductSource(getID(), getTeam());
-		if (pAqueductSource != NULL)
-		{
-			iValue += stepDistance(pPlot->getX_INLINE(), pPlot->getY_INLINE(), pAqueductSource->getX_INLINE(), pAqueductSource->getY_INLINE()) * 30;
-		}
-	}
+	iValue += AI_traitFoundValue(pPlot, iX, bStartingLoc);	// TimeZones and LongAqueduct of the traits (added by Trait Workshop)
 
 	if (bStartingLoc)
 	{
@@ -2657,7 +2353,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		
 		for (iI = 0; iI < iNumCityPlots; iI++)
 		{
-		    pLoopPlot = plotCity(iX, iY, iI);
+		    pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
             
             if (pLoopPlot != NULL)
 		    {
@@ -2766,7 +2462,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		{
 		    int iDistance = plotDistance(iX, iY, pNearestCity->getX_INLINE(), pNearestCity->getY_INLINE());
 		    int iNumCities = getNumCities();
-			// Dense cities (added by this mod): the best distance is 3 to 4 instead of 4 to 5
+			// Dense cities (added by Trait Workshop): the best distance is 3 to 4 instead of 4 to 5
 			int iBestMinDistance = bDenseCities ? 3 : 4;
 		    if (iDistance > iBestMinDistance + 1)
 		    {
@@ -2857,7 +2553,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		int iFoodSurplus = std::max(0, iSpecialFoodPlus - iSpecialFoodMinus);
 		int iFoodDeficit = std::max(0, iSpecialFoodMinus - iSpecialFoodPlus);
 
-		iValue *= 100 + 20 * std::max(0, std::min(iFoodSurplus, 2 * GC.getFOOD_CONSUMPTION_PER_POPULATION()));
+		iValue *= 100 + 20 * std::max(0, std::min(iFoodSurplus, 2 * getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION)));	// RuleChanges of the traits (changed by Trait Workshop)
 		iValue /= 100 + 20 * std::max(0, iFoodDeficit);
 	}
 	
@@ -2900,7 +2596,7 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 
 		for (iI = 0; iI < iNumCityPlots; iI++)
 		{
-			pLoopPlot = plotCity(iX, iY, iI);
+			pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), iX, iY, iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 			if ((pLoopPlot == NULL) || !(pLoopPlot->isWater() || pLoopPlot->area() == pArea))
 			{
@@ -2909,6 +2605,12 @@ int CvPlayerAI::AI_foundValue(int iX, int iY, int iMinRivalRange, bool bStarting
 		}
 
 		iValue /= (std::max(0, (iDifferentAreaTile - ((iNumCityPlots * 2) / 3))) + 2);
+	}
+
+	// SeaCities of the traits (added by Trait Workshop)
+	if (pPlot->isWater())
+	{
+		return AI_oceanCityFoundValue(pPlot, iValue);
 	}
 
 	return std::max(1, iValue);
@@ -3020,6 +2722,7 @@ int CvPlayerAI::AI_targetCityValue(CvCity* pCity, bool bRandomize, bool bIgnoreA
 	{
 		iValue += 3;
 	}
+	iValue += AI_conquestKnowledgeValue(pCity);	// Conquest/Knowledge of the traits (added by Trait Workshop)
 	if (!bIgnoreAttackers)
 	{
 	iValue += AI_adjacentPotentialAttackers(pCity->plot());
@@ -3027,7 +2730,7 @@ int CvPlayerAI::AI_targetCityValue(CvCity* pCity, bool bRandomize, bool bIgnoreA
 
 	for (iI = 0; iI < pCity->getNumCityPlots(); iI++)
 	{
-		pLoopPlot = plotCity(pCity->getX_INLINE(), pCity->getY_INLINE(), iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(pCity->getOwnerINLINE(), pCity->getX_INLINE(), pCity->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot != NULL)
 		{
@@ -3105,7 +2808,7 @@ CvCity* CvPlayerAI::AI_findTargetCity(CvArea* pArea) const
 
 bool CvPlayerAI::AI_isCommercePlot(CvPlot* pPlot) const
 {
-	return (pPlot->getYield(YIELD_FOOD) >= GC.getFOOD_CONSUMPTION_PER_POPULATION());
+	return (pPlot->getYield(YIELD_FOOD) >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION));	// RuleChanges of the traits (changed by Trait Workshop)
 }
 
 
@@ -4572,7 +4275,7 @@ TechTypes CvPlayerAI::AI_bestTech(int iMaxPathLength, bool bIgnoreCost, bool bAs
 													{
 														if (isWorldWonderClass((BuildingClassTypes)iJ))
 														{
-															if (!(GC.getGameINLINE().isBuildingClassMaxedOut((BuildingClassTypes)iJ)))
+															if (!isWorldWonderMaxedOut((BuildingClassTypes)iJ, 0))	// WonderReplica of the traits (changed by Trait Workshop)
 															{
 																bEnablesWonder = true;
 
@@ -4829,6 +4532,7 @@ TechTypes CvPlayerAI::AI_bestTech(int iMaxPathLength, bool bIgnoreCost, bool bAs
 																iRoll /= 3;
 															}
 														}
+														iRoll = std::max(1, AI_preferenceValue(LEADER_PREFERENCE_RELIGION, iJ, iRoll));	// DislikedReligions of the leader (added by Trait Workshop)
 													}
 													iReligionValue += 1 + ((bAsync) ? GC.getASyncRand().get(iRoll, "AI Research Religion ASYNC") : GC.getGameINLINE().getSorenRandNum(iRoll, "AI Research Religion"));
 													iRandomMax += iRoll;
@@ -4904,6 +4608,7 @@ TechTypes CvPlayerAI::AI_bestTech(int iMaxPathLength, bool bIgnoreCost, bool bAs
 								}
 
 								iValue += GC.getTechInfo((TechTypes)iI).getAIWeight();
+								iValue += GC.getTechInfo((TechTypes)iI).getEvents().getActions().AI_getValue(*this, iI);	// iAIValue of the Actions (added by Trait Workshop)
 
 								if (!isHuman())
 								{
@@ -5205,6 +4910,11 @@ bool CvPlayerAI::AI_demandRebukedWar(PlayerTypes ePlayer) const
 	FAssert(!(GET_TEAM(getTeam()).isAVassal()));
 	FAssert(!(GET_TEAM(getTeam()).isHuman()));
 
+	if (GC.getGameINLINE().isNoNewWars())	// Law/bNoNewWars of the votes (added by Trait Workshop, CvLaws.cpp)
+	{
+		return false;
+	}
+
 	// needs to be async because it only happens on the computer of the player who is in diplomacy...
 	if (GC.getASyncRand().get(100, "AI Demand Rebuked ASYNC") < GC.getLeaderHeadInfo(getPersonalityType()).getDemandRebukedWarProb())
 	{
@@ -5308,7 +5018,7 @@ int CvPlayerAI::AI_getAttitudeVal(PlayerTypes ePlayer, bool bForced) const
 //		}
 //	}
 
-	// the parts the BtS tooltip does not show are moved to AI_getHiddenAttitude (by this mod, same values)
+	// the parts the BtS tooltip does not show are moved to AI_getHiddenAttitude (by Trait Workshop, same values)
 	iAttitude = 0;
 	for (iI = 0; iI < NUM_HIDDEN_ATTITUDE_TYPES; iI++)
 	{
@@ -5337,140 +5047,17 @@ int CvPlayerAI::AI_getAttitudeVal(PlayerTypes ePlayer, bool bForced) const
 
 	iAttitude += AI_getColonyAttitude(ePlayer);
 	iAttitude += AI_getAttitudeExtra(ePlayer);
-	iAttitude += GET_PLAYER(ePlayer).getAttitudeChange();	// iAttitudeChange of the traits of ePlayer (added by this mod)
-	iAttitude += AI_getStationedUnitAttitude(ePlayer);	// iStationedAttitudeChange of the units (added by this mod)
-	iAttitude += AI_getDenounceAttitude(ePlayer);	// iDenounceAttitudeChange of the traits (added by this mod)
-	iAttitude += getLiberationAttitude(ePlayer);	// Liberation/iAttitudeChange of the traits of ePlayer (added by this mod)
-	iAttitude += GET_PLAYER(ePlayer).getExcommunicatedAttitude(getID());	// ePlayer is excommunicated from our state religion (added by this mod)
-	iAttitude += GET_PLAYER(ePlayer).getCrusadeAttitude(getID());	// we are on a crusade against ePlayer (added by this mod)
+	iAttitude += GET_PLAYER(ePlayer).getAttitudeChange();	// iAttitudeChange of the traits of ePlayer (added by Trait Workshop)
+	iAttitude += AI_getStationedUnitAttitude(ePlayer);	// iStationedAttitudeChange of the units (added by Trait Workshop)
+	iAttitude += AI_getDenounceAttitude(ePlayer);	// iDenounceAttitudeChange of the traits (added by Trait Workshop)
+	iAttitude += AI_getPreferenceAttitude(ePlayer);	// DislikedCivics, DislikedReligions and BonusPreferences of the leader (added by Trait Workshop)
+	iAttitude += getLiberationAttitude(ePlayer);	// Liberation/iAttitudeChange of the traits of ePlayer (added by Trait Workshop)
+	iAttitude += GET_PLAYER(ePlayer).getExcommunicatedAttitude(getID());	// ePlayer is excommunicated from our state religion (added by Trait Workshop)
+	iAttitude += GET_PLAYER(ePlayer).getCrusadeAttitude(getID());	// we are on a crusade against ePlayer (added by Trait Workshop)
+	iAttitude += getMarriageAttitude(ePlayer);	// Marriage/iAttitudeChange of the traits (added by Trait Workshop)
+	iAttitude += getVassalLoyaltyAttitude(ePlayer);	// VassalLoyalty/iAttitude of the traits of ePlayer (added by Trait Workshop)
 
 	return range(iAttitude, -100, 100);
-}
-
-// iDenounceAttitudeChange of the traits (added by this mod): for each player of another team with the tag that the team of
-// ePlayer declared the current war on (CvTeam::isWarDeclaredOn), while that war lasts. Not for the players of that team
-// (they have the memory of the declaration) nor of the team of ePlayer, and only if this team has met that team
-int CvPlayerAI::AI_getDenounceAttitude(PlayerTypes ePlayer) const
-{
-	TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
-	int iAttitude = 0;
-	int iI;
-
-	if (eTeam == getTeam())
-	{
-		return 0;
-	}
-
-	for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)
-	{
-		const CvPlayer& kVictim = GET_PLAYER((PlayerTypes)iI);
-		if (!kVictim.isAlive() || kVictim.getTeam() == getTeam() || kVictim.getTeam() == eTeam)
-		{
-			continue;
-		}
-
-		if (GET_TEAM(eTeam).isAtWar(kVictim.getTeam()) && GET_TEAM(eTeam).isWarDeclaredOn(kVictim.getTeam()) && GET_TEAM(getTeam()).isHasMet(kVictim.getTeam()))
-		{
-			iAttitude += kVictim.getDenounceAttitudeChange();
-		}
-	}
-
-	return iAttitude;
-}
-
-// iStationedAttitudeChange of the units of ePlayer on the city plots of this player (added by this mod): an envoy staying in
-// our cities. Invisible units count too
-int CvPlayerAI::AI_getStationedUnitAttitude(PlayerTypes ePlayer) const
-{
-	CLLNode<IDInfo>* pUnitNode;
-	CvUnit* pLoopUnit;
-	CvCity* pLoopCity;
-	int iAttitude = 0;
-	int iLoop;
-
-	if (ePlayer == getID())
-	{
-		return 0;
-	}
-
-	for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-	{
-		pUnitNode = pLoopCity->plot()->headUnitNode();
-		while (pUnitNode != NULL)
-		{
-			pLoopUnit = ::getUnit(pUnitNode->m_data);
-			pUnitNode = pLoopCity->plot()->nextUnitNode(pUnitNode);
-			if (pLoopUnit != NULL && pLoopUnit->getOwnerINLINE() == ePlayer)
-			{
-				iAttitude += pLoopUnit->getUnitInfo().getStationedAttitudeChange();
-			}
-		}
-	}
-
-	return iAttitude;
-}
-
-// added by this mod: one of the parts of AI_getAttitudeVal that the BtS diplomacy tooltip does not show. Moved from
-// AI_getAttitudeVal without changing the values. Shown by CvGameTextMgr::getAttitudeString (bRevealHiddenAttitude)
-int CvPlayerAI::AI_getHiddenAttitude(PlayerTypes ePlayer, HiddenAttitudeTypes eType) const
-{
-	int iRankDifference;
-
-	switch (eType)
-	{
-	case HIDDEN_ATTITUDE_PERSONALITY:
-		return GC.getLeaderHeadInfo(getPersonalityType()).getBaseAttitude();
-
-	case HIDDEN_ATTITUDE_HANDICAP:
-		return GC.getHandicapInfo(GET_PLAYER(ePlayer).getHandicapType()).getAttitudeChange();
-
-	case HIDDEN_ATTITUDE_PEACE_WEIGHT:
-		if (!(GET_PLAYER(ePlayer).isHuman()))
-		{
-			return (4 - abs(AI_getPeaceWeight() - GET_PLAYER(ePlayer).AI_getPeaceWeight()));
-		}
-		return 0;
-
-	case HIDDEN_ATTITUDE_WARMONGER_RESPECT:
-		if (!(GET_PLAYER(ePlayer).isHuman()))
-		{
-			return std::min(GC.getLeaderHeadInfo(getPersonalityType()).getWarmongerRespect(), GC.getLeaderHeadInfo(GET_PLAYER(ePlayer).getPersonalityType()).getWarmongerRespect());
-		}
-		return 0;
-
-	case HIDDEN_ATTITUDE_TEAM_SIZE:
-		return -std::max(0, (GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getNumMembers() - GET_TEAM(getTeam()).getNumMembers()));
-
-	case HIDDEN_ATTITUDE_RANK_DIFFERENCE:
-		iRankDifference = (GC.getGameINLINE().getPlayerRank(getID()) - GC.getGameINLINE().getPlayerRank(ePlayer));
-
-		if (iRankDifference > 0)
-		{
-			return ((GC.getLeaderHeadInfo(getPersonalityType()).getWorseRankDifferenceAttitudeChange() * iRankDifference) / (GC.getGameINLINE().countCivPlayersEverAlive() + 1));
-		}
-		return ((GC.getLeaderHeadInfo(getPersonalityType()).getBetterRankDifferenceAttitudeChange() * -(iRankDifference)) / (GC.getGameINLINE().countCivPlayersEverAlive() + 1));
-
-	case HIDDEN_ATTITUDE_LOWER_RANKS:
-		if ((GC.getGameINLINE().getPlayerRank(getID()) >= (GC.getGameINLINE().countCivPlayersEverAlive() / 2)) &&
-			  (GC.getGameINLINE().getPlayerRank(ePlayer) >= (GC.getGameINLINE().countCivPlayersEverAlive() / 2)))
-		{
-			return 1;
-		}
-		return 0;
-
-	case HIDDEN_ATTITUDE_LOST_WAR:
-		if (GET_TEAM(GET_PLAYER(ePlayer).getTeam()).AI_getWarSuccess(getTeam()) > GET_TEAM(getTeam()).AI_getWarSuccess(GET_PLAYER(ePlayer).getTeam()))
-		{
-			return GC.getLeaderHeadInfo(getPersonalityType()).getLostWarAttitudeChange();
-		}
-		return 0;
-
-	default:
-		FAssertMsg(false, "unknown HiddenAttitudeTypes");
-		break;
-	}
-
-	return 0;
 }
 
 
@@ -5853,39 +5440,11 @@ PlayerVoteTypes CvPlayerAI::AI_diploVote(const VoteSelectionSubData& kVoteData, 
 	{
 		TeamTypes eSecretaryGeneral = GC.getGameINLINE().getSecretaryGeneral(eVoteSource);
 
-		// Excommunication (added by this mod): the target never votes for it, even when friendly to the secretary general
-		if (GC.getVoteInfo(eVote).isExcommunicate() && kVoteData.ePlayer != NO_PLAYER && GET_PLAYER(kVoteData.ePlayer).getTeam() == getTeam())
+		// Excommunication and crusade (added by Trait Workshop; CvExcommunication.cpp)
+		PlayerVoteTypes eExcommunicationVote = AI_excommunicationVote(kVoteData, eVoteSource, bPropose);
+		if (eExcommunicationVote != NO_PLAYER_VOTE)
 		{
-			return PLAYER_VOTE_NO;
-		}
-
-		// Crusade (added by this mod): the heathen votes no. A member that has not met the heathen abstains. A member that likes the heathen (pleased or better), is not at war
-		// with it and is not friendly to the secretary general defies it
-		if (GC.getVoteInfo(eVote).isCrusade() && kVoteData.ePlayer != NO_PLAYER)
-		{
-			TeamTypes eHeathenTeam = GET_PLAYER(kVoteData.ePlayer).getTeam();
-
-			if (eHeathenTeam == getTeam())
-			{
-				return PLAYER_VOTE_NO;
-			}
-
-			// A member that has not met the heathen abstains: it cannot declare war on it, so it has no say
-			if (!GET_TEAM(getTeam()).isHasMet(eHeathenTeam))
-			{
-				return PLAYER_VOTE_ABSTAIN;
-			}
-
-			if (!bPropose && eSecretaryGeneral != getTeam() && !GET_TEAM(getTeam()).isAtWar(eHeathenTeam) && AI_getAttitude(kVoteData.ePlayer) >= ATTITUDE_PLEASED)
-			{
-				if (eSecretaryGeneral == NO_TEAM || GET_TEAM(getTeam()).AI_getAttitude(eSecretaryGeneral) < ATTITUDE_FRIENDLY)
-				{
-					if (canDefyResolution(eVoteSource, kVoteData))
-					{
-						return PLAYER_VOTE_NEVER;
-					}
-				}
-			}
+			return eExcommunicationVote;
 		}
 
 		if (!bPropose)
@@ -5897,6 +5456,12 @@ PlayerVoteTypes CvPlayerAI::AI_diploVote(const VoteSelectionSubData& kVoteData, 
 					return PLAYER_VOTE_YES;
 				}
 			}
+		}
+
+		// Laws (added by Trait Workshop, CvLaws.cpp)
+		if (GC.getVoteInfo(eVote).isLaw())
+		{
+			return AI_lawVote(kVoteData);
 		}
 		
 		bool bDefy = false;
@@ -6076,14 +5641,14 @@ PlayerVoteTypes CvPlayerAI::AI_diploVote(const VoteSelectionSubData& kVoteData, 
 			}
 			else if (GC.getVoteInfo(eVote).isExcommunicate())
 			{
-				// Excommunication (added by this mod): the judge proposes it; the others vote for it when they are cautious
+				// Excommunication (added by Trait Workshop): the judge proposes it; the others vote for it when they are cautious
 				// or worse toward the target
 				FAssert(kVoteData.ePlayer != NO_PLAYER);
 				bValid = (canExcommunicate(kVoteData.ePlayer) || AI_getAttitude(kVoteData.ePlayer) <= ATTITUDE_CAUTIOUS);
 			}
 			else if (GC.getVoteInfo(eVote).isCrusade())
 			{
-				// Crusade (added by this mod): yes when already at war with the heathen, or with the religion of the vote source
+				// Crusade (added by Trait Workshop): yes when already at war with the heathen, or with the religion of the vote source
 				// as state religion and Crusade/AttitudeThreshold or worse toward the heathen
 				FAssert(kVoteData.ePlayer != NO_PLAYER);
 				ReligionTypes eVoteReligion = GC.getGameINLINE().getVoteSourceReligion(eVoteSource);
@@ -6312,12 +5877,12 @@ int CvPlayerAI::AI_dealVal(PlayerTypes ePlayer, const CLinkList<TradeData>* pLis
 			}
 			break;
 		case TRADE_GOLD:
-			iValue += (pNode->m_data.m_iData * AI_goldTradeValuePercent(ePlayer)) / 100;	// ePlayer added by this mod
+			iValue += (pNode->m_data.m_iData * AI_goldTradeValuePercent(ePlayer)) / 100;	// ePlayer added by Trait Workshop
 			break;
 		case TRADE_GOLD_PER_TURN:
 			if (!bIgnoreAnnual)
 			{
-				iValue += AI_goldPerTurnTradeVal(pNode->m_data.m_iData, ePlayer);	// ePlayer added by this mod
+				iValue += AI_goldPerTurnTradeVal(pNode->m_data.m_iData, ePlayer);	// ePlayer added by Trait Workshop
 			}
 			break;
 		case TRADE_MAPS:
@@ -6340,6 +5905,18 @@ int CvPlayerAI::AI_dealVal(PlayerTypes ePlayer, const CLinkList<TradeData>* pLis
 			break;
 		case TRADE_DEFENSIVE_PACT:
 			iValue += GET_TEAM(getTeam()).AI_defensivePactTradeVal(GET_PLAYER(ePlayer).getTeam());
+			break;
+		case TRADE_NON_AGGRESSION:	// added by Trait Workshop: not in the value of the trade with the player (addTrades)
+			if (!bIgnoreAnnual)
+			{
+				iValue += GET_TEAM(getTeam()).AI_nonAggressionTradeVal(GET_PLAYER(ePlayer).getTeam());
+			}
+			break;
+		case TRADE_MARRIAGE:	// added by Trait Workshop: not in the value of the trade with the player, as above
+			if (!bIgnoreAnnual)
+			{
+				iValue += AI_marriageTradeVal(ePlayer);
+			}
 			break;
 		case TRADE_PEACE:
 			iValue += GET_TEAM(getTeam()).AI_makePeaceTradeVal(((TeamTypes)(pNode->m_data.m_iData)), GET_PLAYER(ePlayer).getTeam());
@@ -6406,7 +5983,7 @@ bool CvPlayerAI::AI_considerOffer(PlayerTypes ePlayer, const CLinkList<TradeData
 			}
 		}
 
-		// A human who offers to become our vassal (bHumanCanBeVassal of the traits; added by this mod): as with an AI vassal,
+		// A human who offers to become our vassal (bHumanCanBeVassal of the traits; added by Trait Workshop): as with an AI vassal,
 		// only when we can take on its wars and its peace. The denial of the vassal side checks that for the master
 		// (CvTeamAI::AI_vassalTrade), and it gives no denial for the will of a human vassal
 		if (GET_PLAYER(ePlayer).isHuman())
@@ -6440,7 +6017,8 @@ bool CvPlayerAI::AI_considerOffer(PlayerTypes ePlayer, const CLinkList<TradeData
 		{
 			if (AI_getAttitude(ePlayer, false) <= GC.getLeaderHeadInfo(getPersonalityType()).getVassalRefuseAttitudeThreshold()
 				&& GET_TEAM(getTeam()).getAtWarCount(true) == 0
-				&& GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getDefensivePactCount() == 0)
+				&& GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getDefensivePactCount() == 0
+				&& !GET_TEAM(getTeam()).isVassalNoIndependence(GET_PLAYER(ePlayer).getTeam()))	// VassalLoyalty of the traits of the master (added by Trait Workshop)
 			{
 				iOurValue *= (GET_TEAM(getTeam()).getPower(false) + 10);
 				iOurValue /= (GET_TEAM(GET_PLAYER(ePlayer).getTeam()).getPower(false) + 10);
@@ -6534,7 +6112,7 @@ bool CvPlayerAI::AI_counterPropose(PlayerTypes ePlayer, const CLinkList<TradeDat
 	iAIDealWeight = GET_PLAYER(ePlayer).AI_dealVal(getID(), pOurList);
 
 	int iGoldValuePercent = AI_goldTradeValuePercent();
-	// the gold that ePlayer gives (Deals/iGoldValueModifier of the traits; added by this mod)
+	// the gold that ePlayer gives (Deals/iGoldValueModifier of the traits; added by Trait Workshop)
 	int iTheirGoldValuePercent = AI_goldTradeValuePercent(ePlayer);
 
 	pTheirCounter->clear();
@@ -7077,7 +6655,7 @@ int CvPlayerAI::AI_maxGoldTrade(PlayerTypes ePlayer) const
 		iMaxGold *= GC.getLeaderHeadInfo(getPersonalityType()).getMaxGoldTradePercent();
 		iMaxGold /= 100;
 
-		// Deals/iGoldLimitModifier of the traits of ePlayer (added by this mod)
+		// Deals/iGoldLimitModifier of the traits of ePlayer (added by Trait Workshop)
 		iMaxGold *= std::max(0, 100 + GET_PLAYER(ePlayer).getDealGoldLimitModifier());
 		iMaxGold /= 100;
 
@@ -7115,7 +6693,7 @@ int CvPlayerAI::AI_maxGoldPerTurnTrade(PlayerTypes ePlayer) const
 		iMaxGoldPerTurn *= GC.getLeaderHeadInfo(getPersonalityType()).getMaxGoldPerTurnTradePercent();
 		iMaxGoldPerTurn /= 100;
 
-		// Deals/iGoldLimitModifier of the traits of ePlayer (added by this mod)
+		// Deals/iGoldLimitModifier of the traits of ePlayer (added by Trait Workshop)
 		iMaxGoldPerTurn *= std::max(0, 100 + GET_PLAYER(ePlayer).getDealGoldLimitModifier());
 		iMaxGoldPerTurn /= 100;
 
@@ -7150,134 +6728,12 @@ int CvPlayerAI::AI_bonusVal(BonusTypes eBonus, int iChange) const
 		//This is basically the marginal value of an additional instance of a bonus.
 		iValue += AI_baseBonusVal(eBonus) / 5;
 		iValue += AI_corporationBonusVal(eBonus);		
-		// iBonusStackLimit of the traits (added by this mod): and the happiness and health of the copy where the cities miss
+		// iBonusStackLimit of the traits (added by Trait Workshop): and the happiness and health of the copy where the cities miss
 		// them, 10 for a point in every city, as AI_baseBonusVal counts a point of the bonus
 		int iCities = std::max(1, getNumCities());
 		iValue += (AI_bonusStackPoints(eBonus, iChange) * 10 + iCities - 1) / iCities;
 	}
-	return iValue;
-}
-
-// The copies of a bonus after the first that count with iBonusStackLimit iLimit (-1: all of them; added by this mod)
-static int getStackedBonusCopies(int iCopies, int iLimit)
-{
-	if (iLimit > 0)
-	{
-		iCopies = std::min(iCopies, iLimit);
-	}
-
-	return std::max(0, iCopies - 1);
-}
-
-// The part of iDelta happiness (health) that matters to a city with iSpare (happyLevel - unhappyLevel, or goodHealth -
-// badHealth, with room to grow by one): a gain only up to what is missing, a loss (negative) only beyond the spare ones
-static int getNeededBonusPoints(int iDelta, int iSpare)
-{
-	if (iDelta > 0)
-	{
-		return std::min(iDelta, std::max(0, -iSpare));
-	}
-
-	return -std::max(0, -iDelta - std::max(0, iSpare));
-}
-
-// iBonusStackLimit of the traits (added by this mod): the points of happiness and health that matter when the cities get
-// (iChange 1) or lose (iChange -1) a further copy of eBonus, summed over the cities. Only the copies after the first count
-// here (AI_bonusVal values the first one as in BtS), up to the limit, and only where a city misses happiness or health.
-// 0 without the trait
-int CvPlayerAI::AI_bonusStackPoints(BonusTypes eBonus, int iChange) const
-{
-	CvCity* pLoopCity;
-	int iLimit = getBonusStackLimit();
-	int iPoints = 0;
-	int iCopies;
-	int iCounted;
-	int iLoop;
-
-	if (iLimit == 0 || GC.getBonusInfo(eBonus).isModifierPerBonus())
-	{
-		return 0;
-	}
-
-	for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-	{
-		iCopies = pLoopCity->getNumBonuses(eBonus);
-		if (iCopies <= 0)
-		{
-			continue;
-		}
-
-		iCounted = getStackedBonusCopies(iCopies + iChange, iLimit) - getStackedBonusCopies(iCopies, iLimit);
-		if (iCounted != 0)
-		{
-			iPoints += getNeededBonusPoints(iCounted * pLoopCity->getBonusHappiness(eBonus), pLoopCity->happyLevel() - pLoopCity->unhappyLevel(1));
-			iPoints += getNeededBonusPoints(iCounted * pLoopCity->getBonusHealth(eBonus), pLoopCity->goodHealth() - pLoopCity->badHealth(false, 1));
-		}
-	}
-
-	// A gain counts positive and a loss negative: what matters in the direction of iChange
-	return std::max(0, iPoints * iChange);
-}
-
-// Whether the cities miss that copy enough to act on it (added by this mod): a point for a quarter of the cities, so any
-// point with up to 4 cities
-bool CvPlayerAI::AI_isBonusStackNeeded(BonusTypes eBonus, int iChange) const
-{
-	return (AI_bonusStackPoints(eBonus, iChange) * 4 >= std::max(1, getNumCities()));
-}
-
-// Whether another copy of eBonus is worth receiving (iBonusStackLimit of the traits, added by this mod): for a human when
-// it would count, for the AI when its cities miss the happiness or health
-bool CvPlayerAI::AI_isBonusStackWanted(BonusTypes eBonus) const
-{
-	CvCity* pLoopCity;
-	int iLimit = getBonusStackLimit();
-	int iLoop;
-
-	if (!isHuman())
-	{
-		return (AI_bonusStackPoints(eBonus, 1) > 0);
-	}
-
-	if (iLimit == 0 || GC.getBonusInfo(eBonus).isModifierPerBonus() || (iLimit > 0 && getNumAvailableBonuses(eBonus) >= iLimit))
-	{
-		return false;
-	}
-
-	for (pLoopCity = firstCity(&iLoop); pLoopCity != NULL; pLoopCity = nextCity(&iLoop))
-	{
-		if (pLoopCity->getBonusHappiness(eBonus) != 0 || pLoopCity->getBonusHealth(eBonus) != 0)
-		{
-			return true;
-		}
-	}
-
-	return false;
-}
-
-// iBonusStackLimit of the traits (added by this mod): whether the cities miss a copy this player exports in a deal that
-// gives no resource back. For the cancel check of AI_doDiplo with a human: BtS only weighs what the human gets
-bool CvPlayerAI::AI_isBonusStackExportMissed(const CLinkList<TradeData>* pOurList, const CLinkList<TradeData>* pTheirList) const
-{
-	CLLNode<TradeData>* pNode;
-
-	for (pNode = pTheirList->head(); pNode; pNode = pTheirList->next(pNode))
-	{
-		if (pNode->m_data.m_eItemType == TRADE_RESOURCES)
-		{
-			return false;
-		}
-	}
-
-	for (pNode = pOurList->head(); pNode; pNode = pOurList->next(pNode))
-	{
-		if (pNode->m_data.m_eItemType == TRADE_RESOURCES && AI_isBonusStackNeeded((BonusTypes)pNode->m_data.m_iData, 1))
-		{
-			return true;
-		}
-	}
-
-	return false;
+	return AI_preferenceValue(LEADER_PREFERENCE_BONUS, eBonus, iValue);	// BonusPreferences of the leader (changed by Trait Workshop)
 }
 
 //Value sans corporation
@@ -7705,7 +7161,7 @@ DenialTypes CvPlayerAI::AI_bonusTrade(BonusTypes eBonus, PlayerTypes ePlayer) co
 	}
 
 	if (GET_PLAYER(ePlayer).getNumAvailableBonuses(eBonus) > 0 && GET_PLAYER(ePlayer).AI_corporationBonusVal(eBonus) <= 0
-		&& !GET_PLAYER(ePlayer).AI_isBonusStackWanted(eBonus))	// iBonusStackLimit: another copy counts (added by this mod)
+		&& !GET_PLAYER(ePlayer).AI_isBonusStackWanted(eBonus))	// iBonusStackLimit: another copy counts (added by Trait Workshop)
 	{
 		return (GET_PLAYER(ePlayer).isHuman() ? DENIAL_JOKING : DENIAL_NO_GAIN);
 	}
@@ -7715,7 +7171,7 @@ DenialTypes CvPlayerAI::AI_bonusTrade(BonusTypes eBonus, PlayerTypes ePlayer) co
 		return NO_DENIAL;
 	}
 
-	// iBonusStackLimit of the traits (added by this mod): a copy the cities need is not spare
+	// iBonusStackLimit of the traits (added by Trait Workshop): a copy the cities need is not spare
 	if (AI_isBonusStackNeeded(eBonus, -1))
 	{
 		return DENIAL_JOKING;
@@ -7815,7 +7271,7 @@ int CvPlayerAI::AI_cityTradeVal(CvCity* pCity) const
 
 	for (iI = 0; iI < pCity->getNumCityPlots(); iI++)
 	{
-		pLoopPlot = plotCity(pCity->getX_INLINE(), pCity->getY_INLINE(), iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(pCity->getOwnerINLINE(), pCity->getX_INLINE(), pCity->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot != NULL)
 		{
@@ -7832,7 +7288,7 @@ int CvPlayerAI::AI_cityTradeVal(CvCity* pCity) const
 		iValue /= 2;
 	}
 
-	// Deals/iCityValueModifier of our traits (added by this mod): we receive the city, so this is its price for us
+	// Deals/iCityValueModifier of our traits (added by Trait Workshop): we receive the city, so this is its price for us
 	iValue *= std::max(0, 100 + getDealCityValueModifier());
 	iValue /= 100;
 
@@ -7893,7 +7349,7 @@ DenialTypes CvPlayerAI::AI_cityTrade(CvCity* pCity, PlayerTypes ePlayer) const
 
 	if (GET_PLAYER(ePlayer).getTeam() != getTeam())
 	{
-		// Deals/bBuyCities of the traits of ePlayer (added by this mod): we sell cities in peace, too. canTradeItem still
+		// Deals/bBuyCities of the traits of ePlayer (added by Trait Workshop): we sell cities in peace, too. canTradeItem still
 		// keeps the capital
 		if (GET_PLAYER(ePlayer).isBuyCities())
 		{
@@ -8658,7 +8114,7 @@ int CvPlayerAI::AI_unitValue(UnitTypes eUnit, UnitAITypes eUnitAI, CvArea* pArea
 			break;
 
 		case UNITAI_PIRATE_SEA:
-			if (GC.getUnitInfo(eUnit).isAlwaysHostile() && GC.getUnitInfo(eUnit).isHiddenNationality())
+			if (GC.getUnitInfo(eUnit).isAlwaysHostile() && GC.getUnitInfo(eUnit).isHiddenNationality() && !GC.getGameINLINE().isNoHiddenNationality())	// the laws (changed by Trait Workshop)
 			{
 				bValid = true;
 			}
@@ -8721,6 +8177,7 @@ int CvPlayerAI::AI_unitValue(UnitTypes eUnit, UnitAITypes eUnitAI, CvArea* pArea
 	iValue = 1;
 
 	iValue += GC.getUnitInfo(eUnit).getAIWeight();
+	iValue += GC.getUnitInfo(eUnit).getEvents().getActions().AI_getValue(*this, eUnit);	// iAIValue of the Actions (added by Trait Workshop)
 	
 	int iFastMoverMultiplier;
 
@@ -9497,7 +8954,7 @@ int CvPlayerAI::AI_missionaryValue(CvArea* pArea, ReligionTypes eReligion, Playe
 		iSpreadInternalValue += (500 * getHasReligionCount(eReligion)) / std::max(1, getNumCities());
 	}
 	
-	// The traits that give something for each religion in a city (added by this mod): any religion is worth spreading in
+	// The traits that give something for each religion in a city (added by Trait Workshop): any religion is worth spreading in
 	// our cities
 	iSpreadInternalValue += 3 * AI_religionCountValue();
 
@@ -9515,7 +8972,7 @@ int CvPlayerAI::AI_missionaryValue(CvArea* pArea, ReligionTypes eReligion, Playe
 		}
 	}
 	
-	// iReligionSpreadChange of the traits (added by this mod): fewer missionaries fail, so each one is worth more (up to
+	// iReligionSpreadChange of the traits (added by Trait Workshop): fewer missionaries fail, so each one is worth more (up to
 	// double at +100, where none fails)
 	int iSpreadChange = range(sumTraitValues(&CvTraitInfo::getReligionSpreadChange), -50, 100);
 	iSpreadInternalValue = (iSpreadInternalValue * (100 + iSpreadChange)) / 100;
@@ -9578,7 +9035,7 @@ int CvPlayerAI::AI_missionaryValue(CvArea* pArea, ReligionTypes eReligion, Playe
 						
 						if (kLoopPlayer.getStateReligion() == NO_RELIGION)
 						{
-							if (kLoopPlayer.getStateReligionCount() > 0)
+							if (kLoopPlayer.isStateReligion())	// was getStateReligionCount() > 0 (changed by Trait Workshop: bNoStateReligion)
 							{
 								int iTotalReligions = kLoopPlayer.countTotalHasReligion();
 								iMultiplier += 100 * std::max(0, kLoopPlayer.getNumCities() - iTotalReligions);
@@ -9648,7 +9105,7 @@ int CvPlayerAI::AI_executiveValue(CvArea* pArea, CorporationTypes eCorporation, 
 	
 	for (int iCorp = 0; iCorp < GC.getNumCorporationInfos(); iCorp++)
 	{
-		if (kGame.isCompetingCorporation(eCorporation, (CorporationTypes)iCorp))
+		if (!isNoCorporationCompetition() && kGame.isCompetingCorporation(eCorporation, (CorporationTypes)iCorp))	// bNoCorporationCompetition of the traits (changed by Trait Workshop)
 		{
 			if (NULL == pArea)
 			{
@@ -9822,6 +9279,8 @@ int CvPlayerAI::AI_corporationValue(CorporationTypes eCorporation, CvCity* pCity
 		}
 	}
 	iBonusValue *= 3;
+	iBonusValue += kCorp.getAIWeight();	// iAIWeight (added by Trait Workshop)
+	iBonusValue += kCorp.getEvents().getActions().AI_getValue(*this, eCorporation, pCity);	// iAIValue of the Actions (added by Trait Workshop)
 	
 	return iBonusValue;
 }
@@ -10113,6 +9572,7 @@ int CvPlayerAI::AI_civicValue(CivicTypes eCivic) const
 	iValue = (getNumCities() * 6);
 
 	iValue += (GC.getCivicInfo(eCivic).getAIWeight() * getNumCities());
+	iValue += (kCivic.getEvents().getActions().AI_getValue(*this, eCivic) * getNumCities());	// iAIValue of the Actions (added by Trait Workshop)
 
 	iValue += (getCivicPercentAnger(eCivic) / 10);
 
@@ -10273,7 +9733,7 @@ int CvPlayerAI::AI_civicValue(CivicTypes eCivic) const
 	
 	iValue += (kCivic.getNonStateReligionHappiness() * (iTotalReligonCount - iHighestReligionCount) * 5);
 
-	if (kCivic.isStateReligion())
+	if (kCivic.isStateReligion() && !isNoStateReligion())	// isNoStateReligion added by Trait Workshop
 	{
 		if (iHighestReligionCount > 0)
 		{
@@ -10418,7 +9878,7 @@ int CvPlayerAI::AI_civicValue(CivicTypes eCivic) const
 	    iValue /= 10;	    
 	}
 
-	return iValue;
+	return AI_preferenceValue(LEADER_PREFERENCE_CIVIC, eCivic, iValue);	// DislikedCivics of the leader (changed by Trait Workshop)
 }
 
 
@@ -10428,6 +9888,12 @@ ReligionTypes CvPlayerAI::AI_bestReligion() const
 	int iValue;
 	int iBestValue;
 	int iI;
+
+	// bNoStateReligion of the traits (added by Trait Workshop): no religion is better for the player than another
+	if (isNoStateReligion())
+	{
+		return NO_RELIGION;
+	}
 
 	iBestValue = 0;
 	eBestReligion = NO_RELIGION;
@@ -10540,7 +10006,10 @@ int CvPlayerAI::AI_religionValue(ReligionTypes eReligion) const
 	}
 	}
 
-	return iValue;
+	iValue += GC.getReligionInfo(eReligion).getAIWeight();	// iAIWeight (added by Trait Workshop)
+	iValue += GC.getReligionInfo(eReligion).getEvents().getActions().AI_getValue(*this, eReligion);	// iAIValue of the Actions (added by Trait Workshop)
+
+	return AI_preferenceValue(LEADER_PREFERENCE_RELIGION, eReligion, iValue);	// DislikedReligions of the leader (changed by Trait Workshop)
 }
 
 EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerTypes& eTargetPlayer, CvPlot*& pPlot, int& iData) const
@@ -10554,8 +10023,13 @@ EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerT
 
 	EspionageMissionTypes eBestMission = NO_ESPIONAGEMISSION;
 	int iBestValue = 0;
-	// Killing or kidnapping a settled great person we cannot pay yet (added by this mod): see the end
+	// Killing or kidnapping a settled great person we cannot pay yet (added by Trait Workshop): see the end
 	int iBestSaveValue = 0;
+
+	if (AI_isSavingForBuyCity(pSpyPlot->getTeam()))	// BuyCity of the missions (added by Trait Workshop; CvBuyCity.cpp): no other mission
+	{
+		return NO_ESPIONAGEMISSION;
+	}
 	
 	if (pSpyPlot->isOwned())
 	{
@@ -10599,6 +10073,9 @@ EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerT
 				}
 			}
 			
+			// SmuggleBonuses of the missions (added by Trait Workshop; CvSmuggling.cpp)
+			AI_bestPlotSmuggling(pSpyPlot, iBestValue, eBestMission, eTargetPlayer, pPlot, iData);
+
 			CvCity* pCity = pSpyPlot->getPlotCity();
 			if (pCity != NULL)
 			{
@@ -10678,7 +10155,7 @@ EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerT
 						{
 							CvEspionageMissionInfo& kMissionInfo = GC.getEspionageMissionInfo((EspionageMissionTypes)iMission);
 							{
-								// Unhappiness only for the missions of the traits (PrereqOrTraits, added by this mod): the AI of
+								// Unhappiness only for the missions of the traits (PrereqOrTraits, added by Trait Workshop): the AI of
 								// the base game never used it
 								if ((kMissionInfo.getCityPoisonWaterCounter() > 0) || (kMissionInfo.getDestroyProductionCostFactor() > 0)
 									|| (kMissionInfo.getStealTreasuryTypes() > 0)
@@ -10721,51 +10198,8 @@ EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerT
 						}
 					}
 
-					// The missions of this mod with extra data: kill or kidnap a settled great person (the specialist),
-					// force any civic (bSwitchAnyCivic) or religion (bSwitchAnyReligion; GC.getNumReligionInfos() for
-					// bSwitchNoReligion). AI_espionageVal returns 0 for the data the mission cannot take
-					for (int iMission = 0; iMission < GC.getNumEspionageMissionInfos(); ++iMission)
-					{
-						CvEspionageMissionInfo& kMissionInfo = GC.getEspionageMissionInfo((EspionageMissionTypes)iMission);
-						int iNumData = 0;
-
-						if (kMissionInfo.isKillGreatPerson() || kMissionInfo.isKidnapGreatPerson())
-						{
-							iNumData = GC.getNumSpecialistInfos();
-						}
-						else if (kMissionInfo.isSwitchAnyCivic())
-						{
-							iNumData = GC.getNumCivicInfos();
-						}
-						else if (kMissionInfo.isSwitchAnyReligion() || kMissionInfo.isSwitchNoReligion())
-						{
-							iNumData = GC.getNumReligionInfos() + 1;
-						}
-
-						for (int iMissionData = 0; iMissionData < iNumData; iMissionData++)
-						{
-							if ((kMissionInfo.isKillGreatPerson() || kMissionInfo.isKidnapGreatPerson()) && pCity->getAddedFreeSpecialistCount((SpecialistTypes)iMissionData) <= 0)
-							{
-								continue;
-							}
-
-							int iValue = AI_espionageVal(pSpyPlot->getOwnerINLINE(), (EspionageMissionTypes)iMission, pSpyPlot, iMissionData);
-
-							if (iValue == 0 && (kMissionInfo.isKillGreatPerson() || kMissionInfo.isKidnapGreatPerson()))
-							{
-								iBestSaveValue = std::max(iBestSaveValue, AI_espionageVal(pSpyPlot->getOwnerINLINE(), (EspionageMissionTypes)iMission, pSpyPlot, iMissionData, true));
-							}
-
-							if (iValue > iBestValue)
-							{
-								iBestValue = iValue;
-								eBestMission = (EspionageMissionTypes)iMission;
-								eTargetPlayer = pSpyPlot->getOwnerINLINE();
-								pPlot = pSpyPlot;
-								iData = iMissionData;
-							}
-						}
-					}
+					// The missions of Trait Workshop with extra data (added by Trait Workshop; CvPlayerAITags.cpp)
+					AI_bestPlotEspionageMissionData(pSpyPlot, pCity, iBestValue, iBestSaveValue, eBestMission, eTargetPlayer, pPlot, iData);
 				}
 				
 				//Steal Technology
@@ -10794,7 +10228,7 @@ EspionageMissionTypes CvPlayerAI::AI_bestPlotEspionage(CvPlot* pSpyPlot, PlayerT
 		}
 	}
 
-	// Killing or kidnapping a settled great person is worth more than what we can pay now (added by this mod): no mission,
+	// Killing or kidnapping a settled great person is worth more than what we can pay now (added by Trait Workshop): no mission,
 	// so the spy stays in the city (AI_spyMove skips the turn) and the espionage points add up. Otherwise the cheap
 	// missions (cost 120) always use the points before they reach the cost of these (500, 800)
 	if (iBestSaveValue > iBestValue)
@@ -10820,7 +10254,7 @@ int CvPlayerAI::AI_espionageVal(PlayerTypes eTargetPlayer, EspionageMissionTypes
 
 	if (!canDoEspionageMission(eMission, eTargetPlayer, pPlot, iData, NULL))
 	{
-		// bIgnoreCost (added by this mod): also the value of a mission we cannot pay yet (the other conditions of
+		// bIgnoreCost (added by Trait Workshop): also the value of a mission we cannot pay yet (the other conditions of
 		// canDoEspionageMission are the tech and a cost of -1 for a mission not possible here)
 		if (!bIgnoreCost || iCost < 0 || (GC.getEspionageMissionInfo(eMission).getTechPrereq() != NO_TECH && !GET_TEAM(getTeam()).isHasTech((TechTypes)GC.getEspionageMissionInfo(eMission).getTechPrereq())))
 		{
@@ -11038,7 +10472,7 @@ int CvPlayerAI::AI_espionageVal(PlayerTypes eTargetPlayer, EspionageMissionTypes
 					iValue += 7 * iBaseAnger * iBaseAnger;
 				}
 */
-				// Changed by this mod: the angry citizens over the turns of the counter (it falls by 1 each turn), beyond
+				// Changed by Trait Workshop: the angry citizens over the turns of the counter (it falls by 1 each turn), beyond
 				// the happiness the city has to spare. 16 for each angry citizen in a turn
 				int iBaseAnger = GC.getEspionageMissionInfo(eMission).getCityUnhappinessCounter();
 				int iSpareHappy = pCity->happyLevel() - pCity->unhappyLevel(0);
@@ -11077,53 +10511,17 @@ int CvPlayerAI::AI_espionageVal(PlayerTypes eTargetPlayer, EspionageMissionTypes
 		}
 	}
 
-	// bKillGreatPerson and bKidnapGreatPerson (added by this mod): the target loses what the settled great person gives
-	// each turn for good (250 for each point; food and production count double, great people points half). Kidnapping
-	// also gives us the great person: the same again, and as much as our next great person costs
-	if (GC.getEspionageMissionInfo(eMission).isKillGreatPerson() || GC.getEspionageMissionInfo(eMission).isKidnapGreatPerson())
-	{
-		if (NULL != pPlot)
-		{
-			SpecialistTypes eSpecialist = getSpyGreatPersonTarget(pPlot->getPlotCity(), iData);
-			if (NO_SPECIALIST != eSpecialist)
-			{
-				CvSpecialistInfo& kSpecialist = GC.getSpecialistInfo(eSpecialist);
-				int iPoints = kSpecialist.getGreatPeopleRateChange() / 2;
-				int iI;
-				for (iI = 0; iI < NUM_YIELD_TYPES; iI++)
-				{
-					iPoints += kSpecialist.getYieldChange(iI) * ((iI == YIELD_COMMERCE) ? 1 : 2);
-				}
-				for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
-				{
-					iPoints += kSpecialist.getCommerceChange(iI);
-				}
-				iValue += 250 * std::max(1, iPoints);
-
-				if (GC.getEspionageMissionInfo(eMission).isKidnapGreatPerson())
-				{
-					iValue += 250 * std::max(1, iPoints) + greatPeopleThreshold(false);
-				}
-			}
-		}
-	}
+	// bKillGreatPerson and bKidnapGreatPerson (added by Trait Workshop; CvPlayerAITags.cpp)
+	iValue += AI_greatPersonMissionValue(eMission, pPlot, iData);
+	// SmuggleBonuses (added by Trait Workshop; CvSmuggling.cpp)
+	iValue += AI_smuggleMissionValue(eMission, eTargetPlayer, pPlot);
 
 	if (GC.getEspionageMissionInfo(eMission).getSwitchCivicCostFactor() > 0)
 	{
 		if (GC.getEspionageMissionInfo(eMission).isSwitchAnyCivic())
 		{
-			// bSwitchAnyCivic (added by this mod): only a civic worse for the target than the one it runs in the option,
-			// valued as the price the target asks in trade (AI_civicTradeVal)
-			CivicTypes eCivic = (CivicTypes)iData;
-			CivicTypes eCurrentCivic = GET_PLAYER(eTargetPlayer).getCivics((CivicOptionTypes)GC.getCivicInfo(eCivic).getCivicOptionType());
-			if (eCurrentCivic != NO_CIVIC)
-			{
-				int iLoss = GET_PLAYER(eTargetPlayer).AI_civicValue(eCurrentCivic) - GET_PLAYER(eTargetPlayer).AI_civicValue(eCivic);
-				if (iLoss > 0)
-				{
-					iValue += 2 * GET_PLAYER(eTargetPlayer).getTotalPopulation() + 2 * iLoss;
-				}
-			}
+			// bSwitchAnyCivic (added by Trait Workshop; CvPlayerAITags.cpp)
+			iValue += AI_switchAnyCivicValue(eTargetPlayer, iData);
 		}
 		else
 		{
@@ -11135,28 +10533,10 @@ int CvPlayerAI::AI_espionageVal(PlayerTypes eTargetPlayer, EspionageMissionTypes
 	{
 		if (GC.getEspionageMissionInfo(eMission).isSwitchAnyReligion() || GC.getEspionageMissionInfo(eMission).isSwitchNoReligion())
 		{
-			// bSwitchAnyReligion and bSwitchNoReligion (added by this mod; GC.getNumReligionInfos() abolishes the state
-			// religion): the religion value the target loses (AI_religionValue). Our own state religion is worth more for
-			// the attitude; taking away our own state religion is not done
-			ReligionTypes eCurrentReligion = GET_PLAYER(eTargetPlayer).getStateReligion();
-			if (eCurrentReligion != NO_RELIGION && eCurrentReligion != getStateReligion())
-			{
-				int iLoss = GET_PLAYER(eTargetPlayer).AI_religionValue(eCurrentReligion);
-				if (iData >= 0 && iData < GC.getNumReligionInfos())
-				{
-					iLoss -= GET_PLAYER(eTargetPlayer).AI_religionValue((ReligionTypes)iData);
-					if (iData == getStateReligion())
-					{
-						iLoss += 2 * GET_PLAYER(eTargetPlayer).getTotalPopulation();
-					}
-				}
-				if (iLoss > 0)
-				{
-					iValue += 3 * GET_PLAYER(eTargetPlayer).getTotalPopulation() + iLoss;
-				}
-			}
+			// bSwitchAnyReligion and bSwitchNoReligion (added by Trait Workshop; CvPlayerAITags.cpp)
+			iValue += AI_switchAnyReligionValue(eTargetPlayer, iData);
 		}
-		// The extra data of bSwitchNoReligion is GC.getNumReligionInfos() (checked by this mod)
+		// The extra data of bSwitchNoReligion is GC.getNumReligionInfos() (checked by Trait Workshop)
 		else if (iData >= 0 && iData < GC.getNumReligionInfos())
 		{
 			iValue += AI_religionTradeVal((ReligionTypes)iData, eTargetPlayer);
@@ -11903,6 +11283,7 @@ void CvPlayerAI::AI_doCommerce()
 				int iTarget = (kLoopTeam.getEspionagePointsAgainstTeam(getTeam()) - GET_TEAM(getTeam()).getEspionagePointsAgainstTeam((TeamTypes)iTeam)) / 8;
 
 				iTarget -= GET_TEAM(getTeam()).AI_getAttitudeVal((TeamTypes)iTeam);
+				iTarget += AI_getBuyCitySpending((TeamTypes)iTeam);	// BuyCity of the missions (added by Trait Workshop; CvBuyCity.cpp)
 
 				if (iTarget > 0)
 				{
@@ -12004,7 +11385,7 @@ void CvPlayerAI::AI_doCivics()
 
 	FAssertMsg(AI_getCivicTimer() == 0, "AI Civic timer is expected to be 0");
 
-	// Civic slots (changed by this mod): the AI keeps the other slots as they are, and the best civic goes in slot 0 unless
+	// Civic slots (changed by Trait Workshop): the AI keeps the other slots as they are, and the best civic goes in slot 0 unless
 	// it is in another slot
 	paeBestCivic = new CivicTypes[getNumCivicEntries()];
 	getCivicsArray(paeBestCivic);
@@ -12018,7 +11399,7 @@ void CvPlayerAI::AI_doCivics()
 	if (canRevolution(paeBestCivic))
 	{
 		revolution(paeBestCivic);
-		AI_setCivicTimer((getMaxAnarchyTurns() == 0) ? (GC.getDefineINT("MIN_REVOLUTION_TURNS") * 2) : CIVIC_CHANGE_DELAY);
+		AI_setCivicTimer((getMaxAnarchyTurns() == 0) ? (getRuleValue(TRAIT_RULE_MIN_REVOLUTION_TURNS) * 2) : CIVIC_CHANGE_DELAY);	// RuleChanges of the traits (changed by Trait Workshop)
 	}
 
 	SAFE_DELETE_ARRAY(paeBestCivic);
@@ -12054,7 +11435,7 @@ void CvPlayerAI::AI_doReligion()
 	if (canConvert(eBestReligion))
 	{
 		convert(eBestReligion);
-		AI_setReligionTimer((getMaxAnarchyTurns() == 0) ? (GC.getDefineINT("MIN_CONVERSION_TURNS") * 2) : RELIGION_CHANGE_DELAY);
+		AI_setReligionTimer((getMaxAnarchyTurns() == 0) ? (getRuleValue(TRAIT_RULE_MIN_CONVERSION_TURNS) * 2) : RELIGION_CHANGE_DELAY);	// RuleChanges of the traits (changed by Trait Workshop)
 	}
 }
 
@@ -12140,7 +11521,7 @@ void CvPlayerAI::AI_doDiplo()
 											if (GET_PLAYER((PlayerTypes)iI).isHuman())
 											{
 												if (!AI_considerOffer(((PlayerTypes)iI), pLoopDeal->getSecondTrades(), pLoopDeal->getFirstTrades(), -1)
-													|| AI_isBonusStackExportMissed(pLoopDeal->getFirstTrades(), pLoopDeal->getSecondTrades()))	// added by this mod
+													|| AI_isBonusStackExportMissed(pLoopDeal->getFirstTrades(), pLoopDeal->getSecondTrades()))	// added by Trait Workshop
 												{
 													bCancelDeal = true;
 												}
@@ -12162,7 +11543,7 @@ void CvPlayerAI::AI_doDiplo()
 											if (GET_PLAYER((PlayerTypes)iI).isHuman())
 											{
 												if (!AI_considerOffer(((PlayerTypes)iI), pLoopDeal->getFirstTrades(), pLoopDeal->getSecondTrades(), -1)
-													|| AI_isBonusStackExportMissed(pLoopDeal->getSecondTrades(), pLoopDeal->getFirstTrades()))	// added by this mod
+													|| AI_isBonusStackExportMissed(pLoopDeal->getSecondTrades(), pLoopDeal->getFirstTrades()))	// added by Trait Workshop
 												{
 													bCancelDeal = true;
 												}
@@ -12359,7 +11740,7 @@ void CvPlayerAI::AI_doDiplo()
 								FAssertMsg(!(GET_PLAYER((PlayerTypes)iI).isBarbarian()), "(GET_PLAYER((PlayerTypes)iI).isBarbarian()) did not return false as expected");
 								FAssertMsg(iI != getID(), "iI is not expected to be equal with getID()");
 
-								// iTributeDemandTurns of the traits of the vassal (added by this mod): no demand while it waits
+								// iTributeDemandTurns of the traits of the vassal (added by Trait Workshop): no demand while it waits
 								if (GET_TEAM(GET_PLAYER((PlayerTypes)iI).getTeam()).isVassal(getTeam()) && !GET_PLAYER((PlayerTypes)iI).isTributeDemandWaiting())
 								{
 									iBestValue = 0;
@@ -12369,7 +11750,7 @@ void CvPlayerAI::AI_doDiplo()
 									{
 										// Only a bonus the vassal can trade to us: with a trade network between us and not obsolete, as
 										// the demand of a human master (CvDLLButtonPopup::launchVassalDemandTributePopup). Without it the
-										// deal of a human vassal was void (CvDeal::verify) and refusing it meant war (changed by this mod)
+										// deal of a human vassal was void (CvDeal::verify) and refusing it meant war (changed by Trait Workshop)
 										setTradeItem(&item, TRADE_RESOURCES, iJ);
 										if (GET_PLAYER((PlayerTypes)iI).canTradeItem(getID(), item) && getNumAvailableBonuses((BonusTypes)iJ) == 0)
 										{
@@ -12400,16 +11781,15 @@ void CvPlayerAI::AI_doDiplo()
 												{
 													gDLL->getInterfaceIFace()->addPopup(pInfo, (PlayerTypes)iI);
 													abContacted[GET_PLAYER((PlayerTypes)iI).getTeam()] = true;
-													GET_PLAYER((PlayerTypes)iI).setTributeDemanded();	// added by this mod
+													GET_PLAYER((PlayerTypes)iI).setTributeDemanded();	// added by Trait Workshop
 												}
 											}
 										}
 										else
 										{
 											GC.getGameINLINE().implementDeal(getID(), ((PlayerTypes)iI), &ourList, &theirList);
-											GET_PLAYER((PlayerTypes)iI).setTributeDemanded();	// added by this mod
+											GET_PLAYER((PlayerTypes)iI).setTributeDemanded();	// added by Trait Workshop
 										}
-
 									}
 								}
 
@@ -12428,7 +11808,7 @@ void CvPlayerAI::AI_doDiplo()
 
 													for (iJ = 0; iJ < pLoopCity->getNumCityPlots(); iJ++)
 													{
-														pLoopPlot = plotCity(pLoopCity->getX_INLINE(), pLoopCity->getY_INLINE(), iJ);
+														pLoopPlot = GC.getMapINLINE().plotCityForUnits(pLoopCity->getOwnerINLINE(), pLoopCity->getX_INLINE(), pLoopCity->getY_INLINE(), iJ);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 														if (pLoopPlot != NULL)
 														{
@@ -12551,7 +11931,7 @@ void CvPlayerAI::AI_doDiplo()
 														{
 															if (GET_TEAM((TeamTypes)iTeam).isAlive())
 															{
-															if (iTeam != getTeam() && iTeam != eMasterTeam && atWar(getTeam(), (TeamTypes)iTeam) && !atWar(eMasterTeam, (TeamTypes)iTeam))
+															if (iTeam != getTeam() && iTeam != eMasterTeam && atWar(getTeam(), (TeamTypes)iTeam) && !atWar(eMasterTeam, (TeamTypes)iTeam) && !GET_TEAM(getTeam()).isMasterAtWar((TeamTypes)iTeam))	// isMasterAtWar added by Trait Workshop
 															{
 																if (GET_TEAM(eMasterTeam).AI_declareWarTrade((TeamTypes)iTeam, getTeam(), false) != NO_DENIAL)
 																{
@@ -13158,6 +12538,10 @@ void CvPlayerAI::AI_doDiplo()
 											}
 										}
 									}
+
+									AI_doNonAggressionDiplo((PlayerTypes)iI, abContacted);	// iNonAggressionTurns of the traits (added by Trait Workshop)
+									AI_doHireWarDiplo((PlayerTypes)iI);	// HireWar of the traits (added by Trait Workshop)
+									AI_doMarriageDiplo((PlayerTypes)iI, abContacted);	// Marriage of the traits (added by Trait Workshop)
 
 									if (!(GET_PLAYER((PlayerTypes)iI).isHuman()) || (GET_TEAM(getTeam()).getLeaderID() == getID()))
 									{
@@ -13826,7 +13210,7 @@ int CvPlayerAI::AI_eventValue(EventTypes eEvent, const EventTriggeredData& kTrig
 
 	int iNumCities = getNumCities();
 	CvCity* pCity = getCity(kTriggeredData.m_iCityId);
-	CvPlot* pPlot = GC.getMapINLINE().plot(kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY);
+	CvPlot* pPlot = GC.getMapINLINE().plotINLINE(kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY);
 	CvUnit* pUnit = getUnit(kTriggeredData.m_iUnitId);
 
 	int iHappy = 0;
@@ -14057,7 +13441,7 @@ int CvPlayerAI::AI_eventValue(EventTypes eEvent, const EventTriggeredData& kTrig
 		iValue += kEvent.getFoodPercent() / 4;
 		iValue += kEvent.getPopulationChange() * 30;
 		iValue -= kEvent.getRevoltTurns() * (12 + iCityPopulation * 16);
-		iValue -= (kEvent.getHurryAnger() * 6 * GC.getDefineINT("HURRY_ANGER_DIVISOR") * GC.getGameSpeedInfo(GC.getGameINLINE().getGameSpeedType()).getHurryConscriptAngerPercent()) / 100;
+		iValue -= (kEvent.getHurryAnger() * 6 * getRuleValue(TRAIT_RULE_HURRY_ANGER_DIVISOR) * GC.getGameSpeedInfo(GC.getGameINLINE().getGameSpeedType()).getHurryConscriptAngerPercent()) / 100;	// RuleChanges of the traits (changed by Trait Workshop)
 		iValue += kEvent.getHappyTurns() * 10;
 		iValue += kEvent.getCulture() / 2;
 	}
@@ -14072,7 +13456,7 @@ int CvPlayerAI::AI_eventValue(EventTypes eEvent, const EventTriggeredData& kTrig
 		iValue += (kEvent.getFood() * iNumCities);
 		iValue += (kEvent.getFoodPercent() * iNumCities) / 4;
 		iValue += (kEvent.getPopulationChange() * iNumCities * 40);
-		iValue -= (iNumCities * kEvent.getHurryAnger() * 6 * GC.getDefineINT("HURRY_ANGER_DIVISOR") * GC.getGameSpeedInfo(GC.getGameINLINE().getGameSpeedType()).getHurryConscriptAngerPercent()) / 100;
+		iValue -= (iNumCities * kEvent.getHurryAnger() * 6 * getRuleValue(TRAIT_RULE_HURRY_ANGER_DIVISOR) * GC.getGameSpeedInfo(GC.getGameINLINE().getGameSpeedType()).getHurryConscriptAngerPercent()) / 100;	// RuleChanges of the traits (changed by Trait Workshop)
 		iValue += iNumCities * kEvent.getHappyTurns() * 10;
 		iValue += iNumCities * kEvent.getCulture() / 2;
 	}
@@ -14367,43 +13751,6 @@ EventTypes CvPlayerAI::AI_chooseEvent(int iTriggeredId) const
 	int iBestValue;
 
 	return AI_chooseEventAndValue(iTriggeredId, iBestValue);
-}
-
-// AI_chooseEvent with the value of the choice (added by this mod): bIgnoreEvents of the traits, see CvPlayer::trigger
-EventTypes CvPlayerAI::AI_chooseEventAndValue(int iTriggeredId, int& iBestValue) const
-{
-	iBestValue = -MAX_INT;
-
-	EventTriggeredData* pTriggeredData = getEventTriggered(iTriggeredId);
-	if (NULL == pTriggeredData)
-	{
-		return NO_EVENT;
-	}
-
-	CvEventTriggerInfo& kTrigger = GC.getEventTriggerInfo(pTriggeredData->m_eTrigger);
-
-	EventTypes eBestEvent = NO_EVENT;
-
-	for (int i = 0; i < kTrigger.getNumEvents(); i++)
-	{
-		int iValue = -MAX_INT;
-		if (kTrigger.getEvent(i) != NO_EVENT)
-		{
-			CvEventInfo& kEvent = GC.getEventInfo((EventTypes)kTrigger.getEvent(i));
-			if (canDoEvent((EventTypes)kTrigger.getEvent(i), *pTriggeredData))
-			{
-				iValue = AI_eventValue((EventTypes)kTrigger.getEvent(i), *pTriggeredData);
-			}
-		}
-
-		if (iValue > iBestValue)
-		{
-			iBestValue = iValue;
-			eBestEvent = (EventTypes)kTrigger.getEvent(i);
-		}
-	}
-
-	return eBestEvent;
 }
 
 void CvPlayerAI::AI_doSplit()
@@ -15741,7 +15088,7 @@ int CvPlayerAI::AI_countDeadlockedBonuses(CvPlot* pPlot) const
                             //look for a city site within a city radius
                             for (iI = 0; iI < calculateNumCityPlots(getNextCityRadius()); iI++)
                             {
-                                pLoopPlot2 = plotCity(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), iI);
+                                pLoopPlot2 = GC.getMapINLINE().plotCityForUnits(getID(), pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
                                 if (pLoopPlot2 != NULL)
                                 {
                                     //canFound usually returns very quickly
@@ -16011,7 +15358,7 @@ int CvPlayerAI::AI_goldToUpgradeAllUnits(int iExpThreshold) const
 	return iTotalGold;
 }
 
-// eGiver (added by this mod): the player who gives the gold. Deals/iGoldValueModifier of its traits raises the value
+// eGiver (added by Trait Workshop): the player who gives the gold. Deals/iGoldValueModifier of its traits raises the value
 int CvPlayerAI::AI_goldTradeValuePercent(PlayerTypes eGiver) const
 {
 	int iValue = 2;
@@ -16129,7 +15476,7 @@ void CvPlayerAI::AI_calculateAverages() const
 			FAssert(m_aiAverageCommerceMultiplier[iI] > 0);	
 		}
 		m_iAverageGreatPeopleMultiplier /= iTotalPopulation;
-		// 0 when every city has -100% or less (SPECIALIST_HAN_FEIZI in the only city): the callers check it (added by this mod)
+		// 0 when every city has -100% or less (SPECIALIST_HAN_FEIZI in the only city): the callers check it (added by Trait Workshop)
 		FAssert(m_iAverageGreatPeopleMultiplier >= 0);
 	}
 	else
@@ -16165,7 +15512,7 @@ void CvPlayerAI::AI_calculateAverages() const
 		for (iI = 0; iI < NUM_COMMERCE_TYPES; iI++)
 		{
 			iExtraCommerce +=((pLoopCity->getSpecialistPopulation() + pLoopCity->getNumGreatPeople()) * getSpecialistExtraCommerce((CommerceTypes)iI));
-			iExtraCommerce += pLoopCity->getSpecialistTypeExtraCommerce((CommerceTypes)iI);	// SpecialistCommerceChanges: added by this mod
+			iExtraCommerce += pLoopCity->getSpecialistTypeExtraCommerce((CommerceTypes)iI);	// SpecialistCommerceChanges: added by Trait Workshop
 			iExtraCommerce += (pLoopCity->getBuildingCommerce((CommerceTypes)iI) + pLoopCity->getSpecialistCommerce((CommerceTypes)iI) + pLoopCity->getReligionCommerce((CommerceTypes)iI) + getFreeCityCommerce((CommerceTypes)iI));
 		}
 		iTotalCommerce += iExtraCommerce;
@@ -16787,7 +16134,7 @@ bool CvPlayerAI::AI_advancedStartPlaceCity(CvPlot* pPlot)
 	{
 		if (iI != CITY_HOME_PLOT)
 		{
-			CvPlot* pLoopPlot = plotCity(pPlot->getX_INLINE(), pPlot->getY_INLINE(), iI);
+			CvPlot* pLoopPlot = GC.getMapINLINE().plotCityForUnits(getID(), pPlot->getX_INLINE(), pPlot->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 			if ((pLoopPlot != NULL) && (pLoopPlot->getWorkingCity() == pCity))
 			{
 				if (pLoopPlot->getImprovementType() != NO_IMPROVEMENT)
@@ -16816,7 +16163,7 @@ bool CvPlayerAI::AI_advancedStartPlaceCity(CvPlot* pPlot)
 					ImprovementTypes eImprovement = (ImprovementTypes)GC.getBuildInfo(eBuild).getImprovement();
 					if (eImprovement != NO_IMPROVEMENT)
 					{
-						CvPlot* pLoopPlot = plotCity(pCity->getX_INLINE(), pCity->getY_INLINE(), iI);
+						CvPlot* pLoopPlot = GC.getMapINLINE().plotCityForUnits(pCity->getOwnerINLINE(), pCity->getX_INLINE(), pCity->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 						if ((pLoopPlot != NULL) && (pLoopPlot->getImprovementType() != eImprovement))
 						{
 							eBestImprovement = eImprovement;
@@ -17982,6 +17329,7 @@ ReligionTypes CvPlayerAI::AI_chooseReligion()
 			aeReligions.push_back((ReligionTypes)iReligion);
 		}
 	}
+	AI_removeDislikedReligions(aeReligions);	// DislikedReligions of the leader (added by Trait Workshop)
 
 	if (aeReligions.size() > 0)
 	{

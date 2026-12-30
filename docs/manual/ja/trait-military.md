@@ -147,6 +147,25 @@
 - 生産の速さ（`iMilitaryProductionModifier` など）とは別の値。
 - 説明文は、たとえば「ユニットの生産コスト -20%」。
 
+### TraitInfo/BuildingCosts（v3）
+
+- 値: `<BuildingCost>` のリスト。それぞれに `BuildingType` と `iCost`（1 以上）。省略可。
+- 志向を持つプレイヤーには、その建物の生産コストが `iCost`（標準の速度の値）になる。元のコストより安くも高くもできる。複数の志向にあるときは、いちばん安い値。
+- 自分のコストがない建物（`iCost` が -1。企業の本社・聖廟・アカデミー・士官学校など、偉人が建てるもの）も、生産で建設できるようになる。偉人で建てる方法もそのまま使える。
+- 技術・資源・宗教・数の制限などの条件は変わらない。企業の本社なら、技術と、都市にその企業の資源が要る。
+- ゲーム速度などの補正と `iBuildingCostModifier` は、そのあとにかかる。企業の本社は世界遺産の扱いなので、遺産の生産の補正も効く。
+- 説明文は、たとえば「生産力 600 で建設できる: シリアル・ミル, …」。コストのない建物のペディアにも、建設できる志向が出る。
+- Python: `CvTraitInfo.getBuildingProductionCost(iBuilding)`（なければ 0）、`CyPlayer.getBuildingProductionCost(iBuilding)`（建設できなければ -1）。
+
+```xml
+<BuildingCosts>
+	<BuildingCost>
+		<BuildingType>BUILDING_ACADEMY</BuildingType>
+		<iCost>240</iCost>
+	</BuildingCost>
+</BuildingCosts>
+```
+
 ## 徴兵と維持費
 
 ### TraitInfo/Conscription
@@ -176,7 +195,7 @@
 
 ### TraitInfo/bMilitaryFoodProduction
 
-- 値: 真偽。社会制度のタグの志向版。余剰の食料を軍事ユニットの生産に回す。ゲーム開始時に適用（開始時）。
+- 値: 真偽。社会制度のタグの志向版。余剰の食料を軍事ユニットの生産に回す。ゲーム開始時に適用（開始時）。ほかのユニット・建物・世界遺産・プロジェクトに回すのは `FoodProduction`（[trait-rules.md](trait-rules.md)）。
 
 ### TraitInfo/iBaseFreeUnits、iBaseFreeMilitaryUnits、iFreeUnitsPopulationPercent、iFreeMilitaryUnitsPopulationPercent、iGoldPerUnit、iGoldPerMilitaryUnit、iCorporationMaintenanceModifier、iMaintenanceModifier
 
@@ -234,6 +253,36 @@
 		<iLimit>50</iLimit>
 	</EnemyAttrition>
 </Borders>
+```
+
+### TraitInfo/Siege（v3）
+
+敵の都市を囲み、飢えさせて開城させる。都市の周囲 8 タイルを軍と船でふさぐと、包囲になる。
+
+| タグ | 省略時 | 意味 |
+|---|---|---|
+| `iMaxGap` | 1 | 続けて空いていてよいタイルの数。1 なら、平地の都市は 1 つおきに 4 タイルをふさげば足りる。0 なら、8 タイルすべて。 |
+| `iFoodPercent` | 0 | 包囲された都市に入る食料（%）。0 なら、まったく入らない。 |
+| `iSurrenderTurns` | 5 | 食料が尽きてから開城するまでのターン数。ゲーム速度で伸び縮みする。0 なら、開城しない。 |
+| `iGarrisonDamage` | 10 | 食料が尽きたあと、守備隊が毎ターン失う HP（最大 HP の %）。 |
+| `iGarrisonDamageLimit` | 90 | 守備隊のダメージの上限（最大 HP の %）。100 なら、飢えで死ぬこともある。 |
+
+- ふさがれたタイルになるのは、都市の持ち主と戦争中のユニット（味方の文明のものも）がいるタイル、船が海上封鎖している海、山などの通行不能のタイル、湖、地図の端。海のタイルは船でふさぐ。
+- 囲む側の陸の戦闘ユニットが、少なくとも 1 体は要る。
+- 包囲された都市は、都市のタイルでしか働けず、中のユニットは回復しない。食料が尽きると、人口が毎ターン 1 減る。
+- 開城すると、守備隊は解散する。都市は征服したことになるが、残った人口と建造物は減らない。周囲で一番強いユニットが入城する。
+- 囲みに `iMaxGap` を超える穴が開くと包囲が解け、ターン数は 0 に戻る。都市の持ち主は、自分のターンのうちに破ればよい。
+- 都市にマウスを重ねると、包囲している文明と、開城までのターン数が出る。志向を持つプレイヤーには、戦争中の敵の都市に、あといくつ空いているかも出る。
+- 複数の志向が持つときは、一番早く開城する志向の値をまとめて使う。
+- **AI:** 志向を持つ AI は、強攻できない都市の周囲に軍を分けて待つ。包囲された AI は、守備隊が打って出る。
+- Python: `CvTraitInfo.isSiege()`、`getSiegeMaxGap()`、`getSiegeFoodPercent()`、`getSiegeSurrenderTurns()`、`getSiegeGarrisonDamage()`、`getSiegeGarrisonDamageLimit()`、`CyCity.getBesieger()`（なければ -1）、`CyCity.getSiegeTurns()`、`CyCity.getSiegeTurnsLeft()`（開城しないなら -1）、`CyCity.getSiegeGap()`。
+
+```xml
+<Siege>
+	<iMaxGap>1</iMaxGap>
+	<iSurrenderTurns>5</iSurrenderTurns>
+	<iGarrisonDamage>10</iGarrisonDamage>
+</Siege>
 ```
 
 ### TraitInfo/iEnemyWarWearinessModifier
@@ -307,6 +356,51 @@
 - 学ぶとメッセージが出る。
 - Python: `CyPlayer.isConquestLearnUniqueUnits()`、`isConquestLearnUniqueBuildings()`、`getLearnedUnit(eUnitClass)`、`getLearnedBuilding(eBuildingClass)`（なければ -1）。
 
+### Conquest/Knowledge（v3）
+
+征服した都市から、相手の文明の技術か、研究を得る。1 つの都市につき 1 回。
+
+| タグ | 省略時 | 意味 |
+|---|---|---|
+| `bTech` | 1 | 相手が知っていて、自分が今すぐ研究できる技術（前提技術がそろったもの）を 1 つ得る。2 つ以上あれば、画面で選ぶ。AI は残りの研究が一番多いもの。 |
+| `bTechFromBarbarians` | 0 | 1 なら、蛮族の都市からも技術を得る。0 なら、蛮族の都市から得るのは研究だけ。 |
+| `iResearchPerPopulation` | 20 | 得られる技術がないとき: 征服する前の人口 1 につき得る研究。ゲーム速度で伸縮する。 |
+| `iResearchBuildingCostPercent` | 20 | 得られる技術がないとき: 残った建造物の費用（`iCost`）の合計のうち、研究になる %。ゲーム速度で伸縮する。 |
+| `iResearchCulturePercent` | 10 | 得られる技術がないとき: 都市にある文化（全プレイヤーの合計）のうち、研究になる %。 |
+
+```xml
+<Conquest>
+	<Knowledge>
+		<bTech>1</bTech>
+		<iResearchPerPopulation>20</iResearchPerPopulation>
+		<iResearchBuildingCostPercent>20</iResearchBuildingCostPercent>
+		<iResearchCulturePercent>10</iResearchCulturePercent>
+	</Knowledge>
+</Conquest>
+```
+
+- 一度でも持ったことのある都市からは、何も得ない（自分が建てた都市、前に征服した都市、取引や文化で手に入れた都市）。
+- 都市を破壊しても得る。`Siege` で開城した都市は建造物がすべて残るので、研究が増える。
+- 研究は、研究中の技術に入る。
+- 技術を得なくする（研究だけにする）なら、`bTech` を 0 にする。
+- 他国の都市のマウスオーバーに、得られるものが出る。
+- 複数の志向が持つときは、数値を足し、真偽はどれか 1 つで有効。
+- **AI:** 技術か研究を多く得られる都市を、優先して狙う。
+- Python: `CvTraitInfo.isConquestKnowledge()`、`isConquestTech()`、`isConquestTechFromBarbarians()`、`getConquestResearchPerPopulation()`、`getConquestResearchBuildingCostPercent()`、`getConquestResearchCulturePercent()`。
+
+### Conquest/bLearnFromVassals、bStackUniques
+
+- 値: 真偽（v3）。`bLearnUniqueUnits`・`bLearnUniqueBuildings` と一緒に書く。
+- `bLearnFromVassals`: ほかの文明が属国になったときも、その文明の固有を学ぶ（降伏、平和的な属国化、独立させた自分の植民地）。属国が離れても失わない。
+- `bStackUniques`: 学んだ固有を、自国の固有や先に学んだ固有と**並べて**使う。
+  - 自国の固有があるか、すでに学んだ種類では、新しい固有が追加され、どちらも作れる。固有のない種類で最初に学んだものは、これまでどおり普通のものと替わる。
+  - 同じ種類の固有建造物が、1 つの都市に並んで建つ。効果は足される。ほかの建物の前提の数では、都市ごとに 1 つと数える。社会制度などの、種類ごとの幸福と衛生は、1 つにだけ付く。
+  - 世界遺産・チーム遺産・国家遺産は並ばない。
+  - 都市を取られると、並んだ建物は相手の建物 1 つにまとまる。
+  - 志向を失うと、並べた固有は作れなくなる（建ったものは残る）。
+- AI は、生産するものを選ぶときに、並べた固有も比べる。
+- Python: `CyPlayer.isLearnFromVassals()`、`isStackUniques()`、`getNumTrainableUnits()`、`getTrainableUnit(i)`、`getNumConstructableBuildings()`、`getConstructableBuilding(i)`。`i` は種類の番号で、種類の数から先が並べた固有（なければ -1）。都市画面を変えた Mod では、`getCivilizationUnit(i)` の代わりにこれを使うと、並べた固有も一覧に出る。
+
 ### Conquest/bHeal
 
 - 値: 真偽。
@@ -364,9 +458,9 @@
 ### TraitInfo/TraitGain/OnFriendly
 
 - 値: `bAll`（省略できる。既定 0）を持つノード。ノードがあればオン。
-- 自分のターンの初めに、出会っている AI のプレイヤー（生存・人間でない・蛮族でない）のうち、自分への本当の態度が親密のもの（同じチーム・属国の自動の「親密」は含まない）から、その指導者と文明の基本志向のうち自分が持っていないものを得る。`bAll` が 0 なら 1 つをランダムに、1 ならすべて。
-- **1 人の AI につき 1 回だけ**。親密になった時点で印を付け、いったん親密でなくなって再び親密になっても、もう得ない。候補がすべて重複していて何も得なかったときも印を付ける。
-- すでに親密な AI がいる状態でこの志向を得ると、次のターンの初めに得る。
+- 自分のターンの初めに、出会っている AI のプレイヤー（生存・人間でない・蛮族でない）のうち、自分への本当の態度が「親しみを感じている」のもの（同じチーム・属国が自動でそうなる分は含まない）から、その指導者と文明の基本志向のうち自分が持っていないものを得る。`bAll` が 0 なら 1 つをランダムに、1 ならすべて。
+- **1 人の AI につき 1 回だけ**。「親しみを感じている」になった時点で印を付け、いったん下がって再び上がっても、もう得ない。候補がすべて重複していて何も得なかったときも印を付ける。
+- 態度がすでに「親しみを感じている」の AI がいる状態でこの志向を得ると、次のターンの初めに得る。
 - 複数の志向が持つ場合、どれかが `bAll` 1 ならすべて。
 - 本人にメッセージが出る（たとえば「徳川家康と親密になり、攻撃志向を得ました！」）。
 - Python: `CvTraitInfo.isGainTraitsOnFriendly()`、`isGainTraitsOnFriendlyAll()`、`CyPlayer.isFriendlyTraitGainedFrom(ePlayer)`。

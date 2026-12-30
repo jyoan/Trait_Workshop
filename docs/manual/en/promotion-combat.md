@@ -24,6 +24,10 @@ All of these values are in percent (int).
 |---|---|
 | `iInBorders` | The unit stands on a tile of its own territory (the owner of the tile is the owner of the unit). The tile of the unit itself is used, for an attack too. |
 | `iOverseas` | The unit stands on a tile in a region (area) that is different from that of the capital of its owner. Open ocean belongs to no region, so it is not overseas. The tile of the unit itself is used, for an attack too. |
+| `iForeignTerritory` | The unit stands on a tile of another team's territory. Tiles with no owner do not count. The tile of the unit itself is used, for an attack too. |
+| `iFlatland` | The battle is on open flat land: a tile that is no hill, mountain or water and has no forest or jungle (no feature with a defense bonus). A city on flat land counts. The tile that is attacked (the one of the defender) is used, for both sides, as for `iHillsAttack` and `iHillsDefense` of the base game. Negative values of those two make a unit weak on hills. |
+| `iCoastal` (v3) | A land unit on land beside the sea (a port too), or a ship in coastal waters. Not in lakes or in the ocean. On any coast, whoever owns it. The tile of the unit itself is used, for an attack too. Not for air units. |
+| `iFlatlandWithdrawal` (v3) | Not strength: it is added to the withdrawal chance, only when the unit **attacks** an enemy on open flat land (as for `iFlatland`). The total goes up to 90%. To give experience or something else on a withdrawal, use `OnWithdraw` of the [Actions](actions.md) of the promotion. |
 | `iAnarchy` | While the owner is in anarchy. |
 | `iGoldenAge` | While the owner is in a golden age. |
 | `iGoldenAgeAdvantage` | The owner is in a golden age and the player of the opponent is not (a barbarian never has a golden age, so it is always so). It is a different tag from `iGoldenAge`. |
@@ -36,11 +40,13 @@ All of these values are in percent (int).
 | Tag | Meaning |
 |---|---|
 | `iOtherReligion` | The owner has a state religion and the civilization of the opponent has a different one. No state religion also counts as different, so it works against barbarians. |
+| `iBarbarian` (v3) | The opponent is a barbarian (animals too). It is added to the bonus against barbarians of the difficulty level. |
 | `iStateReligionCityAttack` | Attacking a city where the owner's state religion has spread. It is a city attack modifier (the same place as `iCityAttack`). Nothing happens if the owner has no state religion. |
 | `iConqueredCityAttack` | Attacking a city whose original owner (the civilization that founded it) is not its present owner. It is a city attack modifier. It works for a city that was founded by you and taken from you, and also for a city taken by other civilizations in their war. |
 | `iStrongerEnemy` | The opponent is a civilization with greater military power than the owner (the power shown in the game information screen). A team of barbarians does not count. |
 | `iFormerMaster` | The opponent is a present or former master (suzerain) of the owner's team. A vassal cannot be at war with its master, so in practice it is a former master. The master is remembered when the state of vassal ends (independence, the end of surrender, liberation) and is kept for the rest of the game. Older saved games have no record. |
 | `iRevenge` | The opponent is a player who has at some time conquered a city of the owner (by conquest; taking the city back does not remove the record). |
+| `iJustWar` (v3) | Added for each cause in a just war against the enemy. The trait node `JustWar` ([trait-diplomacy.md](trait-diplomacy.md)) says what a cause is, so it does nothing if the owner has no such trait. It does not work against units that hide their nationality (they count as barbarians). |
 
 All of these are percent (int). The war weariness against the opponent is in the next section.
 
@@ -187,4 +193,28 @@ For a flat change of the base strength by a resource, see `BonusAffinities` in `
 	<iRearPercent>20</iRearPercent>
 	<iMaxUnitsPerPlot>1</iMaxUnitsPerPlot>
 </Encirclement>
+```
+
+## ConditionalCombat/Facing
+
+- Value: a node with `iFrontPercent`, `iSidePercent` and `iRearPercent` (all ints in percent, may be negative, default 0) (v3).
+- When the unit defends, its strength depends on the direction the attacker comes from.
+  - The **front** (the tile the unit looks at and the two beside it): `iFrontPercent`
+  - The **sides** (2 tiles): `iSidePercent`
+  - The **rear** (3 tiles): `iRearPercent`
+- It does not work when the unit attacks, and not in a city. It works in a fort. An attack from a tile that is not adjacent does not count.
+- A unit looks in the direction of its last move. A unit that attacked looks at its enemy. A new unit looks south.
+- A unit with this tag that is attacked turns to its attacker **after the combat**. So one unit can attack to make it turn, and another one can strike it from behind.
+- In a stack, the strongest unit with this modifier included defends. Units that look in different directions protect each other from an encirclement.
+- A unit with this tag has the button "Turn". Press it and pick a tile: the selected units look in that direction. It takes all their movement points, so they do not heal or fortify in that turn.
+- For a selected unit, the front tiles are green and the rear tiles are red. The text of a unit shows its front, such as "front: Northeast" (also for the enemy units that you can see).
+- **AI:** at the end of its turn it turns its units to the enemies near them, and the units of a stack look at different sides. Its attacks use the rear through the combat odds. The tag gives a promotion no value for the AI: write `iAIWeight` if you want the AI to choose it.
+- With several promotions, the values are summed.
+- Python: `CvPromotionInfo.getFacingFrontPercent()`, `getFacingSidePercent()`, `getFacingRearPercent()`, `CyUnit.isFacingCombat()`, `getFacingCombatPercent(pFrom)` (the tile of the attacker), `turnTo(eDirection)`.
+
+```xml
+<Facing>
+	<iFrontPercent>50</iFrontPercent>
+	<iRearPercent>-50</iRearPercent>
+</Facing>
 ```

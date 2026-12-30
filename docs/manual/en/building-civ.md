@@ -1,10 +1,10 @@
-# Building and civilization tags
+# Building, civilization and leader tags
 
-Tags this mod adds to `BuildingInfo` in `CIV4BuildingInfos.xml` (the schema is `CIV4BuildingsSchema.xml`) and to `CivilizationInfo` in `CIV4CivilizationInfos.xml` (the schema is `CIV4CivilizationsSchema.xml`). Every tag is optional. Write the tags in the order of the schema. Several of them are tags that also exist in traits or civics; where that is so, it is noted.
+Tags this mod adds to `BuildingInfo` in `CIV4BuildingInfos.xml` (the schema is `CIV4BuildingsSchema.xml`), to `CivilizationInfo` in `CIV4CivilizationInfos.xml` and to `LeaderHeadInfo` in `CIV4LeaderHeadInfos.xml` (the schema of both is `CIV4CivilizationsSchema.xml`). Every tag is optional. Write the tags in the order of the schema. Several of them are tags that also exist in traits or civics; where that is so, it is noted.
 
 A building has an effect only while it is not obsolete, unless it says otherwise. "A building of the class" means any building of the building class, so a unique building counts too.
 
-Related tags are in other chapters: the building tags for founding and conquering cities (`iNewCityPopulation`, `bNewCityStateReligion`, `NewCityCultureLevel`, `iOccupationTimeModifier`) are described with the trait tags in `trait-cities.md`; `FreeTraits` of a building is in `improvement-civic.md`; `CityPrereqs` has the same tags for units (`unit.md`).
+Related tags are in other chapters: the building tags for founding and conquering cities (`iNewCityPopulation`, `bNewCityStateReligion`, `NewCityCultureLevel`, `iOccupationTimeModifier`, `iOccupationTimeModifierPerCity`) are described with the trait tags in `trait-cities.md`; `FreeTraits` of a building is in `improvement-civic.md`; `CityPrereqs` has the same tags for units (`unit.md`).
 
 ## Buildings
 
@@ -84,6 +84,27 @@ Related tags are in other chapters: the building tags for founding and conquerin
 		</CommerceChanges>
 	</GlobalBuildingExtraCommerce>
 </GlobalBuildingExtraCommerces>
+```
+
+### BuildingInfo/FeatureYieldChanges (v3)
+
+- Value: a list of `<FeatureYieldChange>`, each with `<FeatureType>` and `<YieldChanges>` (in the order food, production, commerce; negative values are allowed).
+- The tiles with that feature (forest and so on) in the radius of the city with this building give more yield. It works as `RiverPlotYieldChanges` of the base game does for river tiles: the city gets the yield of the tiles that its citizens work. Impassable tiles are left out. An obsolete building has no effect.
+- When a tile is in the radius of two cities, only the buildings of the city that the tile is assigned to count. The effect adds to `FeatureEffects/YieldChangeList` of the traits.
+- The AI values the building more for each tile with the feature in the city radius. Whether its workers chop a forest does not change.
+- The text shows "Forest Tiles: +1[production]".
+- Python: `CvBuildingInfo.isFeatureYieldChange()`, `getFeatureYieldChange(iFeature, iYield)`, `CyCity.getFeaturePlotYield(eFeature, eYield)`.
+
+```xml
+<FeatureYieldChanges>
+	<FeatureYieldChange>
+		<FeatureType>FEATURE_FOREST</FeatureType>
+		<YieldChanges>
+			<iYield>0</iYield>
+			<iYield>1</iYield>
+		</YieldChanges>
+	</FeatureYieldChange>
+</FeatureYieldChanges>
 ```
 
 ### Building effects that grow
@@ -231,9 +252,22 @@ For a condition that is checked during production: if the city stops meeting it 
 </PrereqOrCivics>
 ```
 
-### BuildingInfo/PyOnBuilt, PyOnBeginTurn
+#### BuildingInfo/bPrereqMetAllCivs (v3)
 
-- Value: a Python expression (a hook).
+- Value: boolean. The player can start the building only after meeting every civilization that is still alive.
+- The barbarians and the civilizations that are gone do not count. Vassals do.
+- It is checked only when the building is put into the production queue. A new civilization (such as a freed colony) that appears after that does not remove the building from the queue.
+- While the condition is not met, the text shows "There are civilizations you have not met yet". It does not show how many or which ones.
+- Python: `CvBuildingInfo.isPrereqMetAllCivs()`, `CyTeam.hasMetAllCivs()`.
+
+```xml
+<bPrereqMetAllCivs>1</bPrereqMetAllCivs>
+```
+
+### BuildingInfo/PyOnBuilt, PyOnBeginTurn, PyOnCityAcquired, PyOnCityLost (v3)
+
+- Value: a Python expression (a hook). The same events can be written without Python as `Actions` ([actions.md](actions.md#the-events-of-buildings-techs-and-civics)).
+- `PyOnCityAcquired` / `PyOnCityLost`: when the player gets / loses a city that has the building (conquest, trade, culture). Names: `pCity` (the city of the new owner), `pPlayer`, `eBuilding`, and `iOldOwner` (`iNewOwner` for the loss), `bConquest`, `bTrade`.
 - `PyOnBuilt`: when a city completes the building by production (not for free buildings, events or buildings that Python placed).
 - `PyOnBeginTurn`: every turn, for each city that has the building (not obsolete), before growth and production. Once for each kind of building in the city.
 - The names you can use: `pCity`, `pPlayer` (the owner) and `eBuilding`. Do not delete the city in a hook. A hook is not called in the World Builder.
@@ -291,6 +325,7 @@ The start position of each player is the tile where a city is the most valuable 
 |---|---|---|
 | `iStartBiasCoastal` | `iCoastal` | The start tile touches the ocean (not a lake; `MIN_WATER_SIZE_FOR_OCEAN`). |
 | `iStartBiasRiver` | `iRiver` | The start tile is next to a river. |
+| `iStartBiasLake` | `iLake` | For each lake tile in the city area (the 21 tiles of the default radius). Lakes and the coast of the sea have the same terrain (`TERRAIN_COAST`), so `StartBiasTerrains` cannot tell them apart. |
 | `StartBiasTerrains`: `<StartBiasTerrain>` (`<TerrainType>`, `<iStartBias>`) | `Terrains`: `<StartBiasTerrain>` | For each such tile in the city area (the 21 tiles of the default radius). |
 | `StartBiasFeatures`: `<StartBiasFeature>` (`<FeatureType>`, `<iStartBias>`) | `Features`: `<StartBiasFeature>` | The same, for features. |
 | `StartBiasBonuses`: `<StartBiasBonus>` (`<BonusType>`, `<iStartBias>`) | `BonusBiases`: `<StartBiasBonus>` | The same, for resources. (The trait uses `BonusBiases` because `Bonuses` is already the name of an element of `NoObsolescence`.) |
@@ -324,4 +359,70 @@ And in a trait:
 		</StartBiasTerrain>
 	</Terrains>
 </StartBias>
+```
+
+## Leaders
+
+### LeaderHeadInfo/DislikedCivics, DislikedReligions, BonusPreferences
+
+What a leader likes and dislikes when the AI plays it (v3): civics and religions it dislikes, and resources it likes or dislikes. Write them after `FavoriteReligion`, in this order. They do nothing for a leader that a human plays.
+
+The items of the three lists are `<DislikedCivic>`, `<DislikedReligion>` and `<BonusPreference>`. They have the same form.
+
+| Tag | Type | Default | Meaning |
+|---|---|---|---|
+| `CivicType`, `ReligionType`, `BonusType` | name | (required) | The civic, the religion or the resource. |
+| `iAttitude` | int | 0 | Added to the attitude of this leader toward a player that uses the civic, has the state religion or has the resource. Negative for a dislike. |
+| `iValuePercent` | int (%) | 100 | How much it is worth to this leader: 50 is half, 200 is double, 0 is worth nothing (a negative number counts as 0). |
+
+When the attitude is added:
+
+- Civic: while the other player uses it and this leader does not. A unique civic (`ReplacedCivic`) counts as the civic it replaces.
+- Religion: while it is the state religion of the other player and not of this leader.
+- Resource: while a city of the other player has it (a traded resource too). It does not matter whether this leader has it.
+- The breakdown of the attitude shows a line for each item, for example "-2: They use a civic we dislike (Slavery)".
+- An attitude of 3 or more is Pleased, 10 or more Friendly, -3 or less Annoyed, -10 or less Furious. For one item, -1 to -4 is a good size.
+
+What the value changes:
+
+- Civic: the value when the AI chooses its civics.
+- Religion: the value when the AI chooses its state religion. The AI also avoids founding it, unless no other religion is left.
+- Resource: the price in a trade, the choice of city sites, the order in which the workers connect resources and so on. The AI does not avoid a disliked resource, it only thinks less of it.
+
+The page of the leader in the Civilopedia lists them under the traits. With the game option "Random Personalities", the leader has the likes and dislikes of the leader whose personality it got.
+
+Python: `CvLeaderHeadInfo.getNumPreferences(iList)`, `getPreferenceType(iList, i)`, `getPreferenceAttitude(iList, i)`, `getPreferenceValuePercent(iList, iType)`. `iList` is 0 for the disliked civics, 1 for the disliked religions and 2 for the resources.
+
+```xml
+<FavoriteCivic>CIVIC_THEOCRACY</FavoriteCivic>
+<FavoriteReligion>RELIGION_ISLAM</FavoriteReligion>
+<DislikedCivics>
+	<DislikedCivic>
+		<CivicType>CIVIC_FREE_RELIGION</CivicType>
+		<iAttitude>-2</iAttitude>
+		<iValuePercent>50</iValuePercent>
+	</DislikedCivic>
+</DislikedCivics>
+<BonusPreferences>
+	<BonusPreference>
+		<BonusType>BONUS_PIG</BonusType>
+		<iAttitude>-1</iAttitude>
+		<iValuePercent>50</iValuePercent>
+	</BonusPreference>
+</BonusPreferences>
+```
+
+### LeaderHeadInfo/StartLeader (v3)
+
+- Value: the name of a leader (`LEADER_...`). Write it after `FavoriteReligion` and before `DislikedCivics`.
+- This tag is for a leader who takes over during the game with [LeaderType of the Actions](actions.md#effects-on-the-player). Write the first leader here.
+- A later leader who is not in the `Leaders` of a civilization cannot be chosen at the start of a game. The game option that lets any leader lead any civilization offers all the leaders, though. If someone chooses a later leader there, the game begins with its `StartLeader`.
+- The pedia lists the leader with the civilization of its `StartLeader`, on the page of the civilization too.
+- Python: `CvLeaderHeadInfo.getStartLeader()` (an empty string if there is none).
+
+```xml
+<Type>LEADER_MY_SECOND_KING</Type>
+...
+<FavoriteReligion>NONE</FavoriteReligion>
+<StartLeader>LEADER_MY_FIRST_KING</StartLeader>
 ```

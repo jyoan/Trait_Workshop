@@ -9,7 +9,7 @@
 #include "CvDeal.h"
 #include "CvRandom.h"
 
-class CvTraitInfo;		// CvInfos.h (added by this mod)
+class CvTraitInfo;		// CvInfos.h (added by Trait Workshop)
 
 class CvPlot;
 class CvCity;
@@ -49,7 +49,8 @@ public:
 	DllExport void updateScore(bool bForce = false);
 
 	DllExport void updateColoredPlots();
-	void addLabyrinthColoredPlots();	// added by this mod: the walls of the labyrinths that have no picture (CvLabyrinth.cpp)
+	void addLabyrinthColoredPlots();	// added by Trait Workshop: the walls of the labyrinths that have no picture (CvLabyrinth.cpp)
+	void addTimeZoneColoredPlots(const CvUnit* pUnit);	// added by Trait Workshop: the time zones as stripes, for a settler (CvTimeZones.cpp)
 	DllExport void updateBlockadedPlots();
 
 	DllExport void updatePlotGroups();
@@ -84,9 +85,18 @@ public:
 	DllExport bool canHandleAction(int iAction, CvPlot* pPlot = NULL, bool bTestVisible = false, bool bUseCache = false) const;
 	DllExport void setupActionCache() const;
 	DllExport void handleAction(int iAction);
-	// bFromAdjacentPlot of the builds (added by this mod): the plot picked in INTERFACEMODE_PYTHON_PICK_PLOT
+	// bFromAdjacentPlot of the builds (added by Trait Workshop): the plot picked in INTERFACEMODE_PYTHON_PICK_PLOT
 	bool isBuildPickPlot(const CvPlot* pPlot) const;
 	bool handleBuildPlotPicked(CvPlot* pPlot);
+	// moved out of the BtS file (added by Trait Workshop)
+	void addBuildPickColoredPlots() const;
+	void addAqueductColoredPlots(const CvPlot* pCityPlot, PlayerTypes ePlayer) const;
+	void addSettlerAqueductColoredPlots(const CvUnit* pHeadSelectedUnit) const;
+	static BuildTypes s_ePickBuild;	// the build waiting for the player to pick its plot (bFromAdjacentPlot)
+	// COMMAND_TURN (added by Trait Workshop; CvFacing.cpp): the plot picked in the same mode
+	void setTurnPick(bool bNewValue);
+	bool handleTurnPlotPicked(CvPlot* pPlot);
+	void addFacingColoredPlots(const CvUnit* pUnit);
 
 	bool canDoControl(ControlTypes eControl) const;
 	void doControl(ControlTypes eControl);
@@ -111,7 +121,7 @@ public:
 	TeamTypes findHighestVoteTeam(const VoteTriggeredData& kData) const;
 	int getVoteRequired(VoteTypes eVote, VoteSourceTypes eVoteSource) const;										// Exposed to Python
 	TeamTypes getSecretaryGeneral(VoteSourceTypes eVoteSource) const;												// Exposed to Python
-	TeamTypes getAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// added by this mod
+	TeamTypes getAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// added by Trait Workshop
 	bool canHaveSecretaryGeneral(VoteSourceTypes eVoteSource) const;												// Exposed to Python
 	void clearSecretaryGeneral(VoteSourceTypes eVoteSource);
 	void updateSecretaryGeneral();
@@ -135,23 +145,34 @@ public:
 	int goldenAgeLength() const;																					// Exposed to Python
 	int victoryDelay(VictoryTypes eVictory) const;							// Exposed to Python
 	int getImprovementUpgradeTime(ImprovementTypes eImprovement) const;		// Exposed to Python
-	int getImprovementTransformTurns(ImprovementTypes eImprovement) const;		// Exposed to Python: Transform/iTurns with the game speed (added by this mod)
+	int getImprovementTransformTurns(ImprovementTypes eImprovement) const;		// Exposed to Python: Transform/iTurns with the game speed (added by Trait Workshop)
 
 	bool canTrainNukes() const;																		// Exposed to Python
 	DllExport EraTypes getCurrentEra() const;											// Exposed to Python
 
 	DllExport TeamTypes getActiveTeam() const;																		// Exposed to Python
-	bool isTraitBonusInGame(BonusTypes eBonus) const;				// added by this mod: PrereqOrTraits of the bonus
-	bool isTraitListInGame(const std::vector<int>& aiTraits) const;	// added by this mod
-	bool isStartingTrait(CivilizationTypes eCivilization, LeaderHeadTypes eLeader, TraitTypes eTrait) const;	// added by this mod
-	bool isMapWrapInGame(bool bNorthSouth) const;	// added by this mod
-	void updateTraitBonuses();										// added by this mod
-	void removeUnusedTraitBonuses();								// added by this mod
-	void doWanderingBonuses();										// added by this mod: iWanderTurns of the bonuses
-	bool isWanderingBonusStopped(const CvPlot* pPlot, BonusTypes eBonus) const;	// added by this mod
-	bool settleWanderingBonus(CvPlot* pPlot, BonusTypes eBonus);	// added by this mod
-	int getActiveCivilizationUnit(int iUnitClass) const;			// added by this mod: with UniqueUnits of the traits
-	int getActiveCivilizationBuilding(int iBuildingClass) const;	// added by this mod: with UniqueBuildings of the traits
+	bool isTraitBonusInGame(BonusTypes eBonus) const;				// added by Trait Workshop: PrereqOrTraits of the bonus
+	bool isTraitListInGame(const std::vector<int>& aiTraits) const;	// added by Trait Workshop
+	bool isStartingTrait(CivilizationTypes eCivilization, LeaderHeadTypes eLeader, TraitTypes eTrait) const;	// added by Trait Workshop
+	bool isMapWrapInGame(bool bNorthSouth, bool bNoWrap = false) const;	// added by Trait Workshop
+	void updateTraitBonuses();										// added by Trait Workshop
+	void removeUnusedTraitBonuses();								// added by Trait Workshop
+
+	// Parts of the functions of BtS moved to the files of the mod (added by Trait Workshop)
+	bool isValidReligiousVote(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
+	void addReligiousVoteOptions(VoteSourceTypes eVoteSource, VoteSelectionSubData& kData, VoteSelectionData* pData);
+	void startTraits();
+	void updateObserveMode();
+	void updateAlwaysWarAI();
+	void applyVoteIntervalPercent(VoteSourceTypes eVoteSource);
+	bool isTeamStillAtSea(TeamTypes eTeam) const;
+
+	void doWanderingBonuses();										// added by Trait Workshop: iWanderTurns of the bonuses
+	void doSieges();												// added by Trait Workshop: Siege of the traits (CvSiege.cpp)
+	bool isWanderingBonusStopped(const CvPlot* pPlot, BonusTypes eBonus) const;	// added by Trait Workshop
+	bool settleWanderingBonus(CvPlot* pPlot, BonusTypes eBonus);	// added by Trait Workshop
+	int getActiveCivilizationUnit(int iUnitClass) const;			// added by Trait Workshop: with UniqueUnits of the traits
+	int getActiveCivilizationBuilding(int iBuildingClass) const;	// added by Trait Workshop: with UniqueBuildings of the traits
 	DllExport CivilizationTypes getActiveCivilizationType() const;								// Exposed to Python
 
 	DllExport bool isNetworkMultiPlayer() const;																	// Exposed to Python
@@ -257,7 +278,7 @@ public:
 	DllExport void setAIAutoPlay(int iNewValue);																// Exposed to Python
 	void changeAIAutoPlay(int iChange);
 
-	// AI observe mode (added by this mod)
+	// AI observe mode (added by Trait Workshop)
 	bool isObserveMode() const;																// Exposed to Python
 	void startObserveMode();																// Exposed to Python
 	bool isObserveContinuous() const;													// Exposed to Python
@@ -272,15 +293,29 @@ public:
 	bool isCircumnavigated() const;																// Exposed to Python
 	void makeCircumnavigated();																		// Exposed to Python
 	bool circumnavigationAvailable() const;
-	bool isCircumnavigationMap() const;		// added by this mod
+	bool isCircumnavigationMap() const;		// added by Trait Workshop
 
 	bool isDiploVote(VoteSourceTypes eVoteSource) const;																			// Exposed to Python
 	int getDiploVoteCount(VoteSourceTypes eVoteSource) const;
 	void changeDiploVote(VoteSourceTypes eVoteSource, int iChange);																					// Exposed to Python
 	bool canDoResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
 	bool isValidVoteSelection(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
-	PlayerTypes getExcommunicationJudge(VoteSourceTypes eVoteSource, PlayerTypes eTarget) const;	// added by this mod
-	bool isVoteTraitValid(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by this mod
+	PlayerTypes getExcommunicationJudge(VoteSourceTypes eVoteSource, PlayerTypes eTarget) const;	// added by Trait Workshop
+	bool isVoteTraitValid(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by Trait Workshop
+	void updateJustWars();	// JustWar of the traits (added by Trait Workshop, CvJustWar.cpp)
+	// The laws, Law of the votes (added by Trait Workshop, CvLaws.cpp)
+	void updateLaws();
+	bool isLawOption(GameOptionTypes eOption) const { return (eOption >= 0 && eOption < NUM_GAMEOPTION_TYPES && m_abLawOption[eOption]); }
+	bool isLawRepeal(const VoteSelectionSubData& kData) const;
+	int getVoteThreshold(VoteTypes eVote) const;
+	CvWString getVoteName(const VoteSelectionSubData& kData) const;
+	bool isFreeSeas() const { return m_bFreeSeas; }								// Exposed to Python
+	bool isNoNewWars() const { return m_bNoNewWars; }							// Exposed to Python
+	bool isNoNewVassals() const { return m_bNoNewVassals; }						// Exposed to Python
+	bool isNoSpyMissions() const { return m_bNoSpyMissions; }					// Exposed to Python
+	bool isNoHiddenNationality() const { return m_bNoHiddenNationality; }		// Exposed to Python
+	bool isBuildingInGame(BuildingTypes eBuilding) const;						// Exposed to Python
+	bool isVoteSourceInGame(VoteSourceTypes eVoteSource) const;					// Exposed to Python
 
 	DllExport bool isDebugMode() const;																			// Exposed to Python
 	DllExport void toggleDebugMode();																				// Exposed to Python
@@ -308,6 +343,7 @@ public:
 
 	DllExport PlayerTypes getActivePlayer() const;																				// Exposed to Python
 	DllExport void setActivePlayer(PlayerTypes eNewValue, bool bForceHotSeat = false);		// Exposed to Python
+	void updateUnionActivePlayer();	// PersonalUnion of the traits (added by Trait Workshop, CvPersonalUnion.cpp)
 	DllExport void updateUnitEnemyGlow();
 
 	DllExport HandicapTypes getHandicapType() const;
@@ -329,7 +365,7 @@ public:
 	DllExport void setGameState(GameStateTypes eNewValue);
 
 	DllExport EraTypes getStartEra() const;																			// Exposed to Python
-	bool isStartEraTech(TechTypes eTech) const;	// added by this mod
+	bool isStartEraTech(TechTypes eTech) const;	// added by Trait Workshop
 
 	DllExport CalendarTypes getCalendar() const;																// Exposed to Python
 
@@ -353,11 +389,11 @@ public:
 	DllExport int getTeamScore(TeamTypes eTeam) const;																// Exposed to Python
 	void setTeamScore(TeamTypes eTeam, int iScore);
 
-	// A living player has a trait with the flag (added by this mod): for the trait effects on the whole world
+	// A living player has a trait with the flag (added by Trait Workshop): for the trait effects on the whole world
 	bool hasPlayerTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;
 
 	DllExport bool isOption(GameOptionTypes eIndex) const;																// Exposed to Python
-	bool isAlwaysWarAI(TeamTypes eTeam1, TeamTypes eTeam2) const;	// added by this mod: GAMEOPTION_ALWAYS_WAR_AI
+	bool isAlwaysWarAI(TeamTypes eTeam1, TeamTypes eTeam2) const;	// added by Trait Workshop: GAMEOPTION_ALWAYS_WAR_AI
 	DllExport void setOption(GameOptionTypes eIndex, bool bEnabled);
 
 	DllExport bool isMPOption(MultiplayerOptionTypes eIndex) const;												// Exposed to Python
@@ -481,6 +517,13 @@ public:
 
 	DllExport virtual void read(FDataStreamBase* pStream);
 	DllExport virtual void write(FDataStreamBase* pStream);
+
+	// added by Trait Workshop: the data of the mod at the end of the save (CvSaveBlocks.cpp), and the saves of BtS and of
+	// Trait Workshop before 3.0 (CvSaveLegacy.cpp)
+	void readTraitWorkshop(FDataStreamBase* pStream);
+	void writeTraitWorkshop(FDataStreamBase* pStream);
+	void readLegacy(FDataStreamBase* pStream, uint uiFlag);
+
 	DllExport virtual void writeReplay(FDataStreamBase& stream, PlayerTypes ePlayer);
 
 	DllExport virtual void AI_init() = 0;
@@ -500,7 +543,7 @@ public:
 	bool testVictory(VictoryTypes eVictory, TeamTypes eTeam, bool* pbEndScore = NULL) const;
 
 	bool isCompetingCorporation(CorporationTypes eCorporation1, CorporationTypes eCorporation2) const;
-	bool isCorporationInGame(CorporationTypes eCorporation);	// Exposed to Python: founded, or a living player meets PrereqOrTraits (added by this mod)
+	bool isCorporationInGame(CorporationTypes eCorporation);	// Exposed to Python: founded, or a living player meets PrereqOrTraits (added by Trait Workshop)
 
 	int getShrineBuildingCount(ReligionTypes eReligion = NO_RELIGION);
 	BuildingTypes getShrineBuilding(int eIndex, ReligionTypes eReligion = NO_RELIGION);
@@ -601,6 +644,13 @@ protected:
 	int m_iAIAutoPlay;
 	bool m_bObserveMode;
 	bool m_bObserveContinuous;
+	// The laws in force (added by Trait Workshop, CvGame::updateLaws). Not saved
+	bool m_abLawOption[NUM_GAMEOPTION_TYPES];
+	bool m_bFreeSeas;
+	bool m_bNoNewWars;
+	bool m_bNoNewVassals;
+	bool m_bNoSpyMissions;
+	bool m_bNoHiddenNationality;
 
 	unsigned int m_uiInitialTime;
 
@@ -704,6 +754,11 @@ protected:
 	void testVictory();
 
 	void processVote(const VoteTriggeredData& kData, int iChange);
+	// The laws (added by Trait Workshop, CvLaws.cpp)
+	void processLaw(VoteTypes eVote, int iChange);
+	void checkLaws();
+	bool canVoteOnLaw(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
+	bool setLawSelection(VoteSourceTypes eVoteSource, VoteSelectionSubData& kData) const;
 
 	int getTeamClosenessScore(int** aaiDistances, int* aiStartingLocs);
 	void normalizeStartingPlotLocations();

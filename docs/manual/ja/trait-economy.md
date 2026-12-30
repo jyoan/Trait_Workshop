@@ -16,7 +16,7 @@
 | タグ | 値 | 意味 | 既存のセーブ |
 |---|---|---|---|
 | `iFreeExperience` | 整数 | 新しいユニットの経験値。都市で生産したユニットだけで、ゲーム開始時に配られるユニットには付かない。 | 開始時 |
-| `iMilitaryProductionModifier` | 整数（%） | 軍事ユニットの生産。 | 開始時 |
+| `iMilitaryProductionModifier` | 整数（%） | 軍事ユニットの生産。それ以外のユニットは、下の `iNonMilitaryProductionModifier`。 | 開始時 |
 | `iImprovementUpgradeRateModifier` | 整数（%） | 小屋などの施設の成長速度。 | 開始時 |
 | `iDistanceMaintenanceModifier` | 整数（%） | 首都からの距離による維持費。 | 開始時 |
 | `iNumCitiesMaintenanceModifier` | 整数（%） | 都市の数による維持費。 | 開始時 |
@@ -25,8 +25,6 @@
 | `iTradeRoutes` | 整数 | 全都市の交易路。 | 開始時 |
 | `iExpInBorderModifier` | 整数（%） | 国境内の戦闘の経験値。 | 開始時 |
 | `YieldModifiers` | `<iYield>` のリスト | 全都市の産出の補正（%）。 | 開始時 |
-| `CapitalYieldModifiers` | `<iYield>` のリスト | 首都の産出の補正（%）。**v2 で非推奨**: [CityEffects](trait-cities.md#traitinfocityeffects) の `bCapital` の項目の `YieldModifiers` に書く。 | そのつど |
-| `CapitalCommerceModifiers` | `<iCommerce>` のリスト | 首都の商業の補正（%）。**v2 で非推奨**: `CityEffects` の `bCapital` の項目の `CommerceModifiers` に書く。 | そのつど |
 | `SpecialistExtraCommerces` | `<iCommerce>` のリスト | 専門家（どの種類でも）1 人あたりの商業。 | 開始時 |
 | `SpecialistExtraYields` | `<iYield>` のリスト | 専門家（どの種類でも）1 人あたりの産出。 | 開始時 |
 | `YieldChanges` | `<iYield>` のリスト | 全都市の産出（固定値）。 | そのつど |
@@ -257,6 +255,77 @@
 - 説明文は、増える枠の数と、`-1` のときは「無制限」で出る。
 - Python: `CyPlayer.getTraitSpecialistSlotChange(eSpecialist)`、`CvTraitInfo.getSpecialistSlotChange(i)`。
 
+### TraitInfo/SpecialistGreatPeoplePoints
+
+- 値: `<SpecialistGreatPeoplePoint>`（`<SpecialistType>`、`<UnitClassType>`、`<iGreatPeoplePoints>`）のリスト（v3）。
+- その専門家 1 人につき、都市に、その偉人のポイントが毎ターン入る。元のゲームの普通の専門家は 3。
+- 定住した偉人は、元のゲームでは偉人ポイントを出さない。このタグで出せるようになる（例: 定住した大科学者が、次の大科学者を呼ぶ）。
+- 定住した偉人の名前は `SPECIALIST_GREAT_PRIEST`・`SPECIALIST_GREAT_ARTIST`・`SPECIALIST_GREAT_SCIENTIST`・`SPECIALIST_GREAT_MERCHANT`・`SPECIALIST_GREAT_ENGINEER`・`SPECIALIST_GREAT_GENERAL`・`SPECIALIST_GREAT_SPY`。
+- 普通の専門家にも書ける。元のゲームのポイントに足される。
+- 偉人率の補正（%）も掛かる。
+- 志向をゲーム中に得た・失ったときは、いる専門家の分がすぐに足し引きされる。すでに持っている志向のこの値を XML で変えたら、新しいゲームで確かめる。
+- 説明文は、たとえば「定住した大科学者: 大科学者の偉人ポイント+3」。専門家の説明にも出る。
+- Python: `CvTraitInfo.getNumSpecialistGreatPeoplePoints()`、`getSpecialistGreatPeopleSpecialist(i)`、`getSpecialistGreatPeopleUnitClass(i)`、`getSpecialistGreatPeoplePoints(i)`。
+
+```xml
+<SpecialistGreatPeoplePoints>
+	<SpecialistGreatPeoplePoint>
+		<SpecialistType>SPECIALIST_GREAT_SCIENTIST</SpecialistType>
+		<UnitClassType>UNITCLASS_SCIENTIST</UnitClassType>
+		<iGreatPeoplePoints>3</iGreatPeoplePoints>
+	</SpecialistGreatPeoplePoint>
+</SpecialistGreatPeoplePoints>
+```
+
+### TraitInfo/ImprovementSpecialistThresholds
+
+- 値: `<ImprovementSpecialistThreshold>`（`<ImprovementType>` と `<iThreshold>`）のリスト（v3）。
+- 都市圏のその施設 `iThreshold` か所ごとに、その都市に無償の専門家が 1 人付く（端数は切り捨て）。建物は要らない。
+- 数えるのは、その都市が使うタイルの施設。市民が働いていないタイルも数える。
+- `ReplacedImprovement` で置き換えた固有の施設は、元の施設としても数える。成長する施設（小屋→町）は、段階ごとに別の施設。
+- 施設ごとに別々に数える。複数の志向が同じ施設を書いていれば、それぞれの人数を足す。
+- AI の労働者は、その施設を少し好んで作る。
+- 説明文は、たとえば「都市圏の農場3か所ごとに、その都市に無償の専門家+1」。
+- Python: `CvTraitInfo.getImprovementSpecialistThreshold(iImprovement)`（なければ 0）。
+
+```xml
+<ImprovementSpecialistThresholds>
+	<ImprovementSpecialistThreshold>
+		<ImprovementType>IMPROVEMENT_FARM</ImprovementType>
+		<iThreshold>3</iThreshold>
+	</ImprovementSpecialistThreshold>
+</ImprovementSpecialistThresholds>
+```
+
+### TraitInfo/CapitalBuildingEffects（v3）
+
+首都以外の都市にある建造物 1 つごとに、首都が効果を得るリストです。
+
+| `CapitalBuildingEffect` のタグ | 意味 |
+|---|---|
+| `BuildingClassType` | 数える建造物のクラス（必須）。固有建造物も同じクラスとして数える。 |
+| `iFreeSpecialist` | 首都の無償の専門家（0 以上）。 |
+| `iHappiness`、`iHealth` | 首都の幸福と衛生（0 以上）。 |
+| `YieldChanges` | 首都の産出。`<iYield>` のリスト（食料・生産・商業の順）。 |
+| `CommerceChanges` | 首都の商業。`<iCommerce>` のリスト（金・研究・文化・諜報の順）。 |
+
+- 首都にある建造物と、陳腐化した建造物は数えません。
+- 遷都すると、効果は新しい首都に移ります。
+- **AI:** 首都以外の都市で、その建造物を優先して建てます。
+- 説明文に、項目ごとに 1 行出ます。
+- Python: `CvTraitInfo.getNumCapitalBuildingEffects()`・`getCapitalBuildingEffectClass(i)`・`getCapitalBuildingEffectSpecialist(i)`・`getCapitalBuildingEffectHappiness(i)`・`getCapitalBuildingEffectHealth(i)`・`getCapitalBuildingEffectYield(i, iYield)`・`getCapitalBuildingEffectCommerce(i, iCommerce)`。
+
+```xml
+<CapitalBuildingEffects>
+	<CapitalBuildingEffect>
+		<BuildingClassType>BUILDINGCLASS_CASTLE</BuildingClassType>
+		<iFreeSpecialist>1</iFreeSpecialist>
+		<iHappiness>1</iHappiness>
+		<iHealth>1</iHealth>
+	</CapitalBuildingEffect>
+</CapitalBuildingEffects>
+```
+
 ### TraitInfo/GreatPeopleClassRateModifiers
 
 - 値: `<GreatPeopleClassRateModifier>`（`<UnitClassType>` と `<iGreatPeopleRateModifier>`）のリスト。
@@ -308,6 +377,22 @@
 </GreatPeopleHurry>
 ```
 
+### TraitInfo/iGreatPeoplePoolPercent（v3）
+
+- 値: 整数（%）。複数の志向は合計。
+- 首都以外の都市の偉人ポイントの N% が、毎ターン首都に集まる。偉人は首都で生まれる。元のゲームでは、都市ごとに別々にたまる。
+- 偉人の種類ごとのポイントも集まるので、生まれる偉人の種類は、国じゅうの専門家と世界遺産で決まる。
+- 100 未満のとき、残りのポイントは消える。
+- 国家叙事詩など都市の偉人率は、その都市のポイントにだけかかる。
+- 首都がない間は、元のゲームと同じく都市ごとにたまる。
+- 都市画面の偉人のバーは、どの都市でも首都のバーの中身になる。首都の「+N/ターン」とターン数には、ほかの都市の分も入る。
+- **AI:** 専門家を選ぶとき、首都のバーの中身を見る。
+- Python: `CvTraitInfo.getGreatPeoplePoolPercent()`、`CyCity.getGreatPeoplePoolProgress()`、`getGreatPeopleBarRate()`。
+
+```xml
+<iGreatPeoplePoolPercent>100</iGreatPeoplePoolPercent>
+```
+
 ### TraitInfo/bUnsettleGreatPeople、UnsettleSpecialists
 
 - `bUnsettleGreatPeople`: 真偽。都市に定住した偉人をユニットに戻せる。
@@ -333,7 +418,7 @@
 - 値: `iPercent`（必須）と `iMax`（省略できる）を持つノード。
 - 国庫の利子。毎ターン、国庫の `iPercent`%（切り捨て）の金を得る。1 ターンの上限は `iMax`（0 で上限なし）。
 - 複数の志向があれば、志向ごとに計算して足す。国庫が 0 以下なら 0。
-- ターンの収入に含まれるので、画面上部の 1 ターンの資金と AI の見積もりに入る。財務アドバイザーの収入に「利子」の行が出る。
+- ターンの収入に含まれるので、画面上部の 1 ターンの資金と AI の見積もりに入る。財務担当相の収入に「利子」の行が出る。
 - 説明文は、たとえば「毎ターン国庫の 3% の金を得る（最大 25）」。
 
 ```xml
@@ -341,6 +426,37 @@
 	<iPercent>3</iPercent>
 	<iMax>25</iMax>
 </GoldInterest>
+```
+
+### TraitInfo/iDebtTurns
+
+- 値: 整数（ターン数）（v3）。省略すると 0（元のゲームのまま）。
+- 借金。ターンの終わりの赤字で、国庫がマイナスになってもよくなる。元のゲームでは国庫は 0 で止まり、ユニットがストライキを起こす。
+- 限度額は「支出の `iDebtTurns` ターン分」。支出は、都市・ユニット・社会制度の維持費とインフレの合計（財務担当相の経費から、ほかの文明への支払いを除いたもの）。国の大きさと時代で増え、税率では変わらない。
+- 限度額を超える赤字のターンには、国庫は限度額で止まり、元のゲームと同じストライキになる（続くと、2 ターン目からユニットが解散する）。
+- 国庫がマイナスの間は、金を払うこと（金での緊急生産、アップグレード、取引など）はできない。人口での緊急生産のように、金のかからないことはできる。
+- 借金に利子は付かない。返すまで消えず、志向をゲーム中に失っても残る。
+- 税率の自動調整（国庫がマイナスになりそうなとき、金の割合が上がる）も、限度額までは働かない。AI はわざと借金をせず、赤字の間ストライキにならないだけ。
+- 画面の左上の金は「-240/-300」のように、限度額も出る。財務担当相にも限度額が出る。
+- 複数の志向の値は足す。
+- 説明文は、たとえば「ターンの終わりの赤字で国庫がマイナスになっても、支出の 3 ターン分まではストライキが起きない」。
+- Python: `CvTraitInfo.getDebtTurns()`、`CyPlayer.getDebtLimit()`。
+
+```xml
+<iDebtTurns>5</iDebtTurns>
+```
+
+### TraitInfo/iNonMilitaryProductionModifier
+
+- 値: 整数（%）（v3）。
+- 軍事ユニットでないユニット（`UnitInfo` の `bMilitaryProduction` が 0）の生産。元のゲームでは、開拓者・労働者・宣教師・重役・スパイ。
+- 作業船・斥候・探検家は、元のゲームでは軍事ユニットに入る（`iMilitaryProductionModifier` のほうが効く）。
+- 開拓者と労働者の生産のうち、食料から回る分には掛からない。
+- 生産の内訳に「軍事以外のユニット建設のために +25%」と出る。
+- Python: `CvTraitInfo.getNonMilitaryProductionModifier()`。
+
+```xml
+<iNonMilitaryProductionModifier>25</iNonMilitaryProductionModifier>
 ```
 
 ### TraitInfo/SpecialBuildingProductionModifiers
@@ -397,13 +513,36 @@
 </WorldWonderCommerceChanges>
 ```
 
+### TraitInfo/BuildingEraChanges（v3）
+
+- 値: `<BuildingEraChange>` のリスト。それぞれに `BuildingClassType` と、`YieldChanges`（`<iYield>` のリスト）・`CommerceChanges`（`<iCommerce>` のリスト）の片方か両方。省略可。
+- その建物クラスの建物が、建てたあとにプレイヤーが新しい時代に入るたびに、産出と商業を足します。研究 +2 なら、古代に建てた図書館は古典で +2、中世で +4、ルネサンスで +6 です。中世に建てた図書館は、ルネサンスで +2 から始まります。早く建てて長く持つほど得になります。
+- 建物の商業に入るので、都市の % も掛かります。陳腐化した建物では止まります。
+- 建てた年は、都市が征服されても残ります。奪った都市の古い建物は、そのあとに新しい持ち主が入った時代の分だけ効きます。壊れて建て直すと、数え直しです。ほかの建物の効果で無償で付いている建物には効きません。
+- この機能より前のセーブでは、ロードしたあとに入った時代だけを数えます。
+- AI は、建物の価値に、あと 2 つの時代の分を足します。
+- 説明文に「図書館（建てたあとに時代が進むごとに）: +2 研究」と出ます。志向を持つプレイヤーには、建物の説明にも出ます。
+- Python: `CvTraitInfo.getBuildingEraYieldChange(iBuildingClass, iYield)`・`getBuildingEraCommerceChange(iBuildingClass, iCommerce)`、`CyCity.getNumErasSinceBuilt(iBuilding)`。
+
+```xml
+<BuildingEraChanges>
+	<BuildingEraChange>
+		<BuildingClassType>BUILDINGCLASS_LIBRARY</BuildingClassType>
+		<CommerceChanges>
+			<iCommerce>0</iCommerce>
+			<iCommerce>2</iCommerce>
+		</CommerceChanges>
+	</BuildingEraChange>
+</BuildingEraChanges>
+```
+
 ### TraitInfo/NearbyCityCommerce
 
 - 値: `iRange`（タイル数）、`CommerceChanges`（`<iCommerce>` のリスト）を持つノード。
 - プレイヤーの各都市が、`iRange` タイル以内にある自分のほかの都市 1 つにつき、商業を得る。距離はタイルの距離（都市圏と同じ形。範囲 3 なら 37 タイル）。海の向こうや別の大陸の都市も数える。自分自身は数えない。
 - v2 から [CityEffects](trait-cities.md#traitinfocityeffects) の `CityEffect` の中にも書ける。そのときは条件を満たす都市だけが受け取る（数える相手の都市には条件をかけない）。
 - 複数の志向・項目があれば、それぞれの範囲で数えて足す。
-- **`bDoubleInCapital`（v2 で非推奨）**: 1 なら首都では値を 2 倍にする。v2 では同じ `NearbyCityCommerce` を `bCapital` の `CityEffect` にもう 1 つ書く。古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
+- **v1.0 の `bDoubleInCapital`（首都では値を 2 倍）は v3 で削除した**: 同じ `NearbyCityCommerce` を `bCapital` の `CityEffect` にもう 1 つ書く。
 - そのつど数え直す。都市の建設・喪失、遷都、志向の変化で更新される。
 - 内訳に「近隣の都市（志向）」の行が出る。
 

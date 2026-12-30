@@ -1,5 +1,5 @@
 ## Sid Meier's Civilization 4
-## CvTraitInterface.py (added by this mod)
+## CvTraitInterface.py (added by Trait Workshop)
 ##
 ## The DLL calls onTraitHook below for the Python hooks of the traits (Assets/XML/Civilizations/CIV4TraitInfos.xml).
 ## A hook is a Python expression evaluated here, for each player that has the trait (traits given by civics, buildings
@@ -52,6 +52,15 @@
 ##                     2 if the second...): after the team circumnavigates the globe (the first team has its bonus moves
 ##                     of the ships by then; a later team gets nothing else), e.g. iOrder == 1 and startGoldenAge(pPlayer),
 ##                     iOrder > 1 and gainCircumnavigationMoves(pPlayer)
+##   PyOnFarthestVoyage  pPlayer, eTrait, pUnit (the ship), pPlot, iPercent, iOldPercent: after a ship of the player gets
+##                     farther from the capital than any ship before. iPercent: the distance in % of the largest distance on
+##                     the map, iOldPercent: the record before, e.g. iOldPercent < 25 <= iPercent and startGoldenAge(pPlayer)
+##   PyOnTimeZones       pPlayer, eTrait, iZones, iOldZones: when the player has cities in more time zones (TimeZones of the
+##                     traits) than ever before. iZones: how many zones, iOldZones: the record before, e.g.
+##                     iOldZones < 12 <= iZones and startGoldenAge(pPlayer)
+##   PyOnTurnStart       pPlayer, eTrait: at the start of the turn of the player, when the units can move again and before they
+##                     do (PyOnBeginTurn is called at the end of the turn, with the income of the cities), e.g.
+##                     summonAtEnemyFleet(pPlayer, eTrait, 'UNITCLASS_X', 3, 2, 3)
 ##   PyOnOtherCityFounded  pPlayer, eTrait, pCity (CyCity of the founder): after another player (any player alive but this
 ##                     one, the barbarians too) founds a city, e.g. offerTreatyTerms(pPlayer, eTrait, pCity, 100,
 ##                     'BUILDINGCLASS_X')
@@ -78,6 +87,8 @@
 ## The hooks change the game and are called on every computer of a multiplayer game: use CyGame().getSorenRandNum for
 ## random numbers. Describe the effects in the Help of the trait (the trait text shows it).
 ## The hooks of buildings, promotions, techs, civics and units are in CvHookInterface.py.
+## Many effects need no Python: write them as Actions in the XML (CvActions.cpp of the DLL). Do/Python and If/PyCondition of an
+## Action are also evaluated here, with the names of the hook of its event.
 
 from CvPythonExtensions import *
 from CvHookUtils import *
@@ -137,15 +148,27 @@ HOOK_ARGUMENTS = {
 	'PyOnGoodyReceived': ('pPlot', 'eGoody'),
 	'PyOnOtherWonderBuilt': ('pCity', 'eBuilding', 'iBuilder'),
 	'PyOnCorporationSpread': ('pCity', 'eCorporation'),
+	'PyOnFarthestVoyage': ('pUnit', 'pPlot', 'iPercent', 'iOldPercent'),
+	'PyOnTimeZones': ('iZones', 'iOldZones'),
+	'PyOnTurnStart': (),
 }
 
-# Called by the DLL (CvPlayer::callTraitPythonHook) for each hook of each trait of the player: the tag of the hook, its
-# expression, pPlayer, eTrait and the arguments of the hook
+# Called by the DLL (CvPlayer::evalHookPython) for each hook of each trait of the player: the tag of the hook, its
+# expression, pPlayer, eTrait and the arguments of the hook. Also for Do/Python of an Action (CvActions.cpp): the tag is then
+# the event ('OnCityFounded'), and the expression can use the names of the hook of the event
 def onTraitHook(argsList):
+	evalTraitHook(argsList, False)
+
+# The same for If/PyCondition of an Action: 1 when it is true, else 0
+def isTraitHookTrue(argsList):
+	if evalTraitHook(argsList, True):
+		return 1
+	return 0
+
+def evalTraitHook(argsList, bCondition):
 	szTag = argsList[0]
-	szExpression = argsList[1]
-	lszNames = ('pPlayer', 'eTrait') + HOOK_ARGUMENTS[szTag]
-	dNames = globals().copy()
+	lszNames = ('pPlayer', 'eTrait') + HOOK_ARGUMENTS[hookTag(szTag)]
+	dNames = {}
 	for i in range(len(lszNames)):
 		dNames[lszNames[i]] = argsList[2 + i]
-	eval(szExpression, dNames)
+	return evalHook(gc.getTraitInfo(argsList[3]).getType(), hookPlace(szTag, bCondition), argsList[1], globals(), dNames)

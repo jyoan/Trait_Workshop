@@ -96,7 +96,7 @@ class CvPediaLeader:
 
 		for iCiv in range(gc.getNumCivilizationInfos()):
 			civ = gc.getCivilizationInfo(iCiv)
-			if civ.isLeaders(self.iLeader):
+			if self.top.isLeaderOfCiv(civ, self.iLeader):	# Changed by Trait Workshop: the leaders of a succession too
 				screen.setImageButton(self.top.getNextWidgetName(), civ.getButton(), self.X_CIV, self.Y_CIV, self.W_CIV, self.H_CIV, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, 1)
 													
 	def placeTraits(self):
@@ -112,7 +112,7 @@ class CvPediaLeader:
 		iLeaderCiv = -1
 		for iCiv in range(gc.getNumCivilizationInfos()):
 			civ = gc.getCivilizationInfo(iCiv)
-			if civ.isLeaders(self.iLeader):
+			if self.top.isLeaderOfCiv(civ, self.iLeader):
 				iNumCivs += 1
 				iLeaderCiv = iCiv
 
@@ -121,7 +121,7 @@ class CvPediaLeader:
 		else:		
 			szSpecialText = CyGameTextMgr().parseLeaderTraits(self.iLeader, -1, False, True)
 		szSpecialText = szSpecialText[1:]
-		# Wrapped here so that the wrapped part of a line starts under the text after the bullet (added by this mod)
+		# Wrapped here so that the wrapped part of a line starts under the text after the bullet (added by Trait Workshop)
 		szSpecialText = CvPediaTextWrap.wrapText(szSpecialText, self.W_TRAITS-10)
 		screen.addMultilineText(listName, szSpecialText, self.X_TRAITS+5, self.Y_TRAITS+30, self.W_TRAITS-10, self.H_TRAITS-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)	
 		
@@ -167,7 +167,7 @@ class CvPediaLeader:
 		i = 0
 		iSelected = 0
 		for iI in range(gc.getNumLeaderHeadInfos()):
-			# Leaders of no playable civilization (the HRE princes, the American mother country) are not listed, like in the main list (added by this mod)
+			# Leaders of no playable civilization (the HRE princes, the American mother country) are not listed, like in the main list (added by Trait Workshop)
 			if (rowListName[iI][1] != gc.getDefineINT("BARBARIAN_LEADER") and not gc.getLeaderHeadInfo(rowListName[iI][1]).isGraphicalOnly() and self.top.isLeaderOfPlayableCiv(rowListName[iI][1])):
 				if (not gc.getDefineINT("CIVILOPEDIA_SHOW_ACTIVE_CIVS_ONLY") or not gc.getGame().isFinalInitialized() or gc.getGame().isLeaderEverActive(rowListName[iI][1])):
 					if bRedraw:

@@ -11,10 +11,42 @@
 #include "CvPlotGroup.h"
 #include "LinkedList.h"
 #include "CvTalkingHeadMessage.h"
+#include "CvActions.h"	// added by Trait Workshop: CvActionRecord
+#include "CvInfoEvents.h"	// added by Trait Workshop: CivicEventTypes
 
 class CvDiploParameters;
 class CvPopupInfo;
+class CvPopup;	// added by Trait Workshop
 class CvEventTriggerInfo;
+
+// HireWar of the traits (added by Trait Workshop, CvWarDiplomacy.cpp): a war that an AI fights for the player. Saved
+struct CvHireWar
+{
+	TraitTypes eTrait;		// the trait with the terms
+	TeamTypes eHired;
+	TeamTypes eTarget;
+	int iStartTurn;
+	int iCitiesLeft;		// that still go to the player, -1: all
+};
+
+// Marriage of the traits (added by Trait Workshop, CvMarriage.cpp): the player inherits from eSpouse. Saved, also when it is over
+struct CvMarriage
+{
+	TraitTypes eTrait;		// the trait with the terms
+	PlayerTypes eSpouse;
+	int iStartTurn;
+	bool bActive;
+	bool bExtinct;			// the capital of eSpouse was conquered: the heir gets everything at the start of its turn
+};
+
+// PeaceTribute of the traits (added by Trait Workshop, CvTribute.cpp): what ePayer still pays to the player. Saved
+struct CvTribute
+{
+	TraitTypes eTrait;		// the trait with the terms
+	PlayerTypes ePayer;
+	int iNextTurn;			// the game turn of the next payment
+	int iPaymentsLeft;
+};
 
 typedef std::list<CvTalkingHeadMessage> CvMessageQueue;
 typedef std::list<CvPopupInfo*> CvPopupQueue;
@@ -25,12 +57,12 @@ typedef std::vector< std::pair<UnitCombatTypes, PromotionTypes> > UnitCombatProm
 typedef std::vector< std::pair<UnitClassTypes, PromotionTypes> > UnitClassPromotionArray;
 typedef std::vector< std::pair<CivilizationTypes, LeaderHeadTypes> > CivLeaderArray;
 
-struct ConditionalFreeTrait;		// CvInfos.h (added by this mod)
-struct CityEffect;					// CvInfos.h (added by this mod)
+struct ConditionalFreeTrait;		// CvInfos.h (added by Trait Workshop)
+struct CityEffect;					// CvInfos.h (added by Trait Workshop)
 
 class CvTraitInfo;
 
-// The arguments of a Python hook of a trait after pPlayer and eTrait, in the order they are added (added by this mod). The
+// The arguments of a Python hook of a trait after pPlayer and eTrait, in the order they are added (added by Trait Workshop). The
 // names of the arguments are in CvTraitInterface.py. A city, unit or plot may be NULL: Python gets an object whose isNone() is true
 class CvTraitHookArgs
 {
@@ -39,6 +71,13 @@ public:
 	CvTraitHookArgs& addCity(CvCity* pCity);
 	CvTraitHookArgs& addUnit(CvUnit* pUnit);
 	CvTraitHookArgs& addPlot(const CvPlot* pPlot);
+
+	int getNumArgs() const;
+	// An argument by its place: 0 or NULL when it is of another kind
+	int getInt(int i) const;
+	CvCity* getCity(int i) const;
+	CvUnit* getUnit(int i) const;
+	CvPlot* getPlot(int i) const;
 
 protected:
 	enum ArgKinds { ARG_INT, ARG_CITY, ARG_UNIT, ARG_PLOT };
@@ -53,8 +92,8 @@ protected:
 	friend class CvPlayer;
 };
 
-class CvBonusInfo;	// added by this mod
-class CvCivicInfo;	// added by this mod
+class CvBonusInfo;	// added by Trait Workshop
+class CvCivicInfo;	// added by Trait Workshop
 
 class CvPlayer
 {
@@ -76,7 +115,8 @@ public:
 	void initFreeUnits();
 	void addFreeUnitAI(UnitAITypes eUnitAI, int iCount);
 	void addFreeUnit(UnitTypes eUnit, UnitAITypes eUnitAI = NO_UNITAI);
-	void addStartingUnits();	// added by this mod: the part of initFreeUnits without Advanced Start
+	void addStartingUnits();	// added by Trait Workshop: the part of initFreeUnits without Advanced Start
+	void addStartingTechs();	// added by Trait Workshop: for a player that joins during the game
 
 	int startingPlotRange() const;																																									// Exposed to Python
 	bool startingPlotWithinRange(CvPlot* pPlot, PlayerTypes ePlayer, int iRange, int iPass) const;									// Exposed to Python
@@ -102,29 +142,49 @@ public:
 	bool hasTrait(TraitTypes eTrait) const;																																			// Exposed to Python						
 	bool hasPrereqOrTrait(const std::vector<int>& aiPrereqOrTraits) const;	// PrereqOrTraits: empty, or the player has one of the traits
 	bool hasDisableTrait(const std::vector<int>& aiDisableTraits) const;	// DisableTraits: not empty, and the player has one of the traits
-	bool isCorporationTraitAllowed(CorporationTypes eCorporation) const;	// Exposed to Python: PrereqOrTraits of the corporation (added by this mod)
+	bool isCorporationTraitAllowed(CorporationTypes eCorporation) const;	// Exposed to Python: PrereqOrTraits of the corporation (added by Trait Workshop)
 	bool hasPrereqAndCivics(BuildingTypes eBuilding) const;	// PrereqAndCivics of the building: the player runs every civic
 	bool hasPrereqOrCivics(BuildingTypes eBuilding) const;	// PrereqOrCivics of the building: empty, or the player runs one of the civics
 	bool hasBaseTrait(TraitTypes eTrait) const;				// Exposed to Python: from the leader or the civilization
+	const std::vector<TraitTypes>& getHeldTraits() const;	// added by Trait Workshop: the traits hasTrait says yes to, by number. Not for a loop that changes them
 	int getFreeTraitCount(TraitTypes eTrait) const;			// Exposed to Python: traits given during the game
 	void changeFreeTraitCount(TraitTypes eTrait, int iChange);	// Exposed to Python
 	int getConditionalTraitCount(TraitTypes eTrait) const;		// Exposed to Python: given by ConditionalFreeTraits
-	int getTraitTurns(TraitTypes eTrait) const;					// Exposed to Python: turns left of a temporary trait (added by this mod)
+	int getTraitTurns(TraitTypes eTrait) const;					// Exposed to Python: turns left of a temporary trait (added by Trait Workshop)
 	void setTraitTurns(TraitTypes eTrait, int iTurns);			// Exposed to Python
 	void doTraitTurns();
-	int getTraitCounter(TraitTypes eTrait) const;				// Exposed to Python: a number the hooks of the trait can count with (added by this mod)
+	int getTraitCounter(TraitTypes eTrait) const;				// Exposed to Python: a number the hooks of the trait can count with (added by Trait Workshop)
 	void setTraitCounter(TraitTypes eTrait, int iValue);		// Exposed to Python
 	void changeTraitCounter(TraitTypes eTrait, int iChange);	// Exposed to Python
-	// RandomBasicTraits of the traits (added by this mod)
+	// RandomBasicTraits of the traits (added by Trait Workshop)
 	bool isRandomBasicTrait(TraitTypes eTrait) const;			// Exposed to Python: given by RandomBasicTraits now
 	int getRandomBasicTraitTurn() const;						// Exposed to Python: game turn of the last change, -1 if none
 	void doRandomBasicTraits();
 	static int getRandomBasicTraitTurnsForSpeed(int iTurns);
-	// GainTraitsOnFriendly of the traits (added by this mod)
+	// GainTraitsOnFriendly of the traits (added by Trait Workshop)
 	bool isFriendlyTraitGainedFrom(PlayerTypes ePlayer) const;	// Exposed to Python: the traits of ePlayer were checked when it became friendly
 	void doGainTraitsOnFriendly();
 	void doTraitGainedPythonHook(TraitTypes eTrait, bool bGained);	// PyOnGained / PyOnLost of the trait
-	void callTraitPythonHook(TraitTypes eTrait, TraitPythonHookTypes eHook, const CvTraitHookArgs& kArgs);	// one trait; used by doTraitPythonHook
+	void callTraitPythonHook(TraitTypes eTrait, TraitPythonHookTypes eHook, const CvTraitHookArgs& kArgs);	// one trait, its Actions first; used by doTraitPythonHook
+	long evalHookPython(ActionOwnerTypes eOwner, int iInfo, const char* szTag, const char* szExpression, const CvTraitHookArgs& kArgs, bool bCondition);	// the expression of a hook (PyOnCityFounded) or of an Action (OnCityFounded)
+	CvActionRecordList& getActionRecords();		// the counts of the Actions of the traits
+	const CvActionRecordList& getActionRecords() const;
+	bool hasTraitEvent(TraitPythonHookTypes eHook) const;	// a trait of the player has the hook or an Action for its event
+	int getFarthestVoyage() const;		// Exposed to Python: how far a ship has been from the capital, in % of the largest distance on the map
+	void doFarthestVoyage(CvUnit* pShip, CvPlot* pPlot);	// from CvUnit::move: PyOnFarthestVoyage of the traits
+	// TimeZones of the traits (added by Trait Workshop, CvTimeZones.cpp)
+	int getNumTimeZones() const;		// Exposed to Python: 0 without the tag
+	int getTimeZone(int iX) const;		// Exposed to Python: from 0, or -1 without the tag
+	bool isCityTimeZone(int iZone, const CvCity* pIgnoreCity = NULL) const;	// Exposed to Python
+	bool isSeaTimeZone(int iZone) const;	// Exposed to Python: fewer land plots than TimeZones/iSeaZoneLand
+	bool isTimeZoneHeld(int iZone, const CvCity* pIgnoreCity = NULL) const;	// Exposed to Python: a city, or a sea zone a ship has been in
+	void visitTimeZone(const CvPlot* pPlot);	// from CvUnit::setXY of a ship
+	int getNumCityTimeZones() const;	// Exposed to Python
+	int getTimeZoneYieldModifier(YieldTypes eIndex) const;
+	int getTimeZoneCommerceModifier(CommerceTypes eIndex, TraitTypes eTrait = NO_TRAIT) const;	// NO_TRAIT: of all the traits
+	void updateTimeZones();
+	void doTimeZones();
+	int getTimeZoneRecord() const;		// Exposed to Python
 	bool isConditionalFreeTraitActive(const ConditionalFreeTrait& kCondition) const;
 	void updateConditionalTraits(bool bNotify = false);								// Exposed to Python
 	int getNumUnitsKilled() const;								// Exposed to Python: iMinUnitsKilled of ConditionalFreeTraits
@@ -133,8 +193,14 @@ public:
 	void changeNumCitiesConquered(int iChange);
 	void doTraitPythonHook(TraitPythonHookTypes eHook);	// PyOnGameStart etc. of the traits, with no arguments after pPlayer and eTrait
 	void doTraitPythonHook(TraitPythonHookTypes eHook, const CvTraitHookArgs& kArgs);	// the same with the arguments (cities, units, plots, ints)
-	void doTechPythonHook(TechTypes eTech, bool bFirst);	// added by this mod: PyOnDiscovered
-	void doCivicPythonHook(CivicTypes eCivic, bool bAdopt);	// added by this mod: PyOnAdopt / PyOnRevoke
+	void doTechEvent(TechTypes eTech, bool bFirst);	// added by Trait Workshop: OnDiscovered of the tech (CvInfoEvents.h)
+	void doCivicEvent(CivicTypes eCivic, CivicEventTypes eEvent);	// added by Trait Workshop: OnAdopt / OnRevoke / OnBeginTurn of the civic
+	void doCivicBeginTurnEvents();	// added by Trait Workshop: OnBeginTurn of each civic of the player
+	void doBuildingCityEvents(CvCity* pNewCity, PlayerTypes eOldOwner, const int* paiOldBuildings, bool bConquest, bool bTrade);	// added by Trait Workshop: OnCityAcquired / OnCityLost of the buildings
+	void doReligionEvent(ReligionTypes eReligion, ReligionEventTypes eEvent, CvCity* pCity);	// added by Trait Workshop: OnFounded / OnSpread of the religion
+	void doCorporationEvent(CorporationTypes eCorporation, CorporationEventTypes eEvent, CvCity* pCity);	// added by Trait Workshop: OnFounded / OnSpread of the corporation
+	void doProjectEvent(ProjectTypes eProject, CvCity* pCity);	// added by Trait Workshop: OnBuilt of the project
+	void doImprovementEvent(ImprovementTypes eImprovement, ImprovementEventTypes eEvent, CvUnit* pUnit, CvPlot* pPlot, PlayerTypes eOther);	// added by Trait Workshop: OnBuilt / OnPillage / OnPillaged of the improvement
 	DllExport bool isHuman() const;																																							// Exposed to Python						
 	DllExport void updateHuman();
 	DllExport bool isBarbarian() const;																																					// Exposed to Python						
@@ -248,13 +314,19 @@ public:
 
 	bool canReceiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit) const;													// Exposed to Python
 	void receiveGoody(CvPlot* pPlot, GoodyTypes eGoody, CvUnit* pUnit);															// Exposed to Python
-	void doRandomGoody(CvPlot* pPlot, CvUnit* pUnit);												// added by this mod
-	bool launchChooseGoodyPopup(CvPlot* pPlot, CvUnit* pUnit);									// added by this mod: bChooseGoody
-	void receiveChosenGoody(int iPlotIndex, int iUnitID, GoodyTypes eGoody);					// added by this mod: bChooseGoody
+	void doRandomGoody(CvPlot* pPlot, CvUnit* pUnit);												// added by Trait Workshop
+	bool launchChooseGoodyPopup(CvPlot* pPlot, CvUnit* pUnit);									// added by Trait Workshop: bChooseGoody
+	void receiveChosenGoody(int iPlotIndex, int iUnitID, GoodyTypes eGoody);					// added by Trait Workshop: bChooseGoody
 	void doGoody(CvPlot* pPlot, CvUnit* pUnit);																											// Exposed to Python
 
 	DllExport bool canFound(int iX, int iY, bool bTestVisible = false) const;															// Exposed to Python			
-	bool canFoundPlot(int iX, int iY, bool bTestVisible, const CvCity* pIgnoreCity) const;	// added by this mod: canFound without the city count limits
+	bool canFoundPlot(int iX, int iY, bool bTestVisible, const CvCity* pIgnoreCity) const;	// added by Trait Workshop: canFound without the city count limits
+	// SeaCities of the traits (added by Trait Workshop, CvSeaCities.cpp)
+	bool isFoundInOcean() const;		// Exposed to Python
+	bool isNoInlandCities() const;		// Exposed to Python
+	bool isOceanCityPlot(const CvPlot* pPlot) const;
+	bool isInlandCityForbidden(const CvPlot* pPlot) const;
+	CvCity* initFoundedCity(int iX, int iY);
 	void found(int iX, int iY);																																			// Exposed to Python			
 
 	DllExport bool canTrain(UnitTypes eUnit, bool bContinue = false, bool bTestVisible = false, bool bIgnoreCost = false) const;										// Exposed to Python
@@ -280,112 +352,189 @@ public:
 	int getTraitFeatureYieldChange(FeatureTypes eFeature, YieldTypes eYield) const;
 	int getTraitImprovementYieldChange(ImprovementTypes eImprovement, YieldTypes eYield) const;
 	int getTraitRiverPlotYieldChange(YieldTypes eYield) const;
-	int getTraitRiverEdgeYieldPercent(YieldTypes eYield) const;	// Exposed to Python (added by this mod)
+	int getTraitRiverEdgeYieldPercent(YieldTypes eYield) const;	// Exposed to Python (added by Trait Workshop)
 	int getTraitLakePlotYieldChange(YieldTypes eYield) const;
-	int getTraitLakePlotYieldChangePerEra(YieldTypes eYield) const;	// before times the era (added by this mod)
-	bool isTraitPassableInBorders(const CvPlot* pPlot) const;	// PassableTerrainsInBorders / PassableFeaturesInBorders for this impassable plot (added by this mod)
-	// City plot radius from the traits of this player for a city with the culture level (added by this mod)
+	int getTraitLakePlotYieldChangePerEra(YieldTypes eYield) const;	// before times the era (added by Trait Workshop)
+	bool isTraitPassableInBorders(const CvPlot* pPlot) const;	// PassableTerrainsInBorders / PassableFeaturesInBorders for this impassable plot (added by Trait Workshop)
+	// City plot radius from the traits of this player for a city with the culture level (added by Trait Workshop)
 	int getCityRadius(CultureLevelTypes eCultureLevel) const;
-	// City plot radius the AI plans new cities with: all the traits, as if the city had every culture level (added by this mod)
+	// City plot radius the AI plans new cities with: all the traits, as if the city had every culture level (added by Trait Workshop)
 	int getNextCityRadius() const;
-	// Extra turns of the summoned units of this player (added by this mod, traits only, computed on each call)
+	// Extra turns of the summoned units of this player (added by Trait Workshop, traits only, computed on each call)
 	int getSummonDuration() const;																								// Exposed to Python
-	// New and conquered cities (added by this mod): traits, and buildings in any city of this player (not obsolete, each
+	// New and conquered cities (added by Trait Workshop): traits, and buildings in any city of this player (not obsolete, each
 	// building type once), computed on each call
 	bool hasActiveBuilding(BuildingTypes eBuilding) const;
+	int countCitiesWithActiveBuilding(BuildingTypes eBuilding) const;	// added by Trait Workshop
 	int getNewCityPopulation() const;				// Exposed to Python
 	bool isNewCityStateReligion() const;				// Exposed to Python
 	int getOccupationTimeModifier() const;				// Exposed to Python
-	int getConquestCulturePercent() const;				// Exposed to Python (added by this mod)
-	int getConquestBuildingSurviveModifier() const;		// Exposed to Python (added by this mod)
-	bool isNoConquestPopulationLoss() const;			// Exposed to Python (added by this mod)
-	bool isNoAutoRaze() const;				// Exposed to Python (added by this mod)
-	int getNewWorldCityPopulation() const;			// Exposed to Python (added by this mod)
-	int getOverseasCityPopulation() const;			// Exposed to Python (added by this mod)
-	int getOverseasMaintenanceModifier() const;			// Exposed to Python (added by this mod)
-	int getDistantTradeRouteModifier() const;			// Exposed to Python (added by this mod)
-	int getEnemyAttritionInBorders() const;			// Exposed to Python (added by this mod)
-	int getEnemyAttritionLimit() const;			// Exposed to Python (added by this mod)
-	int getAnarchyGoldenAgePercent() const;			// Exposed to Python (added by this mod)
-	int getTechCostModifier() const;			// Exposed to Python (added by this mod)
-	int getAttitudeChange() const;			// Exposed to Python (added by this mod)
-	int getDenounceAttitudeChange() const;	// Exposed to Python (added by this mod)
-	int getLiberationGreatGenerals() const;	// Exposed to Python (added by this mod)
-	int getLiberationAttitudeChange() const;	// Exposed to Python (added by this mod)
-	void doLiberationTraits(PlayerTypes eLiberatedPlayer);	// added by this mod
-	int getLiberationAttitude(PlayerTypes ePlayer) const;	// Exposed to Python (added by this mod)
-	void changeLiberationAttitude(PlayerTypes ePlayer, int iChange);	// added by this mod
-	AttitudeTypes getExcommunicationAttitude() const;	// Exposed to Python (added by this mod)
-	bool canExcommunicate(PlayerTypes eTarget) const;	// Exposed to Python (added by this mod)
-	AttitudeTypes getExcommunicationJudgeAttitude(PlayerTypes eTarget) const;	// Exposed to Python (added by this mod)
-	void excommunicate(VoteTypes eVote, VoteSourceTypes eVoteSource);	// added by this mod
-	bool isAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
-	int getVoteSourceExtraVotesPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
-	int getVoteSourceIntervalPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
-	void doExcommunicationDecay();	// added by this mod
-	ReligionTypes getExcommunicationReligion() const;	// Exposed to Python (added by this mod)
-	int getExcommunicationUnhappiness() const;	// Exposed to Python (added by this mod)
-	int getExcommunicatedAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by this mod)
-	bool isExcommunicated(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by this mod)
-	bool isExcommunicationTradeBanned(PlayerTypes eOther) const;	// Exposed to Python (added by this mod)
-	int getExcommunicationTurnsLeft() const;	// Exposed to Python (added by this mod)
-	void startCrusade(const VoteTriggeredData& kData);	// added by this mod
-	void endCrusade();	// added by this mod
-	void doCrusade();	// added by this mod
-	VoteTypes getCrusadeVote() const;	// Exposed to Python (added by this mod)
-	int getCrusadeTurns() const;	// Exposed to Python (added by this mod)
-	int getCrusadeCooldown() const;	// Exposed to Python (added by this mod)
-	bool isCrusader(PlayerTypes ePlayer) const;	// Exposed to Python (added by this mod)
-	int getCrusadeAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by this mod)
-	bool isCrusadeNoPeace(PlayerTypes ePlayer) const;	// added by this mod
-	bool hasCrusadePromotion(PromotionTypes ePromotion) const;	// added by this mod
-	void setCrusadePromotion(PromotionTypes ePromotion, bool bNewValue);	// added by this mod
-	void applyCrusadePromotions(CvUnit* pUnit) const;	// added by this mod
-	int getNationalWonderMaxChange(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by this mod)
-	int getMaxPlayerBuildingClassInstances(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by this mod)
-	int getRouteMovementModifierInBorders() const;	// Exposed to Python (added by this mod)
-	void updateAttitudeCombatCounts();			// AttitudeCombatPercents of the promotions (added by this mod)
-	int getAttitudeCombatCount(AttitudeTypes eAttitude) const;	// Exposed to Python (added by this mod)
-	int getHappinessPerReligion() const;	// Exposed to Python (added by this mod)
-	int getCommercePerReligion(CommerceTypes eCommerce) const;	// Exposed to Python (added by this mod)
-	int getCommercePercentPerReligion(CommerceTypes eCommerce) const;	// Exposed to Python (added by this mod)
-	int getExperiencePerReligion() const;	// Exposed to Python (added by this mod)
-	int getGreatPeopleRatePerReligion() const;	// Exposed to Python (added by this mod)
-	bool isOtherReligionsToCapital() const;	// Exposed to Python (added by this mod)
-	bool isNoForeignCultureAnger() const;	// Exposed to Python (added by this mod)
-	int getWonderGreatPeopleTurns() const;	// added by this mod
-	int getWonderProductionCulturePercent() const;	// added by this mod
-	int getFeatureConversionChance(FeatureTypes eFrom, FeatureTypes eTo) const;	// added by this mod: FeatureConversions of the traits
-	int getTraitWorldWonderCommerce(CommerceTypes eCommerce) const;	// Exposed to Python (added by this mod)
-	int getTraitGlobalWorldWonderCommerce(CommerceTypes eCommerce) const;	// Exposed to Python (added by this mod)
-	int getNearbyCityCommerce(const CvCity* pCity, CommerceTypes eCommerce) const;	// added by this mod: NearbyCityCommerce of the traits
-	int countNearbyCities(const CvCity* pCity, int iRange) const;	// added by this mod: NearbyCityCommerce of the traits
-	void updateNearbyCityCommerce();	// added by this mod: NearbyCityCommerce of the traits
-	void updateCityEffects();	// added by this mod: CityEffects of the traits
-	int getLongAqueductRange() const;	// added by this mod: LongAqueduct of the traits (CvAqueduct.cpp)
-	// Labyrinth (added by this mod): walls on the edges of the plots of the player, see CvLabyrinth.cpp
+	int getConquestCulturePercent() const;				// Exposed to Python (added by Trait Workshop)
+	int getConquestBuildingSurviveModifier() const;		// Exposed to Python (added by Trait Workshop)
+	bool isNoConquestPopulationLoss() const;			// Exposed to Python (added by Trait Workshop)
+	bool isNoAutoRaze() const;				// Exposed to Python (added by Trait Workshop)
+	int getNewWorldCityPopulation() const;			// Exposed to Python (added by Trait Workshop)
+	int getOverseasCityPopulation() const;			// Exposed to Python (added by Trait Workshop)
+	int getOverseasMaintenanceModifier() const;			// Exposed to Python (added by Trait Workshop)
+	int getDistantTradeRouteModifier() const;			// Exposed to Python (added by Trait Workshop)
+	int getEnemyAttritionInBorders() const;			// Exposed to Python (added by Trait Workshop)
+	int getEnemyAttritionLimit() const;			// Exposed to Python (added by Trait Workshop)
+	int getAnarchyGoldenAgePercent() const;			// Exposed to Python (added by Trait Workshop)
+	int getTechCostModifier() const;			// Exposed to Python (added by Trait Workshop)
+	int getAttitudeChange() const;			// Exposed to Python (added by Trait Workshop)
+	int getDenounceAttitudeChange() const;	// Exposed to Python (added by Trait Workshop)
+	int getLiberationGreatGenerals() const;	// Exposed to Python (added by Trait Workshop)
+	int getLiberationAttitudeChange() const;	// Exposed to Python (added by Trait Workshop)
+	void doLiberationTraits(PlayerTypes eLiberatedPlayer);	// added by Trait Workshop
+	int getLiberationAttitude(PlayerTypes ePlayer) const;	// Exposed to Python (added by Trait Workshop)
+	void changeLiberationAttitude(PlayerTypes ePlayer, int iChange);	// added by Trait Workshop
+	AttitudeTypes getExcommunicationAttitude() const;	// Exposed to Python (added by Trait Workshop)
+	bool canExcommunicate(PlayerTypes eTarget) const;	// Exposed to Python (added by Trait Workshop)
+	AttitudeTypes getExcommunicationJudgeAttitude(PlayerTypes eTarget) const;	// Exposed to Python (added by Trait Workshop)
+	void excommunicate(VoteTypes eVote, VoteSourceTypes eVoteSource, bool bMessage = false);	// Exposed to Python (added by Trait Workshop)
+	bool liftExcommunication();	// Exposed to Python (added by Trait Workshop)
+	bool isAlwaysSecretaryGeneral(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by Trait Workshop)
+	int getVoteSourceExtraVotesPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by Trait Workshop)
+	int getVoteSourceIntervalPercent(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by Trait Workshop)
+	void doExcommunicationDecay();	// added by Trait Workshop
+	ReligionTypes getExcommunicationReligion() const;	// Exposed to Python (added by Trait Workshop)
+	int getExcommunicationUnhappiness() const;	// Exposed to Python (added by Trait Workshop)
+	int getExcommunicatedAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by Trait Workshop)
+	bool isExcommunicated(VoteSourceTypes eVoteSource) const;	// Exposed to Python (added by Trait Workshop)
+	bool isExcommunicationTradeBanned(PlayerTypes eOther) const;	// Exposed to Python (added by Trait Workshop)
+	int getExcommunicationTurnsLeft() const;	// Exposed to Python (added by Trait Workshop)
+	void startCrusade(const VoteTriggeredData& kData);	// added by Trait Workshop
+	bool startCrusade(VoteTypes eVote, PlayerTypes eLeader, VoteSourceTypes eVoteSource, ReligionTypes eReligion, bool bAtWar, bool bDeclareWar, int iTurns, bool bCheckCooldown, const char* szMessageKey);	// Exposed to Python (added by Trait Workshop)
+	bool beginCrusade(VoteTypes eVote, VoteSourceTypes eVoteSource, ReligionTypes eReligion, const bool* abCandidates, bool bDeclareWar, int iTurns);	// added by Trait Workshop
+	ReligionTypes getCrusadeReligion() const;	// Exposed to Python (added by Trait Workshop)
+	void endCrusade();	// added by Trait Workshop
+	void doCrusade();	// added by Trait Workshop
+	VoteTypes getCrusadeVote() const;	// Exposed to Python (added by Trait Workshop)
+	int getCrusadeTurns() const;	// Exposed to Python (added by Trait Workshop)
+	int getCrusadeCooldown() const;	// Exposed to Python (added by Trait Workshop)
+	bool isCrusader(PlayerTypes ePlayer) const;	// Exposed to Python (added by Trait Workshop)
+	int getCrusadeAttitude(PlayerTypes eFromPlayer) const;	// Exposed to Python (added by Trait Workshop)
+	bool isCrusadeNoPeace(PlayerTypes ePlayer) const;	// added by Trait Workshop
+	bool hasCrusadePromotion(PromotionTypes ePromotion) const;	// added by Trait Workshop
+	void setCrusadePromotion(PromotionTypes ePromotion, bool bNewValue);	// added by Trait Workshop
+	void applyCrusadePromotions(CvUnit* pUnit) const;	// added by Trait Workshop
+	int getNationalWonderMaxChange(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by Trait Workshop)
+	int getMaxPlayerBuildingClassInstances(BuildingClassTypes eBuildingClass) const;	// Exposed to Python (added by Trait Workshop)
+	int getRouteMovementModifierInBorders() const;	// Exposed to Python (added by Trait Workshop)
+	void updateAttitudeCombatCounts();			// AttitudeCombatPercents of the promotions (added by Trait Workshop)
+	int getAttitudeCombatCount(AttitudeTypes eAttitude) const;	// Exposed to Python (added by Trait Workshop)
+	int getHappinessPerReligion() const;	// Exposed to Python (added by Trait Workshop)
+	int getCommercePerReligion(CommerceTypes eCommerce) const;	// Exposed to Python (added by Trait Workshop)
+	int getCommercePercentPerReligion(CommerceTypes eCommerce) const;	// Exposed to Python (added by Trait Workshop)
+	int getExperiencePerReligion() const;	// Exposed to Python (added by Trait Workshop)
+	int getGreatPeopleRatePerReligion() const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoCorporationCompetition() const;	// added by Trait Workshop
+	bool isOtherReligionsToCapital() const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoForeignCultureAnger() const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoStateReligion() const;	// Exposed to Python (added by Trait Workshop)
+	int getWonderGreatPeopleTurns() const;	// added by Trait Workshop
+	int getWonderProductionCulturePercent() const;	// added by Trait Workshop
+	int getFeatureConversionChance(FeatureTypes eFrom, FeatureTypes eTo) const;	// added by Trait Workshop: FeatureConversions of the traits
+	int getTraitWorldWonderCommerce(CommerceTypes eCommerce) const;	// Exposed to Python (added by Trait Workshop)
+	int getTraitGlobalWorldWonderCommerce(CommerceTypes eCommerce) const;	// Exposed to Python (added by Trait Workshop)
+	int getNearbyCityCommerce(const CvCity* pCity, CommerceTypes eCommerce) const;	// added by Trait Workshop: NearbyCityCommerce of the traits
+	int countNearbyCities(const CvCity* pCity, int iRange) const;	// added by Trait Workshop: NearbyCityCommerce of the traits
+	void updateNearbyCityCommerce();	// added by Trait Workshop: NearbyCityCommerce of the traits
+	void updateCityEffects();	// added by Trait Workshop: CityEffects of the traits
+	int getLongAqueductRange() const;	// added by Trait Workshop: LongAqueduct of the traits (CvAqueduct.cpp)
+	// Labyrinth (added by Trait Workshop): walls on the edges of the plots of the player, see CvLabyrinth.cpp
 	bool makeLabyrinth(int iOpenPercent, int iGateEdges);	// Exposed to Python
 	bool hasLabyrinth() const;	// Exposed to Python
 	void clearLabyrinth();
-	int getStartBiasFeature(FeatureTypes eFeature) const;	// added by this mod: StartBiasFeatures of the civilization and the traits
-	int getStartBiasTerrain(TerrainTypes eTerrain) const;	// added by this mod: StartBiasTerrains of the civilization and the traits
-	bool hasStartBias() const;	// Exposed to Python (added by this mod)
-	int getStartBiasValue(const CvPlot* pPlot, int iFoundValue) const;	// Exposed to Python (added by this mod)
-	bool isSeaStart() const;	// SeaStart of the traits (added by this mod)
+	int getBorderWallGateEdges() const;	// Exposed to Python (added by Trait Workshop): Borders/Wall of the traits, -1 without it
+	bool hasBorderWalls() const;	// added by Trait Workshop
+	void updateBorderWalls();	// added by Trait Workshop: puts the walls on the border as it is now
+	bool isOccupation() const;	// added by Trait Workshop: Borders/Occupation of the traits (CvOccupation.cpp)
+	int getOccupationKeepTurns() const;	// added by Trait Workshop: Borders/Occupation/iKeepTurns, -1 for ever, 0 without it
+	int getOccupationUnheldTurns() const;	// added by Trait Workshop: Borders/Occupation/iUnheldTurns, 0 never
+	bool isOccupationRetakeOnEnter() const;	// added by Trait Workshop: Borders/Occupation/bRetakeOnEnter
+	// Siege of the traits (added by Trait Workshop): see CvSiege.cpp
+	const CvTraitInfo* getSiegeTrait() const;
+	bool isTakingSurrenderedCity() const;
+	void takeSurrenderedCity(CvCity* pCity);
+	// Conquest/Knowledge of the traits (added by Trait Workshop): see CvConquestKnowledge.cpp
+	bool isConquestKnowledge() const;
+	bool canTakeTechFrom(TechTypes eTech, PlayerTypes ePlayer) const;
+	int countTechsToTake(PlayerTypes ePlayer) const;
+	TechTypes getBestTechToTake(PlayerTypes ePlayer) const;
+	int getConquestResearch(const CvCity* pCity, int iPopulation) const;
+	void takeConquestKnowledge(const CvCity* pCity, PlayerTypes eOldOwner, int iPopulation);
+	void receiveConquestKnowledge(TechTypes eTech, PlayerTypes eOldOwner, int iResearch);
+	bool launchConquestTechPopup(CvPopup* pPopup, const CvPopupInfo& kInfo) const;
+	void sendConquestTech(const CvPopupInfo& kInfo, TechTypes eTech) const;
+	int getStartBiasFeature(FeatureTypes eFeature) const;	// added by Trait Workshop: StartBiasFeatures of the civilization and the traits
+	int getStartBiasTerrain(TerrainTypes eTerrain) const;	// added by Trait Workshop: StartBiasTerrains of the civilization and the traits
+	bool hasStartBias() const;	// Exposed to Python (added by Trait Workshop)
+	int getStartBiasValue(const CvPlot* pPlot, int iFoundValue) const;	// Exposed to Python (added by Trait Workshop)
+
+	// Parts of the functions of BtS moved to the files of the mod (added by Trait Workshop)
+	void getPassedOnCityValues(CvCity* pOldCity, PlayerTypes eOldOwner, bool bTrade, std::vector<int>& aiAbsorbedBonus, std::vector<bool>& abCededBy) const;
+	void setPassedOnCityValues(CvCity* pNewCity, const std::vector<int>& aiAbsorbedBonus, const std::vector<bool>& abCededBy) const;
+	void takeConquestCulture(CvCity* pNewCity, PlayerTypes eOldOwner);
+	void doCityAcquiredTraits(CvCity* pNewCity, PlayerTypes eOldOwner, bool bConquest, bool bCapitalConquest, bool bEverOwned, int iPopulation);
+	void doTurnTraitWorkshop();
+	void doCityFoundedTraits(CvCity* pCity);
+	void doReligionFoundedTraits(ReligionTypes eReligion, CvCity* pBestCity);
+	void doAnarchyGoldenAge();
+	void doEliminationTraits();
+	void doEraChangedTraits(EraTypes eOldEra);
+	void doDelayedSpells();
+	void addFreeSummonedUnits(int& iFreeUnits, int& iFreeMilitaryUnits) const;
+	void adoptReplacingCivic(CivicOptionTypes eCivicOption);
+	void moveCivicToFirstSlot(CivicOptionTypes eCivicOption);
+	void verifyOtherCivicSlots();
+	bool canAdoptCivicEntries(const CivicTypes* paeNewCivics) const;
+	bool hasNoForcedCivics(const CivicTypes* paeNewCivics) const;
+	void rememberDemand(PlayerTypes ePlayer, DiploEventTypes eDiploEvent);
+	bool hasProjectPrereqs(ProjectTypes eProject) const;
+	int getGrownUnitCost(UnitTypes eUnit, int iProductionNeeded) const;
+	int getGreatPersonMissionCost(EspionageMissionTypes eMission, const CvCity* pCity, int iExtraData, int iBaseMissionCost) const;
+	bool doGreatPersonMission(EspionageMissionTypes eMission, CvPlot* pPlot, int iExtraData, CvWString& szBuffer);
+
+	bool isSeaStart() const;	// SeaStart of the traits (added by Trait Workshop)
 	UnitTypes getSeaStartShip() const;
 	CvPlot* findSeaStartingPlot() const;
 	void moveStartingPlotToSea();
 	void loadSeaStartUnits();
-	HandicapTypes getAIHandicapType() const;	// Exposed to Python (added by this mod): the difficulty of the AI modifiers
-	bool isFoundingVassal() const;				// Exposed to Python (added by this mod): joined the team by FoundingVassal
-	void doFoundingVassal(CvCity* pCity);		// FoundingVassal of the traits (added by this mod)
-	CvPlot* findFoundingVassalPlot(const CvCity* pCity, int iRange, PlayerTypes eNewPlayer) const;
-	PlayerTypes findJoiningPlayerSlot() const;	// FoundingVassal and FoundingOverlord (added by this mod)
-	bool chooseJoiningCivAndLeader(CivilizationTypes eTagCiv, const std::vector<int>& aiCandidates, LeaderHeadTypes eTagLeader, CivilizationTypes& eCiv, LeaderHeadTypes& eLeader) const;
+	HandicapTypes getAIHandicapType() const;	// Exposed to Python (added by Trait Workshop): the difficulty of the AI modifiers
+	bool isFoundingVassal() const;				// Exposed to Python (added by Trait Workshop): joined the team by FoundingVassal
+	void doFoundingVassal(CvCity* pCity);		// FoundingVassal of the traits (added by Trait Workshop)
+	// PersonalUnion of the traits (added by Trait Workshop, CvPersonalUnion.cpp)
+	void doPersonalUnion(CvCity* pCity);
+	void endPersonalUnion();
+	void endUnionHuman();
+	PlayerTypes getUnionPlayer() const;			// Exposed to Python: the other civilization of the union, or NO_PLAYER
+	bool isUnionHead() const;					// Exposed to Python: the one with the trait
+	bool isUnionHuman() const;					// Exposed to Python: a human plays both
+	bool isUnionLinked() const;					// Exposed to Python: a trade network connects the two capitals
+	bool isUnionSecondTurn() const;
+	bool isUnionWaiting() const;
+	int getNextTurnPlayer() const;
+	void startPersonalUnionTurn(bool bDoTurn);
+	void updatePersonalUnion();
+	bool hasUnionFlag(bool (CvTraitInfo::*pGetter)() const) const;
+	int getUnionGold() const;
+	void payFromUnionGold();
+	int getUnionBonus(BonusTypes eBonus) const;	// Exposed to Python
+	void setUnionBonuses(const std::vector<int>& aiBonuses);
+	void updateUnionBonuses(bool bShare);
+	CvPlot* findFoundingVassalPlot(const CvCity* pCity, int iRange, PlayerTypes eNewPlayer, int iMinRange = 3) const;
+	PlayerTypes findJoiningPlayerSlot() const;	// FoundingVassal and FoundingOverlord (added by Trait Workshop)
+	bool chooseJoiningCivAndLeader(CivilizationTypes eTagCiv, const std::vector<int>& aiCandidates, LeaderHeadTypes eTagLeader, CivilizationTypes& eCiv, LeaderHeadTypes& eLeader, bool bAllowUsedCiv = false) const;
 	void initJoiningPlayer(PlayerTypes eNewPlayer, CivilizationTypes eCiv, LeaderHeadTypes eLeader, HandicapTypes eAIHandicap);
-	static bool isReservedLeader(LeaderHeadTypes eLeader);	// added by this mod: a leader of no playable civilization
-	void replaceReservedLeader();	// added by this mod: Lead Any Civ gave a reserved leader to an AI at the start
-	// FoundingOverlord of the traits (added by this mod, CvPlayerTraits.cpp)
+	static bool isReservedLeader(LeaderHeadTypes eLeader);	// added by Trait Workshop: a leader of no playable civilization
+	static bool isLeaderInGame(LeaderHeadTypes eLeader);	// added by Trait Workshop: used by a player that has ever been alive
+	static bool isCivilizationInGame(CivilizationTypes eCiv);	// added by Trait Workshop
+	void replaceReservedLeader();	// added by Trait Workshop: Lead Any Civ gave a reserved leader to an AI at the start
+	bool replaceByStartLeader(bool bSkipTaken);	// added by Trait Workshop: StartLeader of the leader, at the start (CvLeaderChange.cpp)
+	void setLeaderAndName(LeaderHeadTypes eNewLeader);	// added by Trait Workshop (CvLeaderChange.cpp)
+	void changeLeader(LeaderHeadTypes eNewLeader);	// Exposed to Python (added by Trait Workshop): a new leader during the game
+	// FoundingOverlord of the traits (added by Trait Workshop, CvPlayerTraits.cpp)
 	void doFoundingOverlord(CvCity* pCity);
 	CvPlot* findFoundingOverlordPlot(const CvCity* pCity, PlayerTypes eNewPlayer) const;
 	PlayerTypes getFoundingOverlord() const;	// Exposed to Python: the master made by FoundingOverlord, or NO_PLAYER
@@ -394,39 +543,104 @@ public:
 	bool canDeclareIndependenceWar() const;		// Exposed to Python: the vassal may declare war on its master now
 	void startIndependenceWar(TeamTypes eOtherTeam);	// from CvTeam::declareWar
 	void endIndependenceWar(TeamTypes eOtherTeam, bool bEliminated);	// from CvTeam::makePeace and CvPlayer::setAlive
-	// iTributeDemandTurns of the traits (added by this mod)
+	bool setIndependenceMaster(PlayerTypes eMaster, int iPeacePercent, int iCityPercent, int iEliminatePercent);	// Exposed to Python
+	bool declareIndependence();	// Exposed to Python: the war of independence now
+	// iTributeDemandTurns of the traits (added by Trait Workshop)
 	int getTributeDemandTurns() const;			// Exposed to Python: scaled by the game speed
 	bool isTributeDemandWaiting() const;		// Exposed to Python
 	void setTributeDemanded();
-	bool isConquestStateReligion() const;		// Exposed to Python (added by this mod)
-	bool isConquestReligionBuilding(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python (added by this mod)
-	bool isNoTechCivic(CivicTypes eCivic) const;	// Exposed to Python (added by this mod)
-	bool isNoAnarchyCivic(CivicTypes eCivic) const;	// Exposed to Python (added by this mod)
-	bool isNoAnarchyCivicOptionChange(CivicTypes* paeNewCivics, CivicOptionTypes eCivicOption) const;	// added by this mod
-	int getMaxNationalWondersPerCity() const;	// Exposed to Python (added by this mod)
-	bool isOneCityChallenge() const;	// Exposed to Python (added by this mod)
-	int getBonusStackLimit() const;	// Exposed to Python (added by this mod)
-	int getBonusCountYield(BonusTypes eBonus, YieldTypes eYield) const;	// added by this mod: BonusCountYields of the traits
-	int getRelocateWaterPlots() const;	// added by this mod: RelocateWaterRanges of the traits
-	bool isHumanCanBeVassal() const;	// Exposed to Python (added by this mod)
-	// Batch of 2026-11-18 (added by this mod)
+	// MultipleMasters and CapitalBuildingEffects of the traits (added by Trait Workshop, CvMultipleMasters.cpp)
+	bool isNoMasterUnhappiness() const;
+	int getMasterHappiness() const;				// Exposed to Python
+	int getMasterHealth() const;				// Exposed to Python
+	int getMasterTradeCommerce() const;			// Exposed to Python
+	void updateMasterEffects();
+	void updateCapitalBuildingEffects(BuildingClassTypes eBuildingClass);
+	// iNonAggressionTurns and ProvokeWar of the traits (added by Trait Workshop, CvWarDiplomacy.cpp)
+	int getNonAggressionTurns(PlayerTypes ePlayer) const;	// Exposed to Python: of a pact made now, scaled by the game speed
+	bool canSignNonAggression(PlayerTypes ePlayer) const;
+	bool canProvokeWar(PlayerTypes eTarget) const;			// Exposed to Python
+	void provokeWar(PlayerTypes eTarget);					// Exposed to Python
+	const TCHAR* getProvokeWarText(bool bMessage) const;	// Exposed to Python: a text key
+	// HireWar of the traits (added by Trait Workshop, CvWarDiplomacy.cpp)
+	TraitTypes getHireWarTrait() const;		// the trait whose cities count, NO_TRAIT if none
+	int getHireWarPriceModifier() const;	// Exposed to Python
+	WarPlanTypes getHireWarPlan(PlayerTypes eHired) const;
+	void startHireWar(PlayerTypes eHired, TeamTypes eTarget);
+	void doHireWars();
+	bool isHireWarCity(const CvHireWar& kHireWar, const CvCity* pCity) const;
+	bool isPromisedCity(const CvCity* pCity) const;
+	int getHireWarCitiesLeft(TeamTypes eHired, TeamTypes eTarget) const;	// Exposed to Python: 0 without a contract, -1 all
+	const std::vector<CvHireWar>& getHireWars() const;
+	// Marriage of the traits (added by Trait Workshop, CvMarriage.cpp)
+	TraitTypes getMarriageTrait() const;	// NO_TRAIT if none
+	const CvMarriage* getMarriage(PlayerTypes eSpouse) const;	// the one that lets this player inherit, NULL if none
+	bool canInheritByMarriage(PlayerTypes ePlayer) const;
+	bool canMarry(PlayerTypes ePlayer) const;				// Exposed to Python
+	bool isMarried(PlayerTypes ePlayer) const;				// Exposed to Python
+	int getMarriageTurns(PlayerTypes ePlayer) const;		// Exposed to Python: left, or of a marriage made now
+	int getMarriageAttitude(PlayerTypes ePlayer) const;
+	CvCity* getMarriageCity(PlayerTypes eSpouse, bool bCapital) const;
+	void startMarriage(PlayerTypes eSpouse);
+	void endMarriages(TeamTypes eTeam);
+	void startExtinctions();
+	void inheritCities(const CvMarriage& kMarriage, bool bAll);
+	void doMarriages();
+	// PeaceTribute of the traits (added by Trait Workshop, CvTribute.cpp)
+	TraitTypes getTributeTrait() const;	// NO_TRAIT if none
+	int getTributeWarSuccessLeft(TeamTypes eTeam) const;	// Exposed to Python: 0: enough for a tribute, -1: no trait or no war
+	const CvTribute* getTribute(PlayerTypes ePayer) const;	// NULL if none
+	int getTributePaymentsLeft(PlayerTypes ePayer) const;	// Exposed to Python
+	int getTributeTurnsLeft(PlayerTypes ePayer) const;		// Exposed to Python
+	void startTributes(TeamTypes eTeam);
+	void endTributes(TeamTypes eTeam);
+	void collectTribute(const CvTribute& kTribute);
+	void doTributes();
+	// JustWar of the traits (added by Trait Workshop, CvJustWar.cpp)
+	int calculateJustWarCauses(TeamTypes eTeam) const;		// Exposed to Python: the bits of JustWarTypes, also before a war
+	int getJustWarCauses(TeamTypes eTeam) const;			// of the war that goes on
+	bool isJustWar(TeamTypes eTeam) const;					// Exposed to Python: a war that goes on
+	int getJustWarCombatPercent(TeamTypes eTeam) const;	// Exposed to Python
+	CvWString getJustWarCausesText(TeamTypes eTeam) const;	// Exposed to Python
+	bool isNoWarWeariness(TeamTypes eTeam) const;
+	bool isNoWarDeclarationPenalty(TeamTypes eTeam) const;
+	void updateJustWars();
+	// FoodSharing of the traits (added by Trait Workshop, CvFoodSharing.cpp)
+	int getFoodSharingPercent() const;
+	int getFoodSharingCappedPercent() const;
+	int calculateSharedFood(const CvCity* pCity) const;
+	bool isSharedFoodWanted(const CvCity* pCity) const;
+	void fixSharedFood(bool bFixed);
+	bool isConquestStateReligion() const;		// Exposed to Python (added by Trait Workshop)
+	bool isConquestReligionBuilding(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoTechCivic(CivicTypes eCivic) const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoAnarchyCivic(CivicTypes eCivic) const;	// Exposed to Python (added by Trait Workshop)
+	bool isNoAnarchyCivicOptionChange(CivicTypes* paeNewCivics, CivicOptionTypes eCivicOption) const;	// added by Trait Workshop
+	int getMaxNationalWondersPerCity() const;	// Exposed to Python (added by Trait Workshop)
+	bool isOneCityChallenge() const;	// Exposed to Python (added by Trait Workshop)
+	int getBonusStackLimit() const;	// Exposed to Python (added by Trait Workshop)
+	int getBonusCountYield(BonusTypes eBonus, YieldTypes eYield) const;	// added by Trait Workshop: BonusCountYields of the traits
+	int getRelocateWaterPlots() const;	// added by Trait Workshop: RelocateWaterRanges of the traits
+	bool isHumanCanBeVassal() const;	// Exposed to Python (added by Trait Workshop)
+	// Batch of 2026-11-18 (added by Trait Workshop)
 	int getMaxExperienceAfterUpgrade() const;	// Exposed to Python: -1 = keeps all
-	bool isUpgradeKeepMoves() const;			// added by this mod
-	bool isUpgradeWithoutMoves() const;			// added by this mod
+	bool isUpgradeKeepMoves() const;			// added by Trait Workshop
+	bool isUpgradeWithoutMoves() const;			// added by Trait Workshop
 	int getExpOutsideBordersChange() const;		// Exposed to Python
 	int getWeLoveTheKingChance() const;			// Exposed to Python
 	int getTraitSpecialistSlotChange(SpecialistTypes eSpecialist) const;	// Exposed to Python: -1 = no limit
 	int getTraitImprovedBonusYieldChange(BonusTypes eBonus, YieldTypes eYield) const;
-	// Batch of 2026-11-19 (added by this mod)
+	// Batch of 2026-11-19 (added by Trait Workshop)
 	bool isTraitRevealBonus(BonusTypes eBonus) const;	// Exposed to Python
-	bool isLockedImprovement(ImprovementTypes eImprovement) const;	// Exposed to Python: LockedImprovements of the traits (added by this mod)
-	void doImprovementChangedPythonHook(const CvPlot* pPlot, ImprovementTypes eOldImprovement, ImprovementTypes eNewImprovement);	// PyOnImprovementChanged (added by this mod)
+	bool isLockedImprovement(ImprovementTypes eImprovement) const;	// Exposed to Python: LockedImprovements of the traits (added by Trait Workshop)
+	void doImprovementChangedPythonHook(const CvPlot* pPlot, ImprovementTypes eOldImprovement, ImprovementTypes eNewImprovement);	// PyOnImprovementChanged (added by Trait Workshop)
 	bool isNoTechProcess(ProcessTypes eProcess) const;	// Exposed to Python
 	bool isNoConscriptExperiencePenalty() const;		// Exposed to Python
 	void initTraitFreeTechs();
 	int getTraitYieldChange(YieldTypes eYield) const;		// Exposed to Python
 	int getHealthPerReligion() const;						// Exposed to Python
 	int getYieldPerReligion(YieldTypes eYield) const;		// Exposed to Python
+	int getYieldPercentPerReligion(YieldTypes eYield) const;	// Religion/YieldPercents of the traits
 	int getTraitWorldWonderYield(YieldTypes eYield) const;	// Exposed to Python
 	int getTraitGlobalWorldWonderYield(YieldTypes eYield) const;	// Exposed to Python
 	int getTraitBonusHappiness(BonusTypes eBonus) const;		// Exposed to Python
@@ -449,90 +663,116 @@ public:
 	int getTraitHealRateChange() const;	// Exposed to Python
 	int getTraitDomainFreeExperience(DomainTypes eDomain) const;	// Exposed to Python
 	int getTraitDomainProductionModifier(DomainTypes eDomain) const;	// Exposed to Python
-	void doEnemyAttrition();	// added by this mod
-	void doHiddenTerritory();	// added by this mod
-	ExplorePlotTypes getExplorePlotType(const CvPlot* pPlot) const;	// added by this mod: ExplorationRewards of the traits
-	int getExploredPlotCount(ExplorePlotTypes eExplorePlot) const;	// Exposed to Python (added by this mod)
-	void onPlotExplored(const CvPlot* pPlot);	// added by this mod: called by CvPlot::setRevealed
-	void doExplorationRewards();	// added by this mod
-	int getFeatureProductionChange(FeatureTypes eFeature) const;	// Exposed to Python (added by this mod)
-	int getFeatureGrowthChange(FeatureTypes eFeature) const;	// Exposed to Python (added by this mod)
-	int getFeatureHealthChange(FeatureTypes eFeature) const;	// Exposed to Python (added by this mod)
-	// Builds with an improvement keep the feature on the plots of this player (traits, added by this mod)
+	void doEnemyAttrition();	// added by Trait Workshop
+	void doHiddenTerritory();	// added by Trait Workshop
+	ExplorePlotTypes getExplorePlotType(const CvPlot* pPlot) const;	// added by Trait Workshop: ExplorationRewards of the traits
+	int getExploredPlotCount(ExplorePlotTypes eExplorePlot) const;	// Exposed to Python (added by Trait Workshop)
+	void onPlotExplored(const CvPlot* pPlot);	// added by Trait Workshop: called by CvPlot::setRevealed
+	void doExplorationRewards();	// added by Trait Workshop
+	int getFeatureProductionChange(FeatureTypes eFeature) const;	// Exposed to Python (added by Trait Workshop)
+	int getFeatureGrowthChange(FeatureTypes eFeature) const;	// Exposed to Python (added by Trait Workshop)
+	int getFeatureHealthChange(FeatureTypes eFeature) const;	// Exposed to Python (added by Trait Workshop)
+	// Builds with an improvement keep the feature on the plots of this player (traits, added by Trait Workshop)
 	bool isMaintainFeatures(FeatureTypes eFeature) const;				// Exposed to Python
 	int getMaxCities() const;											// Exposed to Python
-	int getNumWorldWonders() const;									// Exposed to Python: in all the cities (added by this mod)
-	int getNumActiveBuildingsForCombat(BuildingClassTypes eBuildingClass, SpecialBuildingTypes eSpecialBuilding, bool bStateReligion) const;	// added by this mod: BuildingCombatPercents
-	void updateWorldWonderEffects();									// added by this mod
-	void updateBuildingChangeEffects();									// added by this mod
-	int getBuildingClassExtraCommerce(BuildingClassTypes eBuildingClass, CommerceTypes eCommerce) const;	// added by this mod
-	void changeBuildingClassExtraCommerce(BuildingClassTypes eBuildingClass, CommerceTypes eCommerce, int iChange);	// added by this mod
-	int getSpecialistTypeExtraCommerce(SpecialistTypes eSpecialist, CommerceTypes eCommerce) const;	// Exposed to Python (added by this mod)
-	int getCapitalBonusEffect(int (CvBonusInfo::*pGetter)() const) const;	// added by this mod
-	int getBonusHealChange() const;			// Exposed to Python (added by this mod)
-	int getBonusHealChangeEnemy() const;		// Exposed to Python (added by this mod)
-	int getBonusDiscoverRandModifier() const;	// Exposed to Python (added by this mod)
-	void changeSpecialistTypeExtraCommerce(SpecialistTypes eSpecialist, CommerceTypes eCommerce, int iChange);	// added by this mod
+	int getNumWorldWonders() const;									// Exposed to Python: in all the cities (added by Trait Workshop)
+	int getNumActiveBuildingsForCombat(BuildingClassTypes eBuildingClass, SpecialBuildingTypes eSpecialBuilding, bool bStateReligion) const;	// added by Trait Workshop: BuildingCombatPercents
+	void updateWorldWonderEffects();									// added by Trait Workshop
+	void updateBuildingChangeEffects();									// added by Trait Workshop
+	int getBuildingClassExtraCommerce(BuildingClassTypes eBuildingClass, CommerceTypes eCommerce) const;	// added by Trait Workshop
+	void changeBuildingClassExtraCommerce(BuildingClassTypes eBuildingClass, CommerceTypes eCommerce, int iChange);	// added by Trait Workshop
+	void recordEraYears(EraTypes eOldEra);								// added by Trait Workshop: BuildingEraChanges of the traits
+	int countErasSince(int iYear) const;									// added by Trait Workshop: the eras entered after the game year
+	int getSpecialistTypeExtraCommerce(SpecialistTypes eSpecialist, CommerceTypes eCommerce) const;	// Exposed to Python (added by Trait Workshop)
+	int getCapitalBonusEffect(int (CvBonusInfo::*pGetter)() const) const;	// added by Trait Workshop
+	int getBonusHealChange() const;			// Exposed to Python (added by Trait Workshop)
+	int getBonusHealChangeEnemy() const;		// Exposed to Python (added by Trait Workshop)
+	int getBonusDiscoverRandModifier() const;	// Exposed to Python (added by Trait Workshop)
+	void changeSpecialistTypeExtraCommerce(SpecialistTypes eSpecialist, CommerceTypes eCommerce, int iChange);	// added by Trait Workshop
 	bool isNoPillageInBorders() const;								// Exposed to Python
 	int getMinCityRange() const;									// Exposed to Python: MIN_CITY_RANGE with iMinCityRangeChange of the traits
 	bool isFoundInForeignTerritory() const;							// Exposed to Python: bFoundInForeignTerritory of the traits
 	bool isNoGlobalWarmingInBorders() const;							// Exposed to Python: bNoGlobalWarmingInBorders of the traits
-	int getTraitMovesChange(DomainTypes eDomain) const;					// added by this mod: iLandMovesChange / iSeaMovesChange of the traits
+	int getTraitMovesChange(DomainTypes eDomain) const;					// added by Trait Workshop: iLandMovesChange / iSeaMovesChange of the traits
 	int getGoldenAgeMovesChange(DomainTypes eDomain) const;				// Exposed to Python: iGoldenAgeLandMovesChange / iGoldenAgeSeaMovesChange of the traits
 	bool isInlandCanals() const;										// Exposed to Python: bInlandCanals of the traits
 	int getGoldInterest() const;									// Exposed to Python: gold of this turn from the traits
+	int getDebtLimit() const;	// Exposed to Python: how far the treasury can go below 0 (iDebtTurns of the traits, added by Trait Workshop)
+	int getMinGold(bool bPlanned) const;	// added by Trait Workshop: the lowest treasury at the end of a turn, 0 in BtS
 	int getPeaceAngerPercentAnger() const;						// Exposed to Python: anger from PeaceAnger/iPerTurn of the traits
-	void doPeaceAnger();										// added by this mod
-	int sumTraitValues(int (CvTraitInfo::*pGetter)() const) const;								// added by this mod
-	int sumTraitValues(int (CvTraitInfo::*pGetter)(int) const, int iArg) const;				// added by this mod
-	int sumTraitValues(int (CvTraitInfo::*pGetter)(int, int) const, int iArg1, int iArg2) const;	// added by this mod
-	// CityEffects of the traits (added by this mod): the sum of a value of the items whose CityCondition pCity meets
+	void doPeaceAnger();										// added by Trait Workshop
+	int sumTraitValues(int (CvTraitInfo::*pGetter)() const) const;								// added by Trait Workshop
+	int sumTraitValues(int (CvTraitInfo::*pGetter)(int) const, int iArg) const;				// added by Trait Workshop
+	int sumTraitValues(int (CvTraitInfo::*pGetter)(int, int) const, int iArg1, int iArg2) const;	// added by Trait Workshop
+	// CityEffects of the traits (added by Trait Workshop): the sum of a value of the items whose CityCondition pCity meets
 	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)() const) const;
 	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)(int) const, int iArg, TraitTypes eTrait = NO_TRAIT) const;
 	int sumCityEffectValues(const CvCity* pCity, int (CityEffect::*pGetter)(int, int) const, int iArg1, int iArg2) const;
-	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;						// added by this mod
-	TraitTypes findTraitWithFlag(bool (CvTraitInfo::*pGetter)() const) const;				// added by this mod: the first trait with the flag, or NO_TRAIT
-	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;			// added by this mod
+	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)() const) const;						// added by Trait Workshop
+	TraitTypes findTraitWithFlag(bool (CvTraitInfo::*pGetter)() const) const;				// added by Trait Workshop: the first trait with the flag, or NO_TRAIT
+	bool hasTraitFlag(bool (CvTraitInfo::*pGetter)(int) const, int iArg) const;			// added by Trait Workshop
 	int getCultureRangeChange() const;							// Exposed to Python: iCultureRangeChange of the traits
-	bool isObserver() const;										// added by this mod: the player watching in the AI observe mode
-	void updateTraitBonusPlots(TraitTypes eTrait, bool bAdd);		// added by this mod: PrereqOrTraits of the bonuses
+	bool isObserver() const;										// added by Trait Workshop: the player watching in the AI observe mode
+	void updateTraitBonusPlots(TraitTypes eTrait, bool bAdd);		// added by Trait Workshop: PrereqOrTraits of the bonuses
 	int getCivilizationUnit(int iUnitClass) const;				// Exposed to Python: with UniqueUnits of the traits
 	int getCivilizationBuilding(int iBuildingClass) const;		// Exposed to Python: with UniqueBuildings of the traits
-	// Without the ones learned by conquest (added by this mod): UniqueUnits / UniqueBuildings of the traits, then the civilization
+	// Without the ones learned by conquest (added by Trait Workshop): UniqueUnits / UniqueBuildings of the traits, then the civilization
 	int getNativeCivilizationUnit(int iUnitClass) const;
 	int getNativeCivilizationBuilding(int iBuildingClass) const;
-	// bConquestLearnUniqueUnits and bConquestLearnUniqueBuildings of the traits (added by this mod)
+	// bConquestLearnUniqueUnits and bConquestLearnUniqueBuildings of the traits (added by Trait Workshop)
 	bool isConquestLearnUniqueUnits() const;			// Exposed to Python
 	bool isConquestLearnUniqueBuildings() const;		// Exposed to Python
 	int getLearnedUnit(int iUnitClass) const;			// Exposed to Python: NO_UNIT if none
 	int getLearnedBuilding(int iBuildingClass) const;	// Exposed to Python: NO_BUILDING if none
 	void learnConquestUniques(PlayerTypes eOldOwner);
-	// Barbarian/bHandOverCities of the traits (added by this mod)
+	// Conquest/bLearnFromVassals and bStackUniques of the traits (added by Trait Workshop)
+	bool isLearnFromVassals() const;					// Exposed to Python
+	bool isStackUniques() const;						// Exposed to Python
+	bool isCivilizationUnit(UnitTypes eUnit) const;				// the player can train this unit of its class
+	bool isCivilizationBuilding(BuildingTypes eBuilding) const;	// the same for buildings
+	// What the player can train and construct: the index of a class gives its unit (getCivilizationUnit), the ones after the classes
+	// are the learned uniques of bStackUniques
+	int getNumTrainableUnits() const;					// Exposed to Python
+	int getTrainableUnit(int iIndex) const;				// Exposed to Python: can be NO_UNIT
+	int getNumConstructableBuildings() const;			// Exposed to Python
+	int getConstructableBuilding(int iIndex) const;		// Exposed to Python: can be NO_BUILDING
+	// CityFoundedTerrains of the traits (added by Trait Workshop)
+	TerrainTypes getFoundedTerrain(const CvPlot* pCityPlot, const CvPlot* pPlot) const;
+	void changeFoundedTerrains(const CvCity* pCity);
+	// Barbarian/bHandOverCities of the traits (added by Trait Workshop)
 	bool canHandOverToBarbarians(const CvCity* pCity) const;
 	void handOverToBarbarians(CvCity* pCity);	// deletes pCity
 	void initBarbarianDefenders(CvCity* pCity);	// the units the barbarians have in a new city
-	void doBarbarianUnitsJoin();				// Barbarian/bUnitsJoin of the traits (added by this mod)
-	int getBarbarianGatherRange() const;		// Barbarian/iGatherRange of the traits (added by this mod)
-	void doBarbarianTechShare();				// Barbarian/bShareMilitaryTech of the traits (added by this mod)
-	void updateBarbarianBonuses();				// Barbarian/bUseBonuses of the traits (added by this mod)
-	int getBarbarianBonus(BonusTypes eBonus) const;	// added by this mod: counted by updateBarbarianBonuses
-	int getUnitUpkeepModifier() const;			// iUnitUpkeepModifier of the traits (added by this mod)
-	int getUnitSupplyModifier() const;			// iUnitSupplyModifier of the traits (added by this mod)
-	void gainBasicTraitsOf(PlayerTypes eFrom, bool bAll, const char* szMessageKey);	// bGainTraitOnCapitalCapture / bGainTraitsOnElimination / GainTraitsOnFriendly (added by this mod)
-	// Batch of 2026-11-17 of the traits (added by this mod)
+	void doBarbarianUnitsJoin();				// Barbarian/bUnitsJoin of the traits (added by Trait Workshop)
+	int getBarbarianGatherRange() const;		// Barbarian/iGatherRange of the traits (added by Trait Workshop)
+	void doBarbarianTechShare();				// Barbarian/bShareMilitaryTech of the traits (added by Trait Workshop)
+	void updateBarbarianBonuses();				// Barbarian/bUseBonuses of the traits (added by Trait Workshop)
+	int getBarbarianBonus(BonusTypes eBonus) const;	// added by Trait Workshop: counted by updateBarbarianBonuses
+	int getNonMilitaryProductionModifier() const;	// Exposed to Python: iNonMilitaryProductionModifier of the traits (added by Trait Workshop)
+	// FoodProduction of the traits and the civics (added by Trait Workshop): the cities build it with the surplus food, too
+	bool isFoodProductionUnits() const;			// all the units
+	bool isFoodProductionBuilding(BuildingTypes eBuilding) const;
+	bool isFoodProductionProjects() const;
+	int getUnitUpkeepModifier() const;			// iUnitUpkeepModifier of the traits (added by Trait Workshop)
+	int getUnitSupplyModifier() const;			// iUnitSupplyModifier of the traits (added by Trait Workshop)
+	void gainBasicTraitsOf(PlayerTypes eFrom, bool bAll, const char* szMessageKey);	// bGainTraitOnCapitalCapture / bGainTraitsOnElimination / GainTraitsOnFriendly (added by Trait Workshop)
+	// Batch of 2026-11-17 of the traits (added by Trait Workshop)
 	int getTraitStateReligionHealth() const;			// Exposed to Python
 	int getGreatPeopleClassRateModifier(UnitClassTypes eUnitClass) const;	// Exposed to Python
 	bool isAnyGreatPeopleClassRateModifier() const;
+	bool isAnyImprovementSpecialistThreshold() const;	// added by Trait Workshop: ImprovementSpecialistThresholds of the traits
+	int getSpecialistGreatPeoplePoints(SpecialistTypes eSpecialist) const;	// added by Trait Workshop: SpecialistGreatPeoplePoints of the traits
 	int getEnemyMoveCostInBorders() const;			// Exposed to Python
 	bool isCityConqueredBy(PlayerTypes ePlayer) const;	// Exposed to Python
 	void setCityConqueredBy(PlayerTypes ePlayer, bool bNewValue);
 	int getSpecialBuildingProductionModifier(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python
 	int getKnownTechCostModifier() const;			// Exposed to Python
 	int getKnownTechCostLimit() const;				// Exposed to Python
-	int getKnownTechCostUnknownModifier() const;	// Exposed to Python (added by this mod)
-	int getIgnoreTechPrereqEras() const;			// Exposed to Python (added by this mod)
-	bool canIgnoreTechPrereqs(TechTypes eTech) const;	// Exposed to Python (added by this mod)
-	bool isTechPrereqsKnown(TechTypes eTech, bool bTrade) const;	// Exposed to Python (added by this mod)
+	int getKnownTechCostUnknownModifier() const;	// Exposed to Python (added by Trait Workshop)
+	int getIgnoreTechPrereqEras() const;			// Exposed to Python (added by Trait Workshop)
+	bool canIgnoreTechPrereqs(TechTypes eTech, bool bTrade = false) const;	// Exposed to Python (added by Trait Workshop)
+	int getRivalTechCostModifier(TechTypes eTech) const;	// added by Trait Workshop: RivalTechCosts of the traits
+	bool isTechPrereqsKnown(TechTypes eTech, bool bTrade) const;	// Exposed to Python (added by Trait Workshop)
 	bool isConquestHeal() const;					// Exposed to Python
 	bool isStackCityDefense() const;				// Exposed to Python
 	bool isRevealWonderProduction() const;			// Exposed to Python
@@ -541,29 +781,43 @@ public:
 	bool isLongCountCalendar() const;				// Exposed to Python
 	bool isImprovementUpgradeUnworked() const;		// Exposed to Python
 	bool isUnsettleGreatPeople() const;				// Exposed to Python
-	bool isClaimLastReligion() const;				// bClaimLastReligion of the traits (added by this mod)
+	bool isClaimLastReligion() const;				// bClaimLastReligion of the traits (added by Trait Workshop)
 	bool canClaimLastReligion() const;
 	void claimLastReligion(ReligionTypes eSlotReligion);
+	// RuleChanges of the traits (added by Trait Workshop, CvRuleChanges.cpp)
+	int getRuleValue(TraitRuleTypes eRule) const;	// Exposed to Python
+	void cacheRuleChanges() const;
+	void updateTraitRules(TraitTypes eTrait, bool bAfter);
+	// WonderReplica of the traits (added by Trait Workshop, CvWonderReplica.cpp)
+	bool isWonderReplicaDefeatedOnly() const;
+	bool hasDefeatedPlayer(PlayerTypes ePlayer) const;
+	bool canReplicateWonder(BuildingClassTypes eBuildingClass) const;	// Exposed to Python
+	bool isWorldWonderMaxedOut(BuildingClassTypes eBuildingClass, int iMaking) const;
+	bool isWonderReplica(BuildingTypes eBuilding) const;	// Exposed to Python
+	int getWonderReplicaCostModifier(BuildingTypes eBuilding) const;
+	int getGreatPeoplePoolPercent() const;			// iGreatPeoplePoolPercent of the traits (added by Trait Workshop, CvGreatPeople.cpp)
+	void doGreatPeoplePoolBirth();					// added by Trait Workshop
 	int getGreatPeopleHurryGold() const;			// Exposed to Python
-	UnitTypes getGreatPeopleHurryUnit() const;		// Exposed to Python: GreatPeopleHurry of the traits (added by this mod)
-	int getCityRadiusGreatGeneralRateModifier(const CvPlot* pPlot) const;	// added by this mod
-	bool isAnyStackPromotions() const;	// added by this mod
-	void updateStackPromotions(CvPlot* pPlot);	// added by this mod
-	void setStackPromotionsDeferred(bool bNewValue);	// added by this mod: during CvSelectionGroup::groupMove
-	void updateAllStackPromotions(TraitTypes eTrait, int iChange);	// added by this mod
-	bool canUnsettleSpecialist(SpecialistTypes eSpecialist) const;	// Exposed to Python (bUnsettleGreatPeople or UnsettleSpecialists of the traits, added by this mod)
+	UnitTypes getGreatPeopleHurryUnit() const;		// Exposed to Python: GreatPeopleHurry of the traits (added by Trait Workshop)
+	int getCityRadiusGreatGeneralRateModifier(const CvPlot* pPlot) const;	// added by Trait Workshop
+	bool isAnyStackPromotions() const;	// added by Trait Workshop
+	void updateStackPromotions(CvPlot* pPlot);	// added by Trait Workshop
+	void setStackPromotionsDeferred(bool bNewValue);	// added by Trait Workshop: during CvSelectionGroup::groupMove
+	void updateAllStackPromotions(TraitTypes eTrait, int iChange);	// added by Trait Workshop
+	bool canUnsettleSpecialist(SpecialistTypes eSpecialist) const;	// Exposed to Python (bUnsettleGreatPeople or UnsettleSpecialists of the traits, added by Trait Workshop)
 	bool isIgnoreEvents() const;					// Exposed to Python
 	bool isAvoidBadEvents() const;					// Exposed to Python
-	bool isBadEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by this mod: Events/bAvoidBad of the traits
-	bool isChainEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by this mod: bNoIgnore of the triggers
+	bool isBadEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by Trait Workshop: Events/bAvoidBad of the traits
+	bool isChainEventTriggered(const EventTriggeredData& kTriggeredData) const;	// added by Trait Workshop: bNoIgnore of the triggers
 	int getEventChanceChange() const;				// Exposed to Python
 	bool isNoFirstEventDelay() const;				// Exposed to Python
 	int getEventChancePercent() const;				// Exposed to Python
-	CvWString getIgnoreEventButtonText() const;		// added by this mod: Events/IgnoreButton of the traits
+	CvWString getIgnoreEventButtonText() const;		// added by Trait Workshop: Events/IgnoreButton of the traits
 	bool isBuyCities() const;						// Exposed to Python
 	int getDealCityValueModifier() const;			// Exposed to Python
 	int getDealGoldLimitModifier() const;			// Exposed to Python
 	int getDealGoldValueModifier() const;			// Exposed to Python
+	bool isReexport() const;						// Exposed to Python: Deals/bReexport of the traits (added by Trait Workshop)
 	bool isLendLease() const;						// Exposed to Python
 	int getLendLeaseResearchPercent() const;		// Exposed to Python
 	int getLendLeaseGoldPercent() const;			// Exposed to Python
@@ -571,33 +825,43 @@ public:
 	int getLendLeaseAttitudeLimit() const;			// Exposed to Python
 	bool isLendLeaseOpenBordersOnly() const;		// Exposed to Python
 	bool isLendLeaseMilitaryOnly() const;			// Exposed to Python
-	bool canLendLeaseTo(PlayerTypes eTarget) const;	// Exposed to Python: LendLease of the traits (added by this mod)
-	void getLendLeaseUnits(const std::vector<CvUnit*>& apUnits, PlayerTypes eTarget, std::vector<CvUnit*>& apSent, int& iNumUnits, CvWString& szDenial) const;	// added by this mod
-	void launchLendLeasePopup();					// added by this mod: LendLease of the traits
-	void lendLease(PlayerTypes eTarget, int iUnitID);	// added by this mod: LendLease of the traits
-	void changeLendLeaseAttitude(PlayerTypes eTarget);	// added by this mod: LendLease of the traits
-	void receiveResearch(int iResearch);			// added by this mod: research for the current tech, or the overflow
-	bool receiveEspionage(int iPoints);				// added by this mod: espionage points for the teams the player has met, or kept until then (traits). False if they are lost
-	int getStockedEspionage() const;				// Exposed to Python: the points kept before the first contact (added by this mod)
-	void ignoreEvent(int iEventTriggeredId);		// Exposed to Python: bIgnoreEvents of the traits (added by this mod)
+	bool canLendLeaseTo(PlayerTypes eTarget) const;	// Exposed to Python: LendLease of the traits (added by Trait Workshop)
+	void getLendLeaseUnits(const std::vector<CvUnit*>& apUnits, PlayerTypes eTarget, std::vector<CvUnit*>& apSent, int& iNumUnits, CvWString& szDenial) const;	// added by Trait Workshop
+	void launchLendLeasePopup();					// added by Trait Workshop: LendLease of the traits
+	void updateProductionTargets();					// added by Trait Workshop: ProductionTransfer of the processes (CvProductionTransfer.cpp)
+	int getProductionTransferPercent(ProcessTypes eProcess) const;	// added by Trait Workshop; Exposed to Python
+	bool isProcessTraitAllowed(ProcessTypes eProcess) const;	// added by Trait Workshop; Exposed to Python: PrereqOrTraits of the process
+	int getProjectsCreated(ProjectTypes eProject) const;	// added by Trait Workshop; Exposed to Python: times that the cities of this player completed the project
+	void changeProjectsCreated(ProjectTypes eProject, int iChange);	// added by Trait Workshop
+	int getProjectStock(ProjectTypes eProject) const;	// added by Trait Workshop; Exposed to Python: iStockPerEra of the projects
+	bool isProjectInStock(ProjectTypes eProject, bool bContinue, bool bTestVisible) const;	// added by Trait Workshop
+	int growProjectCost(ProjectTypes eProject, int iCost) const;	// added by Trait Workshop: iCostGrowthPercent of the projects
+	void launchProductionTargetPopup(ProcessTypes eProcess, int iCityID);	// added by Trait Workshop
+	void sendProductionTarget(const CvPopupInfo& kInfo, int iButton) const;	// added by Trait Workshop
+	void lendLease(PlayerTypes eTarget, int iUnitID);	// added by Trait Workshop: LendLease of the traits
+	void changeLendLeaseAttitude(PlayerTypes eTarget);	// added by Trait Workshop: LendLease of the traits
+	void receiveResearch(int iResearch);			// added by Trait Workshop: research for the current tech, or the overflow
+	bool receiveEspionage(int iPoints);				// added by Trait Workshop: espionage points for the teams the player has met, or kept until then (traits). False if they are lost
+	int getStockedEspionage() const;				// Exposed to Python: the points kept before the first contact (added by Trait Workshop)
+	void ignoreEvent(int iEventTriggeredId);		// Exposed to Python: bIgnoreEvents of the traits (added by Trait Workshop)
 	bool isNoCultureFlip() const;					// Exposed to Python: bNoCultureFlip or bNoRevoltAndNoCultureFlip of the traits
 	bool isNoRevoltAndNoCultureFlip() const;		// Exposed to Python
 	bool isInstantCultureFlip() const;				// Exposed to Python
 	int getCultureRevoltChance() const;				// Exposed to Python: iCultureRevoltChance of the traits
 	bool isCivicReplaced(CivicTypes eCivic) const;				// Exposed to Python: ReplacedCivic
 	bool canDoCivicByTraits(CivicTypes eCivic) const;			// Exposed to Python: PrereqOrTraits, DisableTraits and ReplacedCivic, without the techs
-	bool isCivicOrReplacing(CivicTypes eCivic) const;			// added by this mod
-	void getFavoriteCivicTraits(CivicTypes eCivic, std::vector<TraitTypes>& aeTraits) const;	// added by this mod
+	bool isCivicOrReplacing(CivicTypes eCivic) const;			// added by Trait Workshop
+	void getFavoriteCivicTraits(CivicTypes eCivic, std::vector<TraitTypes>& aeTraits) const;	// added by Trait Workshop
 	bool isFavoriteCivicWithTraits(CivicTypes eCivic) const;	// Exposed to Python: bFavoriteCivic
-	CivicTypes getInitialCivic(CivicOptionTypes eCivicOption) const;	// added by this mod
+	CivicTypes getInitialCivic(CivicOptionTypes eCivicOption) const;	// added by Trait Workshop
 	bool isMaxCitiesReached() const;									// Exposed to Python
 	bool isIgnoreObsoleteBuilding(BuildingTypes eBuilding) const;		// Exposed to Python
 	bool isIgnoreObsoleteSpecialBuilding(SpecialBuildingTypes eSpecialBuilding) const;	// Exposed to Python
 	bool isObsoleteBuilding(BuildingTypes eBuilding) const;				// Exposed to Python
-	// The route a feature counts as in the territory of this player (traits; the best one, added by this mod)
+	// The route a feature counts as in the territory of this player (traits; the best one, added by Trait Workshop)
 	RouteTypes getFeatureRouteType(FeatureTypes eFeature) const;		// Exposed to Python
-	RouteTypes getTerritoryRouteType(const CvPlot* pPlot) const;		// added by this mod: TerritoryRoutes of the traits
-	// Civ5 abilities (added by this mod): traits (and buildings in any city for NewCityCultureLevel), on each call
+	RouteTypes getTerritoryRouteType(const CvPlot* pPlot) const;		// added by Trait Workshop: TerritoryRoutes of the traits
+	// Civ5 abilities (added by Trait Workshop): traits (and buildings in any city for NewCityCultureLevel), on each call
 	int getGoldenAgeGreatPeopleRateModifier() const;		// Exposed to Python
 	int getTraitBonusYieldChange(BonusTypes eBonus, YieldTypes eYield) const;
 	int getCapitalBuildingProductionModifier() const;		// Exposed to Python
@@ -605,6 +869,7 @@ public:
 	int getCityCaptureGoldModifier() const;				// Exposed to Python
 	int getUnitCostModifier() const;				// Exposed to Python
 	int getBuildingCostModifier() const;			// Exposed to Python
+	int getBuildingProductionCost(BuildingTypes eBuilding) const;	// Exposed to Python: with BuildingCosts of the traits, -1 if it cannot be constructed (added by Trait Workshop)
 	CultureLevelTypes getNewCityCultureLevel() const;		// Exposed to Python
 	int getProductionModifier(BuildingTypes eBuilding) const;
 	int getProductionModifier(ProjectTypes eProject) const;
@@ -615,8 +880,9 @@ public:
 
 	int getBuildCost(const CvPlot* pPlot, BuildTypes eBuild) const;
 	bool canBuild(const CvPlot* pPlot, BuildTypes eBuild, bool bTestEra = false, bool bTestVisible = false) const;	// Exposed to Python
-	bool hasBuildPrereq(BuildTypes eBuild) const;	// added by this mod: PrereqOrTraits of the build and UniqueBuilds of the civilization
+	bool hasBuildPrereq(BuildTypes eBuild) const;	// added by Trait Workshop: PrereqOrTraits of the build and UniqueBuilds of the civilization
 	bool canBuildByTraits(BuildTypes eBuild) const;	// Exposed to Python: PrereqOrTraits and ReplacedBuild of the builds
+	bool canBuildImprovementByTraits(ImprovementTypes eImprovement) const;	// added by Trait Workshop: the list of the advanced start
 	RouteTypes getBestRoute(CvPlot* pPlot = NULL) const;																						// Exposed to Python
 	int getImprovementUpgradeRate() const;																													// Exposed to Python
 
@@ -654,9 +920,9 @@ public:
 	DllExport int getResearchTurnsLeft(TechTypes eTech, bool bOverflow) const;														// Exposed to Python
 
 	bool isCivic(CivicTypes eCivic) const;																																// Exposed to Python
-	bool isNoForcedCivics() const;	// Exposed to Python: bNoForcedCivics of a civic the player runs (added by this mod)
-	bool hasCivicFlag(bool (CvCivicInfo::*pGetter)() const) const;	// added by this mod: a civic the player runs has the flag
-	bool isForcedCivicOption(CivicOptionTypes eCivicOption) const;	// Exposed to Python: the resolutions force the civic option on this player (added by this mod)
+	bool isNoForcedCivics() const;	// Exposed to Python: bNoForcedCivics of a civic the player runs (added by Trait Workshop)
+	bool hasCivicFlag(bool (CvCivicInfo::*pGetter)() const) const;	// added by Trait Workshop: a civic the player runs has the flag
+	bool isForcedCivicOption(CivicOptionTypes eCivicOption) const;	// Exposed to Python: the resolutions force the civic option on this player (added by Trait Workshop)
 	bool canDoCivics(CivicTypes eCivic) const;																														// Exposed to Python
 	DllExport bool canRevolution(CivicTypes* paeNewCivics) const;																					// Exposed to Python
 	DllExport void revolution(CivicTypes* paeNewCivics, bool bForce = false);												// Exposed to Python
@@ -688,7 +954,7 @@ public:
 	int specialistCommerce(SpecialistTypes eSpecialist, CommerceTypes eCommerce) const;										// Exposed to Python
 
 	DllExport CvPlot* getStartingPlot() const;																																			// Exposed to Python
-	CvPlot* getHomePlot() const;	// added by this mod: the capital, or the starting plot before the first city
+	CvPlot* getHomePlot() const;	// added by Trait Workshop: the capital, or the starting plot before the first city
 	DllExport void setStartingPlot(CvPlot* pNewValue, bool bUpdateStartDist);												// Exposed to Python
 
 	DllExport int getTotalPopulation() const;																															// Exposed to Python
@@ -713,7 +979,7 @@ public:
 	DllExport void setAdvancedStartPoints(int iNewValue);																													// Exposed to Python
 	DllExport void changeAdvancedStartPoints(int iChange);																													// Exposed to Python
 
-	int getEspionageSpending(TeamTypes eAgainstTeam, int iTotalPoints = -1) const;	// Exposed to Python. iTotalPoints: -1 = the espionage commerce rate (added by this mod)
+	int getEspionageSpending(TeamTypes eAgainstTeam, int iTotalPoints = -1) const;	// Exposed to Python. iTotalPoints: -1 = the espionage commerce rate (added by Trait Workshop)
 	DllExport bool canDoEspionageMission(EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, const CvPlot* pPlot, int iExtraData, const CvUnit* pUnit) const;		// Exposed to Python
 	int getEspionageMissionBaseCost(EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, const CvPlot* pPlot, int iExtraData, const CvUnit* pSpyUnit) const;
 	int getEspionageMissionCost(EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, const CvPlot* pPlot = NULL, int iExtraData = -1, const CvUnit* pSpyUnit = NULL) const;		// Exposed to Python
@@ -725,16 +991,31 @@ public:
 	DllExport void changeEspionageSpendingWeightAgainstTeam(TeamTypes eIndex, int iChange);																// Exposed to Python
 
 	bool canStealTech(PlayerTypes eTarget, TechTypes eTech) const;
-	bool canForceCivics(PlayerTypes eTarget, CivicTypes eCivic, bool bAnyCivic = false) const;	// bAnyCivic added by this mod
-	bool canForceReligion(PlayerTypes eTarget, ReligionTypes eReligion, bool bAnyReligion = false) const;	// bAnyReligion added by this mod
+	bool canForceCivics(PlayerTypes eTarget, CivicTypes eCivic, bool bAnyCivic = false) const;	// bAnyCivic added by Trait Workshop
+	bool canForceReligion(PlayerTypes eTarget, ReligionTypes eReligion, bool bAnyReligion = false) const;	// bAnyReligion added by Trait Workshop
 	bool canSpyDestroyUnit(PlayerTypes eTarget, CvUnit& kUnit) const;
 	bool canSpyBribeUnit(PlayerTypes eTarget, CvUnit& kUnit) const;
 	bool canSpyDestroyBuilding(PlayerTypes eTarget, BuildingTypes eBuilding) const;
 	bool canSpyDestroyProject(PlayerTypes eTarget, ProjectTypes eProject) const;
-	// Espionage (added by this mod)
+	// Espionage (added by Trait Workshop)
 	bool isEspionageMissionAllowed(EspionageMissionTypes eMission) const;	// Exposed to Python
 	SpecialistTypes getSpyGreatPersonTarget(const CvCity* pCity, int iExtraData) const;
 	UnitTypes getGreatPersonUnit(SpecialistTypes eSpecialist) const;	// Exposed to Python
+	// SmuggleBonuses of the espionage missions (added by Trait Workshop; CvSmuggling.cpp)
+	bool hasSmuggleMission() const;
+	BonusTypes getSmuggleBonus(EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, const CvPlot* pPlot) const;
+	bool doSmuggleMission(EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, const CvPlot* pPlot, CvWString& szTargetMessage);
+	// BuyCity of the espionage missions (added by Trait Workshop; CvBuyCity.cpp)
+	bool isBuyCityMissionOpen(EspionageMissionTypes eMission) const;
+	bool hasBuyCityMission() const;
+	CvUnit* getBuyCityUnit(const CvCity* pCity) const;
+	bool canBuyCity(EspionageMissionTypes eMission, const CvCity* pCity) const;
+	int countBuyCityDefenders(const CvCity* pCity) const;
+	int getBuyCityCostModifier(EspionageMissionTypes eMission, const CvCity* pCity) const;
+	void buyCity(EspionageMissionTypes eMission, CvCity* pCity, CvWString& szTargetMessage);
+	bool hasOwnBonus(BonusTypes eBonus) const;
+	int getSmuggledBonus(BonusTypes eBonus) const;	// Exposed to Python
+	void changeSmuggledBonus(BonusTypes eBonus, int iChange);
 
 	DllExport void doAdvancedStartAction(AdvancedStartActionTypes eAction, int iX, int iY, int iData, bool bAdd);
 	DllExport int getAdvancedStartUnitCost(UnitTypes eUnit, bool bAdd, CvPlot* pPlot = NULL) const;																													// Exposed to Python 
@@ -931,7 +1212,7 @@ public:
 	int getWarWearinessPercentAnger() const;																																	// Exposed to Python 
 	void updateWarWearinessPercentAnger();
 	int getModifiedWarWearinessPercentAnger(int iWarWearinessPercentAnger) const;
-	int getWarWearinessAngerPercentAgainst(PlayerTypes ePlayer) const;	// added by this mod. Exposed to Python
+	int getWarWearinessAngerPercentAgainst(PlayerTypes ePlayer) const;	// added by Trait Workshop. Exposed to Python
 
 	int getWarWearinessModifier() const;																																			// Exposed to Python
 	void changeWarWearinessModifier(int iChange);
@@ -1167,7 +1448,7 @@ public:
 	int getUnitClassCount(UnitClassTypes eIndex) const;																								// Exposed to Python
 	bool isUnitClassMaxedOut(UnitClassTypes eIndex, int iExtra = 0) const;														// Exposed to Python
 	void changeUnitClassCount(UnitClassTypes eIndex, int iChange);
-	int getUnitClassTrained(UnitClassTypes eIndex) const;	// units of the class completed in the cities (added by this mod)
+	int getUnitClassTrained(UnitClassTypes eIndex) const;	// units of the class completed in the cities (added by Trait Workshop)
 	void changeUnitClassTrained(UnitClassTypes eIndex, int iChange);
 	int getUnitClassMaking(UnitClassTypes eIndex) const;																							// Exposed to Python
 	void changeUnitClassMaking(UnitClassTypes eIndex, int iChange);
@@ -1221,7 +1502,7 @@ public:
 	int getSingleCivicUpkeep(CivicTypes eCivic, bool bIgnoreAnarchy = false) const;										// Exposed to Python					
 	int getCivicUpkeep(CivicTypes* paeCivics = NULL, bool bIgnoreAnarchy = false) const;							// Exposed to Python					
 	void setCivics(CivicOptionTypes eIndex, CivicTypes eNewValue);															// Exposed to Python					
-	// Civic slots (added by this mod): CivicOptionExtraSlots of the traits let a player adopt more than one civic of a civic
+	// Civic slots (added by Trait Workshop): CivicOptionExtraSlots of the traits let a player adopt more than one civic of a civic
 	// option. Every civic array of the player (m_paeCivics, the arrays of revolution, canRevolution, getCivicAnarchyLength
 	// and getCivicUpkeep) has getNumCivicEntries() entries: entry iSlot * GC.getNumCivicOptionInfos() + iCivicOption, so
 	// the first GC.getNumCivicOptionInfos() entries are slot 0, the civics of BtS (getCivics). An unused slot is NO_CIVIC.
@@ -1383,15 +1664,33 @@ public:
 	bool canSplitArea(int iAreaId) const;
 	PlayerTypes getSplitEmpirePlayer(int iAreaId) const;
 	bool getSplitEmpireLeaders(CivLeaderArray& aLeaders) const;
+	// SplitEmpire and VassalLoyalty of the traits (added by Trait Workshop, CvSplitEmpire.cpp). splitEmpire and the network message
+	// take the negative id of a city for a city the player chose
+	bool isSplitSameArea() const;				// Exposed to Python
+	bool isSplitColonyArea() const;				// Exposed to Python
+	int getSplitRange() const;
+	int getSplitMinCities(int iDefault) const;
+	int getSplitMaxColonies() const;			// Exposed to Python
+	bool getSplitCivLeaders(CivLeaderArray& aLeaders) const;	// the civilizations of SplitEmpire/CivilizationTypes, or those of BtS
+	int getNumColonies() const;					// Exposed to Python
+	bool isSplitLimitReached() const;
+	void getSplitCities(const CvCity* pCity, std::vector<int>& aiCities) const;
+	bool canSplitCity(const CvCity* pCity) const;	// Exposed to Python
+	bool canSplitAnyCity() const;
+	bool isSplitPlot(const CvPlot* pPlot, const std::vector<int>& aiCities) const;
+	void giveSplitCities(PlayerTypes eNewPlayer, const std::vector<int>& aiCities);
+	bool isVassalNoIndependence(bool bColony) const;
+	int getVassalLoyaltyAttitude(PlayerTypes ePlayer) const;
 
 	DllExport void launch(VictoryTypes victoryType);
 
 	bool hasShrine(ReligionTypes eReligion);
 	int getVotes(VoteTypes eVote, VoteSourceTypes eVoteSource) const;   // Exposed to Python
-	int getBaseVotes(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by this mod: without VoteSources/ExtraVotes
+	int getBaseVotes(VoteTypes eVote, VoteSourceTypes eVoteSource) const;	// added by Trait Workshop: without VoteSources/ExtraVotes
 	void processVoteSourceBonus(VoteSourceTypes eVoteSource, bool bActive);
 	bool canDoResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
 	bool canDefyResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData) const;
+	int countHidingUnits() const;	// the units that hide their nationality or can do so by a spell (added by Trait Workshop, CvLaws.cpp)
 	void setDefiedResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData);
 	void setEndorsedResolution(VoteSourceTypes eVoteSource, const VoteSelectionSubData& kData);
 	bool isFullMember(VoteSourceTypes eVoteSource) const;    // Exposed to Python
@@ -1559,10 +1858,30 @@ protected:
 	int m_iLargestCityHappiness;
 	int m_iWarWearinessPercentAnger;
 	int m_iPeaceAngerTimes100;
-	int m_iNumUnitsKilled;		// added by this mod: iMinUnitsKilled of ConditionalFreeTraits
-	int m_iNumCitiesConquered;	// added by this mod: iMinCitiesConquered of ConditionalFreeTraits
-	int m_iRevolutionAnarchyTurns;	// added by this mod: anarchy turns from changes of civics or religion in this anarchy (iAnarchyGoldenAgePercent)
-	int m_iAnarchyTurnsSpent;	// added by this mod: turns spent in this anarchy (iAnarchyGoldenAgePercent)
+	bool m_bTakingSurrenderedCity;	// added by Trait Workshop: isTakingSurrenderedCity(), not saved
+	CvActionRecordList m_kActionRecords;	// added by Trait Workshop: the counts of the Actions (CvActions.cpp)
+	int m_iFarthestVoyage;	// added by Trait Workshop: getFarthestVoyage()
+	int m_iTimeZoneRecord;	// added by Trait Workshop: getTimeZoneRecord()
+	// getNumCityTimeZones (added by Trait Workshop, not saved): the number, and of how many zones
+	mutable int m_iNumCityTimeZones;
+	mutable int m_iCountedTimeZones;
+	mutable bool m_bCityTimeZonesDirty;
+	int m_iSeaZonesVisited;	// added by Trait Workshop: the sea zones a ship has been in, a bit for each
+	mutable std::vector<int> m_aiTimeZoneLand;	// added by Trait Workshop, not saved: land plots of each zone (never changes in a game)
+	// PersonalUnion of the traits (added by Trait Workshop)
+	bool m_bPersonalUnionDone;
+	bool m_bUnionHead;
+	bool m_bUnionHuman;
+	bool m_bUnionLinked;		// at the start of the last turn, for the message
+	PlayerTypes m_eUnionPlayer;
+	std::vector<CvHireWar> m_aHireWars;	// added by Trait Workshop: the contracts of HireWar of the traits (CvWarDiplomacy.cpp)
+	std::vector<CvMarriage> m_aMarriages;	// added by Trait Workshop: Marriage of the traits (CvMarriage.cpp)
+	std::vector<CvTribute> m_aTributes;	// added by Trait Workshop: PeaceTribute of the traits (CvTribute.cpp)
+	int m_aiJustWarCauses[MAX_TEAMS];	// added by Trait Workshop: JustWar of the traits, the causes of the wars that go on (CvJustWar.cpp)
+	int m_iNumUnitsKilled;		// added by Trait Workshop: iMinUnitsKilled of ConditionalFreeTraits
+	int m_iNumCitiesConquered;	// added by Trait Workshop: iMinCitiesConquered of ConditionalFreeTraits
+	int m_iRevolutionAnarchyTurns;	// added by Trait Workshop: anarchy turns from changes of civics or religion in this anarchy (iAnarchyGoldenAgePercent)
+	int m_iAnarchyTurnsSpent;	// added by Trait Workshop: turns spent in this anarchy (iAnarchyGoldenAgePercent)
 	int m_iWarWearinessModifier;
 	int m_iFreeSpecialist;
 	int m_iNoForeignTradeCount;
@@ -1602,19 +1921,23 @@ protected:
 	bool m_bPbemNewTurn;
 	bool m_bExtendedGame;
 	bool m_bFoundedFirstCity;
-	bool m_bStackPromotionsDeferred;	// StackPromotions are not updated while a group moves (not saved, added by this mod)
-	bool m_bFoundingVassalDone;	// FoundingVassal of the traits was tried (added by this mod)
-	bool m_bFoundingVassal;		// this player joined the team of another one by FoundingVassal (added by this mod)
-	HandicapTypes m_eAIHandicap;	// the difficulty of the AI modifiers, NO_HANDICAP = the difficulty of the game (added by this mod)
-	bool m_bFoundingOverlordDone;	// FoundingOverlord of the traits was tried (added by this mod)
-	PlayerTypes m_eFoundingOverlord;	// the master made by FoundingOverlord (added by this mod)
-	int m_iIndependenceState;		// 0 none, 1 vassal of m_eFoundingOverlord, 2 war of independence, 3 over (added by this mod)
-	int m_iIndependenceWarTurn;		// the turn the war of independence began, -1 before (added by this mod)
-	int m_iLastTributeDemandTurn;	// the last turn an AI master demanded a resource, -1 never (iTributeDemandTurns, added by this mod)
+	bool m_bStackPromotionsDeferred;	// StackPromotions are not updated while a group moves (not saved, added by Trait Workshop)
+	bool m_bDebt;	// the treasury went below 0 by iDebtTurns of the traits and is not paid back yet (added by Trait Workshop)
+	bool m_bFoundingVassalDone;	// FoundingVassal of the traits was tried (added by Trait Workshop)
+	bool m_bFoundingVassal;		// this player joined the team of another one by FoundingVassal (added by Trait Workshop)
+	HandicapTypes m_eAIHandicap;	// the difficulty of the AI modifiers, NO_HANDICAP = the difficulty of the game (added by Trait Workshop)
+	bool m_bFoundingOverlordDone;	// FoundingOverlord of the traits was tried (added by Trait Workshop)
+	PlayerTypes m_eFoundingOverlord;	// the master made by FoundingOverlord (added by Trait Workshop)
+	int m_iIndependenceState;		// 0 none, 1 vassal of m_eFoundingOverlord, 2 war of independence, 3 over (added by Trait Workshop)
+	int m_iIndependenceWarTurn;		// the turn the war of independence began, -1 before (added by Trait Workshop)
+	int m_iIndependencePeacePercent;	// the golden ages of setIndependenceMaster, -1 for the trait with FoundingOverlord (added by Trait Workshop)
+	int m_iIndependenceCityPercent;
+	int m_iIndependenceEliminatePercent;
+	int m_iLastTributeDemandTurn;	// the last turn an AI master demanded a resource, -1 never (iTributeDemandTurns, added by Trait Workshop)
 
 	bool m_bStrike;
-	bool m_bUpdatingTraitDependents;		// CvPlayer::updateTraitDependents is running (not saved; added by this mod)
-	bool m_bUpdatingConditionalTraits;		// CvPlayer::updateConditionalTraits is running (not saved; added by this mod)
+	bool m_bUpdatingTraitDependents;		// CvPlayer::updateTraitDependents is running (not saved; added by Trait Workshop)
+	bool m_bUpdatingConditionalTraits;		// CvPlayer::updateConditionalTraits is running (not saved; added by Trait Workshop)
 	bool m_bHuman;
 
 
@@ -1659,25 +1982,39 @@ protected:
 
 	int* m_paiBonusExport;
 	int* m_paiBonusImport;
-	int* m_paiBarbarianBonus;	// the resources of the barbarian cities (Barbarian/bUseBonuses; added by this mod)
+	int* m_paiBarbarianBonus;	// the resources of the barbarian cities (Barbarian/bUseBonuses; added by Trait Workshop)
+	int* m_paiSmuggledBonus;	// the resources brought home by the missions with SmuggleBonuses (added by Trait Workshop)
+	int* m_paiUnionBonus;		// the resources of the other civilization of a personal union (PersonalUnion; added by Trait Workshop)
+	int* m_paiEraYear;			// the game year in which the player entered each era, MIN_INT when not yet (added by Trait Workshop)
 	int* m_paiImprovementCount;
-	int* m_paiFreeTraitCount;				// traits given during the game (added by this mod)
-	int* m_paiBuildingClassExtraCommerce;	// GlobalBuildingExtraCommerces of the buildings the player has, per building class and commerce (added by this mod)
-	int* m_paiSpecialistTypeExtraCommerce;	// SpecialistCommerceChanges of the traits, per specialist type and commerce (added by this mod)
-	int* m_paiConditionalTraitCount;		// the part of m_paiFreeTraitCount given by ConditionalFreeTraits (added by this mod)
-	int* m_paiLearnedUnit;					// the unit learned by conquest per unit class, NO_UNIT if none (added by this mod)
-	int* m_paiLearnedBuilding;				// the building learned by conquest per building class, NO_BUILDING if none (added by this mod)
-	PlayerTypes m_eLastConqueror;			// the player that conquered the last city of this player (bGainTraitsOnElimination, added by this mod)
-	bool* m_abCityConqueredBy;				// the players that have conquered a city of this player (ConditionalCombat/iRevenge of the promotions, added by this mod)
-	bool* m_abFriendlyTraitGainedFrom;		// the AI players whose traits were checked when they became friendly (GainTraitsOnFriendly, added by this mod)
-	int* m_paiRandomBasicTrait;				// 1 for the traits given by RandomBasicTraits now (added by this mod)
-	int m_iRandomBasicTraitTurn;			// game turn of the last change of RandomBasicTraits, -1 if none (added by this mod)
-	int m_aiAttitudeCombatCount[NUM_ATTITUDE_TYPES];	// AI players with each attitude toward this player (AttitudeCombatPercents, added by this mod)
-	int m_aiLiberationAttitude[MAX_PLAYERS];	// lasting attitude of this player toward each player for the cities it liberated to this player (Liberation of the traits, added by this mod)
-	int m_aiExploredPlotCount[NUM_EXPLORE_PLOT_TYPES];	// plots revealed during this turn, per kind (ExplorationRewards, added by this mod)
+	int* m_paiFreeTraitCount;				// traits given during the game (added by Trait Workshop)
+	// getHeldTraits (added by Trait Workshop, not saved): the list, and what it was made from. Made again when the traits given
+	// during the game change (m_bHeldTraitsDirty), or the leader, the civilization or a trait option is not the same
+	mutable std::vector<TraitTypes> m_aeHeldTraits;
+	mutable bool m_bHeldTraitsDirty;
+	mutable LeaderHeadTypes m_eHeldTraitsLeader;
+	mutable CivilizationTypes m_eHeldTraitsCivilization;
+	mutable bool m_bHeldTraitsNoCivTraits;
+	mutable bool m_bHeldTraitsNoLeaderTraits;
+	mutable int m_aiRuleChanges[NUM_TRAIT_RULE_TYPES];	// RuleChanges of the held traits (added by Trait Workshop, made with the list)
+	int* m_paiBuildingClassExtraCommerce;	// GlobalBuildingExtraCommerces of the buildings the player has, per building class and commerce (added by Trait Workshop)
+	int* m_paiSpecialistTypeExtraCommerce;	// SpecialistCommerceChanges of the traits, per specialist type and commerce (added by Trait Workshop)
+	int* m_paiConditionalTraitCount;		// the part of m_paiFreeTraitCount given by ConditionalFreeTraits (added by Trait Workshop)
+	int* m_paiLearnedUnit;					// the unit learned by conquest per unit class, NO_UNIT if none (added by Trait Workshop)
+	int* m_paiLearnedBuilding;				// the building learned by conquest per building class, NO_BUILDING if none (added by Trait Workshop)
+	std::vector<int> m_aiStackedUnits;		// the units learned beside another one of their class (bStackUniques, added by Trait Workshop)
+	std::vector<int> m_aiStackedBuildings;	// the same for buildings
+	PlayerTypes m_eLastConqueror;			// the player that conquered the last city of this player (bGainTraitsOnElimination, added by Trait Workshop)
+	bool* m_abCityConqueredBy;				// the players that have conquered a city of this player (ConditionalCombat/iRevenge of the promotions, added by Trait Workshop)
+	bool* m_abFriendlyTraitGainedFrom;		// the AI players whose traits were checked when they became friendly (GainTraitsOnFriendly, added by Trait Workshop)
+	int* m_paiRandomBasicTrait;				// 1 for the traits given by RandomBasicTraits now (added by Trait Workshop)
+	int m_iRandomBasicTraitTurn;			// game turn of the last change of RandomBasicTraits, -1 if none (added by Trait Workshop)
+	int m_aiAttitudeCombatCount[NUM_ATTITUDE_TYPES];	// AI players with each attitude toward this player (AttitudeCombatPercents, added by Trait Workshop)
+	int m_aiLiberationAttitude[MAX_PLAYERS];	// lasting attitude of this player toward each player for the cities it liberated to this player (Liberation of the traits, added by Trait Workshop)
+	int m_aiExploredPlotCount[NUM_EXPLORE_PLOT_TYPES];	// plots revealed during this turn, per kind (ExplorationRewards, added by Trait Workshop)
 	int m_aiExplorationRemainder[NUM_EXPLORE_PLOT_TYPES * NUM_COMMERCE_TYPES];	// 1/100 of the rewards carried to the next turn
-	int* m_paiTraitTurns;					// turns left of the temporary traits, 0 if not temporary (added by this mod)
-	int* m_paiTraitCounter;					// the counters of the traits for their Python hooks (added by this mod)
+	int* m_paiTraitTurns;					// turns left of the temporary traits, 0 if not temporary (added by Trait Workshop)
+	int* m_paiTraitCounter;					// the counters of the traits for their Python hooks (added by Trait Workshop)
 	int* m_paiFreeBuildingCount;
 	int* m_paiExtraBuildingHappiness;
 	int* m_paiExtraBuildingHealth;
@@ -1686,8 +2023,9 @@ protected:
 	int* m_paiFeatureHappiness;
 	int* m_paiUnitClassCount;
 	int* m_paiUnitClassMaking;
-	int* m_paiUnitClassTrained;	// added by this mod
-	// Excommunication (added by this mod): the religion this player is excommunicated from (NO_RELIGION: none), the
+	int* m_paiUnitClassTrained;	// added by Trait Workshop
+	int* m_paiProjectsCreated;	// added by Trait Workshop
+	// Excommunication (added by Trait Workshop): the religion this player is excommunicated from (NO_RELIGION: none), the
 	// unhappiness in its cities with it, the attitude of the players with it as state religion, and their decay
 	ReligionTypes m_eExcommunicationReligion;
 	int m_iExcommunicationUnhappiness;
@@ -1696,11 +2034,12 @@ protected:
 	int m_iExcommunicationDecayTimer;
 	VoteTypes m_eExcommunicationVote;	// the vote and the vote source that passed it (uiFlag 29)
 	VoteSourceTypes m_eExcommunicationVoteSource;
-	// Crusade (added by this mod): the crusade vote against this player (NO_VOTE: none), the turns left, the crusaders
+	// Crusade (added by Trait Workshop): the crusade vote against this player (NO_VOTE: none), the turns left, the crusaders
 	VoteTypes m_eCrusadeVote;
 	int m_iCrusadeTurns;
 	int m_iCrusadeCooldown;
-	int m_iStockedEspionage;				// espionage points kept until the first contact (bStockEspionageBeforeContact of the traits, added by this mod)
+	ReligionTypes m_eCrusadeReligion;	// the religion of the crusade, NO_RELIGION if none (Crusade/bEndOnConversion)
+	int m_iStockedEspionage;				// espionage points kept until the first contact (bStockEspionageBeforeContact of the traits, added by Trait Workshop)
 	bool m_abCrusader[MAX_PLAYERS];
 	int* m_paiBuildingClassCount;
 	int* m_paiBuildingClassMaking;
@@ -1718,8 +2057,8 @@ protected:
 
 	std::vector<EventTriggerTypes> m_triggersFired;
 
-	CivicTypes* m_paeCivics;	// getNumCivicEntries() entries (civic slots, changed by this mod)
-	int m_iCivicChangeDepth;	// added by this mod, not saved: setCivicSlot calls in progress (verifyCivicSlots waits for them)
+	CivicTypes* m_paeCivics;	// getNumCivicEntries() entries (civic slots, changed by Trait Workshop)
+	int m_iCivicChangeDepth;	// added by Trait Workshop, not saved: setCivicSlot calls in progress (verifyCivicSlots waits for them)
 
 	int** m_ppaaiSpecialistExtraYield;
 	int** m_ppaaiImprovementYieldChange;
@@ -1762,7 +2101,7 @@ protected:
 	void doGold();
 	void doResearch();
 	void doEspionagePoints();
-	bool divideEspionage(int iPoints);	// added by this mod
+	bool divideEspionage(int iPoints);	// added by Trait Workshop
 	void doWarnings();
 	void doEvents();
 
@@ -1777,18 +2116,30 @@ protected:
 	void verifyGoldCommercePercent();
 
 	void processCivics(CivicTypes eCivic, int iChange);
-	void arrangeCivicSlots(CivicTypes* paeNewCivics) const;	// added by this mod: kept civics stay in their slots
+	void arrangeCivicSlots(CivicTypes* paeNewCivics) const;	// added by Trait Workshop: kept civics stay in their slots
 	void processTrait(TraitTypes eTrait, int iChange);
-	void processTraitBuildingEffects(const CvTraitInfo& kTrait, int iChange);	// added by this mod: BuildingEffects of the traits (what the buildings do to all the cities)
-	void processTraitCivicRules(const CvTraitInfo& kTrait, int iChange);	// added by this mod: CivicRules of the traits (what the civics do to the player)
-	void processTraitTeamEffects(const CvTraitInfo& kTrait, int iChange);	// added by this mod: the effects of a trait on the team (TerrainTrades, Abilities)
-	void moveTraitTeamEffects(int iChange);	// added by this mod: all of them for the traits of the player, for CvPlayer::setTeam
-	void processTraitAbilities(const CvTraitInfo& kTrait, int iChange);	// added by this mod: Abilities of the traits (what the techs do to the team)
+	void processTraitBuildingEffects(const CvTraitInfo& kTrait, int iChange);	// added by Trait Workshop: BuildingEffects of the traits (what the buildings do to all the cities)
+	void processTraitCivicRules(const CvTraitInfo& kTrait, int iChange);	// added by Trait Workshop: CivicRules of the traits (what the civics do to the player)
+	void processTraitGreatPeoplePoints(const CvTraitInfo& kTrait, int iChange);	// added by Trait Workshop: SpecialistGreatPeoplePoints of the traits
+	void processTraitTeamEffects(const CvTraitInfo& kTrait, int iChange);	// added by Trait Workshop: the effects of a trait on the team (TerrainTrades, Abilities)
+	void moveTraitTeamEffects(int iChange);	// added by Trait Workshop: all of them for the traits of the player, for CvPlayer::setTeam
+	void processTraitAbilities(const CvTraitInfo& kTrait, int iChange);	// added by Trait Workshop: Abilities of the traits (what the techs do to the team)
 	void updateTraitDependents(std::vector<bool>& abObsoleteBuilding);
 
 	// for serialization
 	virtual void read(FDataStreamBase* pStream);
 	virtual void write(FDataStreamBase* pStream);
+
+	// added by Trait Workshop: the initialization of the data of the mod (CvSaveBlocks.cpp)
+	void constructTraitWorkshop();
+	void destructTraitWorkshop();
+	void resetTraitWorkshop(bool bConstructorCall);
+	void uninitTraitWorkshop();
+	// added by Trait Workshop: the data of the mod at the end of the save (CvSaveBlocks.cpp), and the saves of BtS and of
+	// Trait Workshop before 3.0 (CvSaveLegacy.cpp)
+	void readTraitWorkshop(FDataStreamBase* pStream);
+	void writeTraitWorkshop(FDataStreamBase* pStream);
+	void readLegacy(FDataStreamBase* pStream, uint uiFlag);
 	
 	void doUpdateCacheOnTurn();	
 	int getResearchTurnsLeftTimes100(TechTypes eTech, bool bOverflow) const;
@@ -1798,7 +2149,7 @@ protected:
 	void getResourceLayerColors(GlobeLayerResourceOptionTypes eOption, std::vector<NiColorA>& aColors, std::vector<CvPlotIndicatorData>& aIndicators) const;  // used by Globeview resource layer
 	void getReligionLayerColors(ReligionTypes eSelectedReligion, std::vector<NiColorA>& aColors, std::vector<CvPlotIndicatorData>& aIndicators) const;  // used by Globeview religion layer
 	void getCultureLayerColors(std::vector<NiColorA>& aColors, std::vector<CvPlotIndicatorData>& aIndicators) const;  // used by Globeview culture layer
-	void getRegionLayerColors(GlobeLayerRegionOptionTypes eOption, std::vector<NiColorA>& aColors, std::vector<CvPlotIndicatorData>& aIndicators) const;  // added by this mod
+	void getRegionLayerColors(GlobeLayerRegionOptionTypes eOption, std::vector<NiColorA>& aColors, std::vector<CvPlotIndicatorData>& aIndicators) const;  // added by Trait Workshop
 };
 
 #endif

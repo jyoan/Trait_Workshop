@@ -49,16 +49,6 @@ int CyCity::getCityPlotIndex(CyPlot* pPlot)
 	return m_pCity ? m_pCity->getCityPlotIndex(pPlot->getPlot()) : -1;
 }
 
-int CyCity::getPlotRadius()
-{
-	return m_pCity ? m_pCity->getPlotRadius() : -1;
-}
-
-int CyCity::getNumCityPlots()
-{
-	return m_pCity ? m_pCity->getNumCityPlots() : -1;
-}
-
 CyPlot* CyCity::getCityIndexPlot(int iIndex)
 {
 	return m_pCity ? new CyPlot(m_pCity->getCityIndexPlot(iIndex)) : NULL;
@@ -655,12 +645,6 @@ int CyCity::cultureStrength(int /*PlayerTypes*/ ePlayer)
 	return m_pCity ? m_pCity->cultureStrength((PlayerTypes)ePlayer) : -1;
 }
 
-// The chance (percent) of the revolt test of the city against the culture of ePlayer, with the traits (added by this mod)
-int CyCity::getRevoltTestProbability(int /*PlayerTypes*/ ePlayer)
-{
-	return m_pCity ? m_pCity->getRevoltTestProbability((PlayerTypes)ePlayer) : -1;
-}
-
 int CyCity::cultureGarrison(int /*PlayerTypes*/ ePlayer)
 {
 	return m_pCity ? m_pCity->cultureGarrison((PlayerTypes)ePlayer) : -1;
@@ -1211,19 +1195,6 @@ int CyCity::getFeatureProduction()
 	return m_pCity ? m_pCity->getFeatureProduction() : -1;
 }
 
-int CyCity::getImprovementProduction()
-{
-	return m_pCity ? m_pCity->getImprovementProduction() : -1;
-}
-
-void CyCity::changeImprovementProduction(int iChange)
-{
-	if (m_pCity)
-	{
-		m_pCity->changeImprovementProduction(iChange);
-	}
-}
-
 void CyCity::setFeatureProduction(int iNewValue)
 {
 	if (m_pCity)
@@ -1625,26 +1596,6 @@ int CyCity::getBuildingCommerce(int /*CommerceTypes*/ eIndex)
 	return m_pCity ? m_pCity->getBuildingCommerce((CommerceTypes)eIndex) : -1;
 }
 
-int CyCity::getDynamicBuildingYieldByBuilding(int /*YieldTypes*/ eIndex, int /*BuildingTypes*/ iBuilding)
-{
-	return m_pCity ? m_pCity->getDynamicBuildingYieldByBuilding((YieldTypes)eIndex, (BuildingTypes)iBuilding) : 0;
-}
-
-int CyCity::getCultureRange()
-{
-	return m_pCity ? m_pCity->getCultureRange() : -1;
-}
-
-int CyCity::getMiseryYieldByBuilding(int /*YieldTypes*/ eIndex, int /*BuildingTypes*/ iBuilding)
-{
-	return m_pCity ? m_pCity->getMiseryYieldByBuilding((YieldTypes)eIndex, (BuildingTypes)iBuilding) : 0;
-}
-
-int CyCity::getMiseryCommerceByBuilding(int /*CommerceTypes*/ eIndex, int /*BuildingTypes*/ iBuilding)
-{
-	return m_pCity ? m_pCity->getMiseryCommerceByBuilding((CommerceTypes)eIndex, (BuildingTypes)iBuilding) : 0;
-}
-
 int CyCity::getBuildingCommerceByBuilding(int /*CommerceTypes*/ eIndex, int /*BuildingTypes*/ iBuilding)
 {
 	return m_pCity ? m_pCity->getBuildingCommerceByBuilding((CommerceTypes)eIndex, (BuildingTypes) iBuilding) : -1;
@@ -2012,46 +1963,6 @@ int CyCity::getAddedFreeSpecialistCount(int /*SpecialistTypes*/ eIndex)
 	return m_pCity ? m_pCity->getAddedFreeSpecialistCount((SpecialistTypes)eIndex) : -1;
 }
 
-bool CyCity::canUnsettleGreatPerson(int /*SpecialistTypes*/ eSpecialist)
-{
-	return m_pCity ? m_pCity->canUnsettleGreatPerson((SpecialistTypes)eSpecialist) : false;
-}
-
-bool CyCity::isNoAnarchyDisorder()
-{
-	return m_pCity ? m_pCity->isNoAnarchyDisorder() : false;
-}
-
-bool CyCity::unsettleGreatPerson(int /*SpecialistTypes*/ eSpecialist)
-{
-	return m_pCity ? m_pCity->unsettleGreatPerson((SpecialistTypes)eSpecialist) : false;
-}
-
-int CyCity::getTotalGreatPeopleUnitProgress()
-{
-	return m_pCity ? m_pCity->getTotalGreatPeopleUnitProgress() : 0;
-}
-
-int CyCity::getGreatPeopleHurryPoints()
-{
-	return m_pCity ? m_pCity->getGreatPeopleHurryPoints() : 0;
-}
-
-int CyCity::getGreatPeopleHurryCost()
-{
-	return m_pCity ? m_pCity->getGreatPeopleHurryCost() : 0;
-}
-
-bool CyCity::canHurryGreatPeople()
-{
-	return m_pCity ? m_pCity->canHurryGreatPeople() : false;
-}
-
-bool CyCity::hurryGreatPeople()
-{
-	return m_pCity ? m_pCity->hurryGreatPeople() : false;
-}
-
 void CyCity::changeImprovementFreeSpecialists(int /*ImprovementTypes*/ iIndex, int iChange)
 {
 	if (m_pCity)
@@ -2344,58 +2255,4 @@ void CyCity::liberate(bool bConquest)
 	{
 		m_pCity->liberate(bConquest);
 	}
-}
-
-// CityPlotBuildingProductionModifiers of the traits (added by this mod)
-int CyCity::countCityPlots(int /*TerrainTypes*/ eTerrain, int /*FeatureTypes*/ eFeature)
-{
-	return m_pCity ? m_pCity->countCityPlots((TerrainTypes)eTerrain, (FeatureTypes)eFeature) : 0;
-}
-
-int CyCity::getCityPlotBuildingProductionModifier(int /*BuildingTypes*/ eBuilding)
-{
-	return m_pCity ? m_pCity->getCityPlotBuildingProductionModifier((BuildingTypes)eBuilding) : 0;
-}
-
-// BuildingProductionModifiers of the CityEffects of the traits (added by this mod)
-int CyCity::getCityEffectBuildingProductionModifier(int /*BuildingTypes*/ eBuilding)
-{
-	return m_pCity ? m_pCity->getCityEffectBuildingProductionModifier((BuildingTypes)eBuilding) : 0;
-}
-
-int CyCity::getFormerCapitalOwner()
-{
-	return m_pCity ? m_pCity->getFormerCapitalOwner() : -1;
-}
-
-bool CyCity::isFormerForeignCapital()
-{
-	return m_pCity ? m_pCity->isFormerForeignCapital() : false;
-}
-
-// Liberation of the traits (added by this mod)
-bool CyCity::isAcquiredByConquest()
-{
-	return m_pCity ? m_pCity->isAcquiredByConquest() : false;
-}
-
-// RelocateDirection of the projects (added by this mod)
-bool CyCity::canRelocate(int /*DirectionTypes*/ eDirection)
-{
-	return m_pCity ? m_pCity->canRelocate((DirectionTypes)eDirection) : false;
-}
-
-bool CyCity::relocate(int /*DirectionTypes*/ eDirection)
-{
-	return m_pCity ? m_pCity->relocate((DirectionTypes)eDirection) : false;
-}
-
-int CyCity::getAqueductLength()
-{
-	return m_pCity ? m_pCity->getAqueductLength() : -1;
-}
-
-int CyCity::getAbsorbedBonus(int /*BonusTypes*/ eIndex)
-{
-	return m_pCity ? m_pCity->getAbsorbedBonus((BonusTypes)eIndex) : -1;
 }

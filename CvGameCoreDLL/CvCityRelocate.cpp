@@ -1,4 +1,4 @@
-// CvCityRelocate.cpp (added by this mod)
+// CvCityRelocate.cpp (added by Trait Workshop)
 //
 // RelocateDirection of the projects: the city that completes the project moves one plot that way, or, with
 // RelocateWaterRanges of the traits, across water to the first land that way. The same CvCity
@@ -135,7 +135,7 @@ void CvCity::changeCultureRangeCitiesAround(const CvPlot* pCenter, int iChange)
 
 			if (iCultureRange <= m_iCultureRange)
 			{
-				pLoopPlot = plotXY(pCenter->getX_INLINE(), pCenter->getY_INLINE(), iDX, iDY);
+				pLoopPlot = GC.getMapINLINE().plotXYForUnits(getOwnerINLINE(), pCenter->getX_INLINE(), pCenter->getY_INLINE(), iDX, iDY);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 				if (pLoopPlot != NULL)
 				{
@@ -177,7 +177,7 @@ void CvCity::showRelocateColoredPlots() const
 	color.a = 1.0f;
 	for (iI = 0; iI < getNumCityPlots(); iI++)
 	{
-		pLoopPlot = plotCity(pNewPlot->getX_INLINE(), pNewPlot->getY_INLINE(), iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), pNewPlot->getX_INLINE(), pNewPlot->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot != NULL)
 		{
@@ -258,7 +258,7 @@ static void changeCityPlotRadiusCounts(const CvCity* pCity, int iChange)
 	}
 }
 
-// MapWrap of the traits (added by this mod): before an edge of the map that the city plots reach is connected or
+// MapWrap of the traits (added by Trait Workshop): before an edge of the map that the city plots reach is connected or
 // disconnected (CvMap::setWrap), the citizens leave their plots and the city plots are no longer counted, as before a
 // move (relocate). The plots across the edge are other plots after the change
 void CvCity::beginMapWrapChange()
@@ -288,6 +288,7 @@ void CvCity::beginMapWrapChange()
 	}
 
 	updateAqueduct(true);	// LongAqueduct of the traits: found again in endMapWrapChange
+	updateFreshWaterEffect(true);	// CityEffects/bAddsFreshWater of the traits: again with updateCityEffects
 
 	changeCityPlotRadiusCounts(this, -1);
 }
@@ -363,6 +364,7 @@ bool CvCity::relocate(DirectionTypes eDirection)
 	}
 
 	updateAqueduct(true);	// LongAqueduct of the traits: found again below
+	updateFreshWaterEffect(true);	// CityEffects/bFreshWater of the traits: again with updateCityEffects below
 
 	// The culture range is counted around the new plot before it is taken away around the old one, so the plots in both
 	// ranges keep their owner
@@ -423,7 +425,7 @@ bool CvCity::relocate(DirectionTypes eDirection)
 
 	for (iI = 0; iI < NUM_DIRECTION_TYPES; iI++)
 	{
-		pLoopPlot = plotDirection(getX_INLINE(), getY_INLINE(), ((DirectionTypes)iI));
+		pLoopPlot = GC.getMapINLINE().plotXYForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), GC.getPlotDirectionX()[iI], GC.getPlotDirectionY()[iI]);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot != NULL)
 		{
@@ -479,8 +481,9 @@ bool CvCity::relocate(DirectionTypes eDirection)
 
 	changeMilitaryHappinessUnits(pNewPlot->plotCount(PUF_isMilitaryHappiness));
 
-	// The units of the team in the city move with it, in their groups (their cargo with them). The others, and the ships
-	// when the new plot is not on the coast, are moved by verifyUnitValidPlot if they cannot stay
+	// The units of the team in the city move with it, in their groups (their cargo with them). The others, and the ships that
+	// could not be built at the new plot (no water, or less than their iMinAreaSize), are moved by verifyUnitValidPlot if they
+	// cannot stay. isValidDomainForLocation takes every city for a port, but from one without such water no ship gets out again
 	pUnitNode = pOldPlot->headUnitNode();
 
 	while (pUnitNode != NULL)
@@ -498,7 +501,8 @@ bool CvCity::relocate(DirectionTypes eDirection)
 
 		if (pLoopUnit != NULL && pLoopUnit->atPlot(pOldPlot) && !pLoopUnit->isCargo() && (pLoopUnit->getTeam() == getTeam()))
 		{
-			if (pNewPlot->isValidDomainForLocation(*pLoopUnit))
+			if (pNewPlot->isValidDomainForLocation(*pLoopUnit) && (pLoopUnit->getDomainType() != DOMAIN_SEA ||
+				pNewPlot->isValidDomainForAction(*pLoopUnit) || pNewPlot->isCoastalLand(pLoopUnit->getUnitInfo().getMinAreaSize())))
 			{
 				pLoopUnit->setXY(pNewPlot->getX_INLINE(), pNewPlot->getY_INLINE(), true, true, false);
 			}
@@ -515,7 +519,7 @@ bool CvCity::relocate(DirectionTypes eDirection)
 	updateFeatureHealth();
 	updateFeatureHappiness();
 	updatePowerHealth();
-	updateDynamicBuildingYields();	// YieldChanges of the traits (added by this mod)
+	updateDynamicBuildingYields();	// YieldChanges of the traits (added by Trait Workshop)
 	updateCityEffects();	// CityCondition of the traits: the conditions about the plot
 	updateEspionageVisibility(true);
 	if (bNewArea)
@@ -524,7 +528,8 @@ bool CvCity::relocate(DirectionTypes eDirection)
 	}
 
 	GET_PLAYER(getOwnerINLINE()).updateMaintenance();
-	GET_PLAYER(getOwnerINLINE()).updateNearbyCityCommerce();	// NearbyCityCommerce of the traits (added by this mod)
+	GET_PLAYER(getOwnerINLINE()).updateNearbyCityCommerce();	// NearbyCityCommerce of the traits (added by Trait Workshop)
+	GET_PLAYER(getOwnerINLINE()).updateTimeZones();	// TimeZones of the traits
 	GC.getGameINLINE().updateTradeRoutes();
 
 	AI_updateBestBuild();
@@ -579,7 +584,7 @@ int CvCityAI::AI_relocateSiteValue(const CvPlot* pCenter) const
 
 	for (iI = 1; iI < getNumCityPlots(); iI++)
 	{
-		pLoopPlot = plotCity(pCenter->getX_INLINE(), pCenter->getY_INLINE(), iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), pCenter->getX_INLINE(), pCenter->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if (pLoopPlot == NULL)
 		{
@@ -645,8 +650,9 @@ int CvCityAI::AI_relocateSiteValue(const CvPlot* pCenter) const
 	}
 	iTotal += iValue * 4;
 
-	// Fresh water as a grassland worked (health, irrigation), the coast (harbor, ships, sea trade) and hills (defense)
-	if (pCenter->isFreshWater())
+	// Fresh water as a grassland worked (health, irrigation; the city may have its own, wherever it stands), the coast (harbor,
+	// ships, sea trade) and hills (defense)
+	if (pCenter->isFreshWater() || isFreshWaterCity(false))
 	{
 		iTotal += 24;
 	}
@@ -766,7 +772,7 @@ int CvCityAI::AI_relocateBonusValue(const CvPlot* pCenter) const
 
 	for (iI = 1; iI < getNumCityPlots(); iI++)
 	{
-		pLoopPlot = plotCity(pCenter->getX_INLINE(), pCenter->getY_INLINE(), iI);
+		pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), pCenter->getX_INLINE(), pCenter->getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 		if ((pLoopPlot == NULL) || !pLoopPlot->isRevealed(getTeam(), false))
 		{
@@ -894,7 +900,7 @@ bool CvCityAI::AI_chooseRelocateProject()
 		{
 			for (iDY = -iSearchRange; iDY <= iSearchRange; iDY++)
 			{
-				pLoopPlot = plotXY(getX_INLINE(), getY_INLINE(), iDX, iDY);
+				pLoopPlot = GC.getMapINLINE().plotXYForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iDX, iDY);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 				if ((pLoopPlot == NULL) || !pLoopPlot->isRevealed(getTeam(), false) || (getCityPlotIndex(pLoopPlot) != -1))
 				{

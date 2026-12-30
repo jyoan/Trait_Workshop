@@ -6,6 +6,9 @@
 // These are simple enough to be exposed directly - no wrappers
 //
 
+// The getters of CvImprovementInfo added by Trait Workshop (the Python hooks and the Actions), in CyInfoInterface4.cpp
+void CyInfoPythonInterfaceImprovement2(python::class_<CvImprovementInfo, python::bases<CvInfoBase> >& kImprovementInfo);
+
 void CyInfoPythonInterface2()
 {
 	OutputDebugString("Python Extension Module - CyInfoPythonInterface2\n");
@@ -73,6 +76,7 @@ void CyInfoPythonInterface2()
 		.def("isUniqueBuild", &CvCivilizationInfo::isUniqueBuild, "bool (int i)")
 		.def("getStartBiasCoastal", &CvCivilizationInfo::getStartBiasCoastal, "int ()")
 		.def("getStartBiasRiver", &CvCivilizationInfo::getStartBiasRiver, "int ()")
+		.def("getStartBiasLake", &CvCivilizationInfo::getStartBiasLake, "int () - iStartBiasLake (added by Trait Workshop)")
 		.def("getStartBiasTerrain", &CvCivilizationInfo::getStartBiasTerrain, "int (int i)")
 		.def("getStartBiasFeature", &CvCivilizationInfo::getStartBiasFeature, "int (int i)")
 		.def("getStartBiasBonus", &CvCivilizationInfo::getStartBiasBonus, "int (int i)")
@@ -216,11 +220,11 @@ void CyInfoPythonInterface2()
 		.def("getRoute", &CvBuildInfo::getRoute, "int ()")
 		.def("getNumPrereqOrTraits", &CvBuildInfo::getNumPrereqOrTraits, "int ()")
 		.def("getPrereqOrTraits", &CvBuildInfo::getPrereqOrTraits, "int (int i)")
-		.def("getNumDisableTraits", &CvBuildInfo::getNumDisableTraits, "int () - DisableTraits (added by this mod)")
+		.def("getNumDisableTraits", &CvBuildInfo::getNumDisableTraits, "int () - DisableTraits (added by Trait Workshop)")
 		.def("getDisableTraits", &CvBuildInfo::getDisableTraits, "int (int i)")
 		.def("getReplacedBuild", &CvBuildInfo::getReplacedBuild, "int ()")
 		.def("getUnitsFromBuild", &CvBuildInfo::getUnitsFromBuild, "int ()")
-		.def("getRiverEdge", &CvBuildInfo::getRiverEdge, "int () - DirectionTypes, the edge where the build digs a river (added by this mod)")
+		.def("getRiverEdge", &CvBuildInfo::getRiverEdge, "int () - DirectionTypes, the edge where the build digs a river (added by Trait Workshop)")
 		.def("getRiverFeature", &CvBuildInfo::getRiverFeature, "int ()")
 		.def("getMaxPlotRiverEdges", &CvBuildInfo::getMaxPlotRiverEdges, "int ()")
 		.def("isFromAdjacentPlot", &CvBuildInfo::isFromAdjacentPlot, "bool ()")
@@ -283,7 +287,8 @@ void CyInfoPythonInterface2()
 		.def("getYieldChange", &CvImprovementBonusInfo::getYieldChange, "int (int i)")
 		;
 
-	python::class_<CvImprovementInfo, python::bases<CvInfoBase> >("CvImprovementInfo")
+	python::class_<CvImprovementInfo, python::bases<CvInfoBase> > kImprovementInfo("CvImprovementInfo");
+	kImprovementInfo
 
 		.def("getTilesPerGoody", &CvImprovementInfo::getTilesPerGoody, "int ()")
 		.def("getGoodyUniqueRange", &CvImprovementInfo::getGoodyUniqueRange, "int ()")
@@ -307,7 +312,7 @@ void CyInfoPythonInterface2()
 		.def("getImprovementPillage", &CvImprovementInfo::getImprovementPillage, "int ()")
 		.def("getImprovementUpgrade", &CvImprovementInfo::getImprovementUpgrade, "int ()")
 		.def("getUniqueChance", &CvImprovementInfo::getUniqueChance, "int ()")
-		.def("getNumPrereqOrTraits", &CvImprovementInfo::getNumPrereqOrTraits, "int () - PrereqOrTraits (added by this mod)")
+		.def("getNumPrereqOrTraits", &CvImprovementInfo::getNumPrereqOrTraits, "int () - PrereqOrTraits (added by Trait Workshop)")
 		.def("getPrereqOrTraits", &CvImprovementInfo::getPrereqOrTraits, "int (int i)")
 		.def("isImpassable", &CvImprovementInfo::isImpassable, "bool ()")
 		.def("getAdjacentImprovementYieldChange", &CvImprovementInfo::getAdjacentImprovementYieldChange, "int (int iImprovement, int iYield)")
@@ -323,7 +328,7 @@ void CyInfoPythonInterface2()
 		.def("getPlotVisibilityChange", &CvImprovementInfo::getPlotVisibilityChange, "int ()")
 		.def("getCulture", &CvImprovementInfo::getCulture, "int ()")
 		.def("getCultureRange", &CvImprovementInfo::getCultureRange, "int ()")
-		.def("getTransformTurns", &CvImprovementInfo::getTransformTurns, "int () - Transform/iTurns (added by this mod)")
+		.def("getTransformTurns", &CvImprovementInfo::getTransformTurns, "int () - Transform/iTurns (added by Trait Workshop)")
 		.def("isTransformAbsorbBonus", &CvImprovementInfo::isTransformAbsorbBonus, "bool ()")
 		.def("getTransformImprovement", &CvImprovementInfo::getTransformImprovement, "int () - NewImprovementType: -1 the improvement goes, itself: it stays")
 		.def("getNumTransformPlotChanges", &CvImprovementInfo::getNumTransformPlotChanges, "int ()")
@@ -336,6 +341,7 @@ void CyInfoPythonInterface2()
 		.def("getTransformFeatureChangeFrom", &CvImprovementInfo::getTransformFeatureChangeFrom, "int (int i) - -1: a plot without feature")
 		.def("getTransformFeatureChangeTo", &CvImprovementInfo::getTransformFeatureChangeTo, "int (int i) - -1: the feature goes")
 		.def("isMakesPassable", &CvImprovementInfo::isMakesPassable, "bool ()")
+		.def("isRequiresLake", &CvImprovementInfo::isRequiresLake, "bool () - bRequiresLake (added by Trait Workshop)")
 		.def("isEnemyTerritory", &CvImprovementInfo::isEnemyTerritory, "bool ()")
 		.def("getPassageMoveCost", &CvImprovementInfo::getPassageMoveCost, "int ()")
 		.def("getReplacedImprovement", &CvImprovementInfo::getReplacedImprovement, "int ()")
@@ -377,6 +383,7 @@ void CyInfoPythonInterface2()
 		.def("getTechYieldChanges", &CvImprovementInfo::getTechYieldChanges, "int (int i, int j)")
 		.def("getRouteYieldChanges", &CvImprovementInfo::getRouteYieldChanges, "int (int i, int j)")
 		;
+	CyInfoPythonInterfaceImprovement2(kImprovementInfo);	// added by Trait Workshop
 
 	python::class_<CvBonusClassInfo, python::bases<CvInfoBase> >("CvBonusClassInfo")
 		.def("getUniqueRange", &CvBonusClassInfo::getUniqueRange)

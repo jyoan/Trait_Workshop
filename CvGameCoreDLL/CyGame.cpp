@@ -13,6 +13,7 @@
 #include "CyReplayInfo.h"
 #include "CvReplayInfo.h"
 #include "CyPlot.h"
+#include "CvGameTextMgr.h"
 
 CyGame::CyGame() : m_pGame(NULL)
 {
@@ -220,11 +221,6 @@ int CyGame::victoryDelay(int iVictory)
 int CyGame::getImprovementUpgradeTime(int /*ImprovementTypes*/ eImprovement)
 {
 	return m_pGame ? m_pGame->getImprovementUpgradeTime((ImprovementTypes) eImprovement) : -1;
-}
-
-int CyGame::getImprovementTransformTurns(int /*ImprovementTypes*/ eImprovement)
-{
-	return m_pGame ? m_pGame->getImprovementTransformTurns((ImprovementTypes) eImprovement) : -1;
 }
 
 bool CyGame::canTrainNukes()
@@ -551,28 +547,6 @@ void CyGame::setAIAutoPlay(int iNewValue)
 		m_pGame->setAIAutoPlay(iNewValue);
 }
 
-bool CyGame::isObserveMode() const
-{
-	return m_pGame ? m_pGame->isObserveMode() : false;
-}
-
-void CyGame::startObserveMode()
-{
-	if (m_pGame)
-		m_pGame->startObserveMode();
-}
-
-bool CyGame::isObserveContinuous() const
-{
-	return m_pGame ? m_pGame->isObserveContinuous() : false;
-}
-
-void CyGame::setObserveContinuous(bool bNewValue)
-{
-	if (m_pGame)
-		m_pGame->setObserveContinuous(bNewValue);
-}
-
 bool CyGame::isScoreDirty() const
 {
 	return m_pGame ? m_pGame->isScoreDirty() : false;
@@ -826,15 +800,6 @@ bool CyGame::isForceCivicOption(int /*CivicOptionTypes*/ eCivicOption)
 	return m_pGame ? m_pGame->isForceCivicOption((CivicOptionTypes)eCivicOption) : false;
 }
 
-// Added by this mod: forces the civic as a passed resolution does (count > 0), for scenarios and tests
-void CyGame::changeForceCivicCount(int /*CivicTypes*/ eIndex, int iChange)
-{
-	if (m_pGame != NULL && eIndex >= 0 && eIndex < GC.getNumCivicInfos() && m_pGame->getForceCivicCount((CivicTypes)eIndex) + iChange >= 0)
-	{
-		m_pGame->changeForceCivicCount((CivicTypes)eIndex, iChange);
-	}
-}
-
 int CyGame::getVoteOutcome(int /*VoteTypes*/ eIndex) 
 {
 	return m_pGame ? m_pGame->getVoteOutcome((VoteTypes) eIndex) : NO_PLAYER_VOTE;
@@ -933,15 +898,6 @@ void CyGame::clearHolyCity(int /*ReligionTypes*/ eIndex)
 CyCity* CyGame::getHeadquarters(int /*CorporationTypes*/ eIndex)
 {
 	return m_pGame ? new CyCity(m_pGame->getHeadquarters((CorporationTypes) eIndex)) : NULL;
-}
-
-bool CyGame::isCorporationInGame(int /*CorporationTypes*/ eCorporation)
-{
-	if (m_pGame == NULL || eCorporation < 0 || eCorporation >= GC.getNumCorporationInfos())
-	{
-		return false;
-	}
-	return m_pGame->isCorporationInGame((CorporationTypes)eCorporation);
 }
 
 void CyGame::setHeadquarters(int /*CorporationTypes*/ eIndex, CyCity* pNewValue, bool bAnnounce)

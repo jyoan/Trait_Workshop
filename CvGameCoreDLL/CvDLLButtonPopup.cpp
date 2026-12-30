@@ -301,7 +301,7 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 		}
 		else if (pPopupReturn->getButtonClicked() == 4)
 		{
-			// Barbarian/bHandOverCities of the traits (added by this mod): CvCity::doTask hands it over
+			// Barbarian/bHandOverCities of the traits (added by Trait Workshop): CvCity::doTask hands it over
 			CvMessageControl::getInstance().sendDoTask(info.getData1(), TASK_GIFT, BARBARIAN_PLAYER, -1, false, false, false, false);
 		}
 		else if (pPopupReturn->getButtonClicked() == 3)
@@ -362,7 +362,7 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 	case BUTTONPOPUP_CHANGECIVIC:
 		if (pPopupReturn->getButtonClicked() == 0)
 		{
-			// Civic slots (changed by this mod): every slot; the new civic goes in slot 0
+			// Civic slots (changed by Trait Workshop): every slot; the new civic goes in slot 0
 			std::vector<CivicTypes> aeNewCivics(CvPlayer::getNumCivicEntries());
 			GET_PLAYER(GC.getGameINLINE().getActivePlayer()).getCivicsArray(&aeNewCivics[0]);
 			CvPlayer::addCivicToArray(&aeNewCivics[0], (CivicTypes)(info.getData2()));
@@ -407,71 +407,9 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 		break;
 
 	case BUTTONPOPUP_PYTHON:
-		// The confirmation of bUnsettleGreatPeople of the traits (added by this mod): data1 city ID, data2 specialist
-		if (info.getOnClickedPythonCallback() == "claudeUnsettleGreatPerson")
+		// The popups added by Trait Workshop (CvInterfaceTags.cpp): their callback is a name for the DLL, not a function in Python
+		if (onTraitWorkshopPopup(pPopupReturn, info))
 		{
-			if (pPopupReturn->getButtonClicked() == 0)
-			{
-				CvMessageControl::getInstance().sendModNetMessage(MOD_NET_MESSAGE_UNSETTLE_GREAT_PERSON, GC.getGameINLINE().getActivePlayer(), info.getData1(), info.getData2(), 0);
-			}
-			break;
-		}
-
-		// The confirmation of GreatPeopleHurry of the traits (added by this mod): data1 city ID
-		if (info.getOnClickedPythonCallback() == "claudeHurryGreatPeople")
-		{
-			if (pPopupReturn->getButtonClicked() == 0)
-			{
-				CvMessageControl::getInstance().sendModNetMessage(MOD_NET_MESSAGE_HURRY_GREAT_PEOPLE, GC.getGameINLINE().getActivePlayer(), info.getData1(), 0, 0);
-			}
-			break;
-		}
-
-		// The popup of LendLease of the traits (added by this mod): the flags keep which players the buttons are, in their
-		// order (the last button cancels). The selected units are joined into one group first, as for a move, and the
-		// group of the head unit goes (CvPlayer::lendLease)
-		if (info.getOnClickedPythonCallback() == "claudeLendLease")
-		{
-			int iButton = 0;
-			for (int iPlayer = 0; iPlayer < MAX_CIV_PLAYERS; iPlayer++)
-			{
-				if (info.getFlags() & (1 << iPlayer))
-				{
-					if (iButton == pPopupReturn->getButtonClicked())
-					{
-						CvUnit* pHeadSelectedUnit = gDLL->getInterfaceIFace()->getHeadSelectedUnit();
-						if (pHeadSelectedUnit != NULL && pHeadSelectedUnit->getOwnerINLINE() == GC.getGameINLINE().getActivePlayer())
-						{
-							if (!(gDLL->getInterfaceIFace()->mirrorsSelectionGroup()))
-							{
-								GC.getGameINLINE().selectionListGameNetMessage(GAMEMESSAGE_JOIN_GROUP);
-							}
-							CvMessageControl::getInstance().sendModNetMessage(MOD_NET_MESSAGE_LEND_LEASE, GC.getGameINLINE().getActivePlayer(), iPlayer, pHeadSelectedUnit->getID(), 0);
-						}
-						break;
-					}
-					iButton++;
-				}
-			}
-			break;
-		}
-
-		// The popup of bChooseGoody (added by this mod): the choice goes to every computer, Python is not called
-		if (info.getOnClickedPythonCallback() == "claudeChooseGoody")
-		{
-			int iButton = 0;
-			for (int iGoody = 0; iGoody < GC.getNumGoodyInfos() && iGoody < 31; iGoody++)
-			{
-				if (info.getFlags() & (1 << iGoody))
-				{
-					if (iButton == pPopupReturn->getButtonClicked())
-					{
-						CvMessageControl::getInstance().sendModNetMessage(MOD_NET_MESSAGE_CHOOSE_GOODY, GC.getGameINLINE().getActivePlayer(), info.getData1(), info.getData2(), iGoody);
-						break;
-					}
-					iButton++;
-				}
-			}
 			break;
 		}
 
@@ -763,7 +701,7 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 			CvPopupInfo* pInfo = new CvPopupInfo(BUTTONPOPUP_EVENT, info.getData1());
 			gDLL->getInterfaceIFace()->addPopup(pInfo, GC.getGameINLINE().getActivePlayer(), false, true);
 		}
-		// bIgnoreEvents of the traits (added by this mod): the choice goes to every computer (CvPlayer::ignoreEvent)
+		// bIgnoreEvents of the traits (added by Trait Workshop): the choice goes to every computer (CvPlayer::ignoreEvent)
 		else if (pPopupReturn->getButtonClicked() == GC.getNumEventInfos() + 1)
 		{
 			CvMessageControl::getInstance().sendModNetMessage(MOD_NET_MESSAGE_IGNORE_EVENT, GC.getGameINLINE().getActivePlayer(), info.getData1(), 0, 0);
@@ -775,6 +713,10 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 		break;
 
 	case BUTTONPOPUP_FREE_COLONY:
+		if (clickSplitCity(pPopupReturn->getButtonClicked()))	// SplitEmpire of the traits (added by Trait Workshop)
+		{
+			break;
+		}
 		if (pPopupReturn->getButtonClicked() > 0)
 		{
 			CvMessageControl::getInstance().sendEmpireSplit(GC.getGameINLINE().getActivePlayer(), pPopupReturn->getButtonClicked());
@@ -1194,9 +1136,9 @@ bool CvDLLButtonPopup::launchProductionPopup(CvPopup* pPopup, CvPopupInfo &info)
 		iNumBuilds++;
 	}
 
-	for (int iI = 0; iI < GC.getNumUnitClassInfos(); iI++)
+	for (int iI = 0; iI < GET_PLAYER(pCity->getOwnerINLINE()).getNumTrainableUnits(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 	{
-		UnitTypes eLoopUnit = (UnitTypes)GET_PLAYER(pCity->getOwnerINLINE()).getCivilizationUnit(iI);
+		UnitTypes eLoopUnit = (UnitTypes)GET_PLAYER(pCity->getOwnerINLINE()).getTrainableUnit(iI);
 
 		if (eLoopUnit != NO_UNIT)
 		{
@@ -1212,9 +1154,9 @@ bool CvDLLButtonPopup::launchProductionPopup(CvPopup* pPopup, CvPopupInfo &info)
 			}
 		}
 	}
-	for (int iI = 0; iI < GC.getNumBuildingClassInfos(); iI++)
+	for (int iI = 0; iI < GET_PLAYER(pCity->getOwnerINLINE()).getNumConstructableBuildings(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 	{
-		BuildingTypes eLoopBuilding = ((BuildingTypes)(GET_PLAYER(pCity->getOwnerINLINE()).getCivilizationBuilding(iI)));
+		BuildingTypes eLoopBuilding = (BuildingTypes)GET_PLAYER(pCity->getOwnerINLINE()).getConstructableBuilding(iI);
 
 		if (eLoopBuilding != NO_BUILDING)
 		{
@@ -1354,6 +1296,15 @@ bool CvDLLButtonPopup::launchChooseElectionPopup(CvPopup* pPopup, CvPopupInfo &i
 	}
 
 	gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_NONE").c_str(), NULL, GC.getNumVoteInfos(), WIDGET_GENERAL);
+
+	// Laws (added by Trait Workshop, CvLaws.cpp): what they do, below the buttons, as nine of them fill two pages
+	CvWStringBuffer szLaws;
+	GAMETEXT.setLawSelectionHelp(szLaws, *pVoteSelectionData);
+	if (!szLaws.isEmpty())
+	{
+		gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, szLaws.getCString());
+	}
+
 	gDLL->getInterfaceIFace()->popupLaunch(pPopup, false, POPUPSTATE_IMMEDIATE);
 	return (true);
 }
@@ -1375,7 +1326,8 @@ bool CvDLLButtonPopup::launchDiploVotePopup(CvPopup* pPopup, CvPopupInfo &info)
 	bool bEligible = false;
 
 	gDLL->getInterfaceIFace()->popupSetHeaderString(pPopup, GC.getVoteSourceInfo(eVoteSource).getDescription());
-	gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, pVoteTriggered->kVoteOption.szText);
+	CvWString szBody = getVoteBody(pVoteTriggered);	// with JustWar of the traits and the laws (added by Trait Workshop)
+	gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, szBody);
 	if (GC.getGameINLINE().isTeamVote(eVote))
 	{
 		for (int iI = 0; iI < MAX_CIV_TEAMS; iI++)
@@ -1471,7 +1423,7 @@ bool CvDLLButtonPopup::launchRazeCityPopup(CvPopup* pPopup, CvPopupInfo &info)
 	{
 		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_POPUP_RAZE_CAPTURED_CITY").c_str(), NULL, 1, WIDGET_GENERAL);
 	}
-	// Barbarian/bHandOverCities of the traits (added by this mod)
+	// Barbarian/bHandOverCities of the traits (added by Trait Workshop)
 	if (player.canHandOverToBarbarians(pNewCity))
 	{
 		gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_POPUP_HAND_OVER_CITY_TO_BARBARIANS").c_str(), NULL, 4, WIDGET_GENERAL);
@@ -1622,7 +1574,7 @@ bool CvDLLButtonPopup::launchChooseTechPopup(CvPopup* pPopup, CvPopupInfo &info)
 
 bool CvDLLButtonPopup::launchChangeCivicsPopup(CvPopup* pPopup, CvPopupInfo &info)
 {
-	CivicTypes* paeNewCivics = new CivicTypes[CvPlayer::getNumCivicEntries()];	// civic slots (changed by this mod)
+	CivicTypes* paeNewCivics = new CivicTypes[CvPlayer::getNumCivicEntries()];	// civic slots (changed by Trait Workshop)
 	if (NULL == paeNewCivics)
 	{
 		return (false);
@@ -1633,7 +1585,7 @@ bool CvDLLButtonPopup::launchChangeCivicsPopup(CvPopup* pPopup, CvPopupInfo &inf
 
 	if (eCivicType != NO_CIVIC)
 	{
-		// Civic slots (changed by this mod): every slot; the new civic goes in slot 0
+		// Civic slots (changed by Trait Workshop): every slot; the new civic goes in slot 0
 		GET_PLAYER(GC.getGameINLINE().getActivePlayer()).getCivicsArray(paeNewCivics);
 		CvPlayer::addCivicToArray(paeNewCivics, eCivicType);
 
@@ -1723,6 +1675,15 @@ bool CvDLLButtonPopup::launchDeclareWarMovePopup(CvPopup* pPopup, CvPopupInfo &i
 	{
 		szBuffer = gDLL->getText("TXT_KEY_POPUP_DOES_THIS_MEAN_WAR", GET_TEAM(eRivalTeam).getName().GetCString());
 	}
+
+	// JustWar of the traits (added by Trait Workshop): whether the war would be just
+	CvWStringBuffer szJustWar;
+	GAMETEXT.setJustWarHelp(szJustWar, eRivalTeam);
+	if (!szJustWar.isEmpty())
+	{
+		szBuffer += szJustWar.getCString();
+	}
+
 	gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, szBuffer);
 	gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_DECLARE_WAR_YES").c_str(), NULL, 0);
 	gDLL->getInterfaceIFace()->popupAddGenericButton(pPopup, gDLL->getText("TXT_KEY_DECLARE_WAR_NO").c_str());
@@ -1736,7 +1697,7 @@ bool CvDLLButtonPopup::launchConfirmCommandPopup(CvPopup* pPopup, CvPopupInfo &i
 {
 	int iAction = info.getData1();
 	CvWString szBuffer;
-	// World spells (bGlobal) ask with their own text (added by this mod, FFH2 text key)
+	// World spells (bGlobal) ask with their own text (added by Trait Workshop, FFH2 text key)
 	if (GC.getActionInfo(iAction).getSubType() == ACTIONSUBTYPE_SPELL)
 	{
 		szBuffer = gDLL->getText("TXT_KEY_POPUP_CONFIRM_CAST_GLOBAL", GC.getActionInfo(iAction).getTextKeyWide());
@@ -1904,40 +1865,7 @@ bool CvDLLButtonPopup::launchDoEspionagePopup(CvPopup* pPopup, CvPopupInfo &info
 
 	szBuffer = gDLL->getText("TXT_KEY_CHOOSE_ESPIONAGE_MISSION");
 
-	// bNoForcedCivics (added by this mod): why the missions that force civics are missing, when the player has one
-	PlayerTypes eTargetPlayer = pPlot->getOwnerINLINE();
-	if (eTargetPlayer != NO_PLAYER && GET_PLAYER(eTargetPlayer).getTeam() != pUnit->getTeam() && GET_PLAYER(eTargetPlayer).isNoForcedCivics())
-	{
-		bool bHasMission = false;
-		int iMission;
-		for (iMission = 0; iMission < GC.getNumEspionageMissionInfos(); iMission++)
-		{
-			CvEspionageMissionInfo& kMission = GC.getEspionageMissionInfo((EspionageMissionTypes)iMission);
-			if (!kMission.isPassive() && kMission.getSwitchCivicCostFactor() > 0 && kMission.getCost() != -1 && GET_PLAYER(pUnit->getOwnerINLINE()).isEspionageMissionAllowed((EspionageMissionTypes)iMission))
-			{
-				bHasMission = true;
-				break;
-			}
-		}
-
-		CivicTypes eNoForcedCivic = NO_CIVIC;
-		int iEntry;
-		for (iEntry = 0; iEntry < GET_PLAYER(eTargetPlayer).getNumCivicEntries(); iEntry++)
-		{
-			CivicTypes eLoopCivic = GET_PLAYER(eTargetPlayer).getCivicByEntry(iEntry);
-			if (eLoopCivic != NO_CIVIC && GC.getCivicInfo(eLoopCivic).isNoForcedCivics())
-			{
-				eNoForcedCivic = eLoopCivic;
-				break;
-			}
-		}
-
-		if (bHasMission && eNoForcedCivic != NO_CIVIC)
-		{
-			szBuffer += NEWLINE;
-			szBuffer += gDLL->getText("TXT_KEY_ESPIONAGE_NO_FORCED_CIVICS", GET_PLAYER(eTargetPlayer).getNameKey(), GC.getCivicInfo(eNoForcedCivic).getTextKeyWide());
-		}
-	}
+	appendNoForcedCivics(szBuffer, pPlot, pUnit);	// bNoForcedCivics of the civics (added by Trait Workshop)
 
 	gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, szBuffer);
 
@@ -2020,7 +1948,7 @@ bool CvDLLButtonPopup::launchDoEspionageTargetPopup(CvPopup* pPopup, CvPopupInfo
 	}
 	else if (kMission.isKillGreatPerson() || kMission.isKidnapGreatPerson())
 	{
-		// Settled great persons (added by this mod): one button for each type, as the buildings above
+		// Settled great persons (added by Trait Workshop): one button for each type, as the buildings above
 		if (NULL != pCity)
 		{
 			for (int iSpecialist = 0; iSpecialist < GC.getNumSpecialistInfos(); ++iSpecialist)
@@ -2112,7 +2040,7 @@ bool CvDLLButtonPopup::launchDoEspionageTargetPopup(CvPopup* pPopup, CvPopupInfo
 			}
 		}
 
-		// bSwitchNoReligion (added by this mod): abolishing the state religion, with the button of the religion screen
+		// bSwitchNoReligion (added by Trait Workshop): abolishing the state religion, with the button of the religion screen
 		int iNoReligion = GC.getNumReligionInfos();
 		if (kMission.isSwitchNoReligion() && kPlayer.canDoEspionageMission(eMission, eTargetPlayer, pPlot, iNoReligion, pUnit))
 		{
@@ -2265,6 +2193,12 @@ bool CvDLLButtonPopup::launchCancelDeal(CvPopup* pPopup, CvPopupInfo &info)
 
 bool CvDLLButtonPopup::launchPythonPopup(CvPopup* pPopup, CvPopupInfo &info)
 {
+	// Conquest/Knowledge of the traits (added by Trait Workshop): the list as it is when the popup opens
+	if (info.getOnClickedPythonCallback() == "claudeConquestTech")
+	{
+		return GET_PLAYER(GC.getGameINLINE().getActivePlayer()).launchConquestTechPopup(pPopup, info);
+	}
+
 	gDLL->getInterfaceIFace()->popupSetBodyString(pPopup, info.getText());
 	for (int i = 0; i < info.getNumPythonButtons(); i++)
 	{
@@ -2272,7 +2206,9 @@ bool CvDLLButtonPopup::launchPythonPopup(CvPopup* pPopup, CvPopupInfo &info)
 	}
 
 	gDLL->getInterfaceIFace()->popupSetPopupType(pPopup, POPUPEVENT_WARNING, ARTFILEMGR.getInterfaceArtInfo("INTERFACE_POPUPBUTTON_WARNING")->getPath());
-	gDLL->getInterfaceIFace()->popupLaunch(pPopup, false, POPUPSTATE_IMMEDIATE);
+	// The cities of ProductionTransfer (added by Trait Workshop): a long list scrolls, as that of launchProductionPopup
+	int iScroll = ((info.getOnClickedPythonCallback() == "claudeProductionTarget" && info.getNumPythonButtons() > 10) ? 400 : 0);
+	gDLL->getInterfaceIFace()->popupLaunch(pPopup, false, POPUPSTATE_IMMEDIATE, iScroll);
 
 	return (true);
 }
@@ -2557,7 +2493,7 @@ bool CvDLLButtonPopup::launchEventPopup(CvPopup* pPopup, CvPopupInfo &info)
 		return false;
 	}
 
-	// bIgnoreEvents of the traits (added by this mod): one more choice that ignores the event (OnOkClicked). Not for a trigger
+	// bIgnoreEvents of the traits (added by Trait Workshop): one more choice that ignores the event (OnOkClicked). Not for a trigger
 	// with bNoIgnore
 	if (kActivePlayer.isIgnoreEvents() && !kTrigger.isNoIgnore())
 	{
@@ -2576,7 +2512,7 @@ bool CvDLLButtonPopup::launchEventPopup(CvPopup* pPopup, CvPopupInfo &info)
 
 	if (kTrigger.isShowPlot())
 	{
-		CvPlot* pPlot = GC.getMapINLINE().plot(pTriggeredData->m_iPlotX, pTriggeredData->m_iPlotY);
+		CvPlot* pPlot = GC.getMapINLINE().plotINLINE(pTriggeredData->m_iPlotX, pTriggeredData->m_iPlotY);
 		if (NULL != pPlot)
 		{
 			gDLL->getEngineIFace()->addColoredPlot(pPlot->getX_INLINE(), pPlot->getY_INLINE(), GC.getColorInfo((ColorTypes)GC.getInfoTypeForString("COLOR_WARNING_TEXT")).getColor(), PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
@@ -2602,6 +2538,8 @@ bool CvDLLButtonPopup::launchFreeColonyPopup(CvPopup* pPopup, CvPopupInfo &info)
 
 	if (GET_PLAYER(ePlayer).canSplitEmpire())
 	{
+		addSplitCityButtons(pPopup, ePlayer);	// added by Trait Workshop
+
 		for(CvArea* pLoopArea = GC.getMapINLINE().firstArea(&iLoop); pLoopArea != NULL; pLoopArea = GC.getMapINLINE().nextArea(&iLoop))
 		{
 			if (GET_PLAYER(ePlayer).canSplitArea(pLoopArea->getID()))

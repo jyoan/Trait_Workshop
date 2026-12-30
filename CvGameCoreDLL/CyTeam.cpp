@@ -223,18 +223,6 @@ bool CyTeam::isBarbarian()
 	return m_pTeam ? m_pTeam->isBarbarian() : false;
 }
 
-// bBarbarianAlly of the traits (added by this mod)
-bool CyTeam::isBarbarianAlly()
-{
-	return m_pTeam ? m_pTeam->isBarbarianAlly() : false;
-}
-
-// bBarbarianVision of the traits (added by this mod)
-bool CyTeam::isBarbarianVision()
-{
-	return m_pTeam ? m_pTeam->isBarbarianVision() : false;
-}
-
 bool CyTeam::isMinorCiv()
 {
 	return m_pTeam ? m_pTeam->isMinorCiv() : false;
@@ -546,31 +534,6 @@ void CyTeam::changeEnemyWarWearinessModifier(int iChange)
 	{
 		m_pTeam->changeEnemyWarWearinessModifier(iChange);
 	}
-}
-
-int CyTeam::getCircumnavigatedOrder()
-{
-	return m_pTeam ? m_pTeam->getCircumnavigatedOrder() : 0;
-}
-
-bool CyTeam::isWarDeclaredOn(int /*TeamTypes*/ eTeam)
-{
-	return m_pTeam ? m_pTeam->isWarDeclaredOn((TeamTypes)eTeam) : false;
-}
-
-bool CyTeam::isAtDefensiveWar()
-{
-	return m_pTeam ? m_pTeam->isAtDefensiveWar() : false;
-}
-
-bool CyTeam::isFormerMaster(int /*TeamTypes*/ eTeam)
-{
-	return m_pTeam ? m_pTeam->isFormerMaster((TeamTypes)eTeam) : false;
-}
-
-bool CyTeam::isMasterOrFormerMaster(int /*TeamTypes*/ eTeam)
-{
-	return m_pTeam ? m_pTeam->isMasterOrFormerMaster((TeamTypes)eTeam) : false;
 }
 
 bool CyTeam::isMapCentering()

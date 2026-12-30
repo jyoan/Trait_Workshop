@@ -1,5 +1,5 @@
 ## Sid Meier's Civilization 4
-## CvHookUtils.py (added by this mod)
+## CvHookUtils.py (added by Trait Workshop)
 ##
 ## Common functions for the Python expressions of the XML: the hooks of the traits (EntryPoints/CvTraitInterface.py),
 ## of buildings, promotions, techs, civics and units and PyCondition (EntryPoints/CvHookInterface.py), and the spells
@@ -8,10 +8,11 @@
 ## Names are given as strings ('UNITCLASS_WARRIOR'), so the XML stays readable; tools\check_refs.ps1 checks them.
 ## The functions that change the game are called on every computer of a multiplayer game: use CyGame().getSorenRandNum
 ## for random numbers.
-## The game options (CvHookGameOptions.py), the calendar great people (CvHookCalendar.py) and the treaty zones (CvHookTreaty.py)
-## are in their own files, imported at the end of this one.
+## The game options (CvHookGameOptions.py), the calendar great people (CvHookCalendar.py), the treaty zones (CvHookTreaty.py) and
+## the erased religions (CvHookReligion.py) are in their own files, imported at the end of this one. evalHook, which evaluates the expressions, is in CvHookErrors.py.
 
 from CvPythonExtensions import *
+from CvHookErrors import *
 import heapq
 
 gc = CyGlobalContext()
@@ -43,7 +44,7 @@ def isCoastalCity(pCity):
 	return pCity.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())
 
 def isOverseasCity(pCity):
-	"The city is in another region than the capital of its owner (the regions of this mod: CyPlot.isOverseas)"
+	"The city is in another region than the capital of its owner (the regions of Trait Workshop: CyPlot.isOverseas)"
 	return pCity.plot().isOverseas(pCity.getOwner())
 
 def isNewWorldCity(pCity):
@@ -122,6 +123,13 @@ def showMessage(pPlayer, szKey, tArgs = ()):
 def gainGold(pPlayer, iGold):
 	"The player gains gold (loses it when iGold is negative)"
 	pPlayer.changeGold(iGold)
+
+def gainEspionagePoints(pPlayer, iPoints):
+	"The player gains espionage points against each civilization it has met (scaleBySpeed for the game speed)"
+	pTeam = gc.getTeam(pPlayer.getTeam())
+	for iTeam in range(gc.getMAX_CIV_TEAMS()):
+		if iTeam != pPlayer.getTeam() and gc.getTeam(iTeam).isAlive() and pTeam.isHasMet(iTeam):
+			pTeam.changeEspionagePointsAgainstTeam(iTeam, iPoints)
 
 def barbarianTribute(pPlayer, iGoldPerCity, szTextKey = 'TXT_KEY_MISC_BARBARIAN_TRIBUTE'):
 	"""For PyOnBeginTurn: the player gains iGoldPerCity gold for each barbarian city while at peace with the barbarians, with
@@ -268,6 +276,22 @@ def addPromotion(pUnit, szPromotion):
 	"The unit gains the promotion"
 	pUnit.setHasPromotion(gc.getInfoTypeForString(szPromotion), True)
 
+def addRandomPromotion(pUnit, lszPromotions, szTextKey = 'TXT_KEY_MISC_RANDOM_PROMOTION'):
+	"""The unit gains one of the promotions of the list that it does not have yet, and the owner gets a message. Returns the promotion,
+	-1 if the unit has them all, e.g. addRandomPromotion(pUnit, ['PROMOTION_COMBAT1', 'PROMOTION_DRILL1'])"""
+	leMissing = []
+	for szPromotion in lszPromotions:
+		ePromotion = gc.getInfoTypeForString(szPromotion)
+		if ePromotion != -1 and not pUnit.isHasPromotion(ePromotion):
+			leMissing.append(ePromotion)
+	if len(leMissing) == 0:
+		return -1
+	ePromotion = leMissing[CyGame().getSorenRandNum(len(leMissing), "Random promotion")]
+	pUnit.setHasPromotion(ePromotion, True)
+	if szTextKey != '':
+		showMessage(gc.getPlayer(pUnit.getOwner()), szTextKey, (pUnit.getNameKey(), gc.getPromotionInfo(ePromotion).getTextKey()))
+	return ePromotion
+
 def createConscripts(pPlayer, pCity, iNum):
 	"Creates iNum units of what the city can conscript now (CyCity.getConscriptUnit) in the city. Returns the number of units"
 	eUnit = pCity.getConscriptUnit()
@@ -305,6 +329,135 @@ def makeCityPlotHills(pCity, szTerrain):
 	eFeature = pPlot.getFeatureType()
 	if eFeature != -1 and not pPlot.canHaveFeature(eFeature):
 		pPlot.setFeatureType(FeatureTypes.NO_FEATURE, -1)
+
+def canMakeStartLake(pPlot, lStarts):
+	"""Flat land without a river, a resource, an improvement or a unit, not a starting plot, and with no sea beside it (added by Trait Workshop)"""
+	if pPlot.isWater() or not pPlot.isFlatlands() or pPlot.isRiver() or pPlot.isCity():
+		return False
+	if pPlot.getBonusType(-1) != -1 or pPlot.getImprovementType() != -1 or pPlot.getNumUnits() > 0:
+		return False
+	if (pPlot.getX(), pPlot.getY()) in lStarts:
+		return False
+	for iDX in range(-1, 2):
+		for iDY in range(-1, 2):
+			pLoopPlot = plotXY(pPlot.getX(), pPlot.getY(), iDX, iDY)
+			if not pLoopPlot.isNone() and pLoopPlot.isWater() and not pLoopPlot.isLake():
+				return False
+	return True
+
+def addStartLakes(pPlayer, iNum):
+	"""For PyOnGameStart: at least iNum lake plots within the default city radius of the starting plot, e.g. addStartLakes(pPlayer, 2).
+	The missing ones are made from land plots there (canMakeStartLake), those beside the starting plot first. Returns the number of
+	lakes made (added by Trait Workshop)"""
+	pStart = pPlayer.getStartingPlot()
+	if pStart is None or pStart.isNone():
+		return 0
+	lStarts = []
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopStart = gc.getPlayer(iPlayer).getStartingPlot()
+		if gc.getPlayer(iPlayer).isAlive() and pLoopStart is not None and not pLoopStart.isNone():
+			lStarts.append((pLoopStart.getX(), pLoopStart.getY()))
+	iLakes = 0
+	lpBeside = []
+	lpOthers = []
+	for iDX in range(-2, 3):
+		for iDY in range(-2, 3):
+			if (iDX == 0 and iDY == 0) or (abs(iDX) == 2 and abs(iDY) == 2):
+				continue
+			pPlot = plotXY(pStart.getX(), pStart.getY(), iDX, iDY)
+			if pPlot.isNone():
+				continue
+			if pPlot.isLake():
+				iLakes += 1
+			elif max(abs(iDX), abs(iDY)) == 1:
+				lpBeside.append(pPlot)
+			else:
+				lpOthers.append(pPlot)
+	iMade = 0
+	for lpPlots in (lpBeside, lpOthers):
+		while iLakes + iMade < iNum:
+			# Checked again after each lake
+			lpValid = [pPlot for pPlot in lpPlots if canMakeStartLake(pPlot, lStarts)]
+			if not lpValid:
+				break
+			pPlot = lpValid[CyGame().getSorenRandNum(len(lpValid), "Start lake")]
+			pPlot.setPlotType(PlotTypes.PLOT_OCEAN, True, True)
+			iMade += 1
+	return iMade
+
+def cityBonusPlots(pCity, eBonus):
+	"""The free tiles where addCityBonuses can put the resource: those beside the city, or without one the others in its radius. Not
+	the tiles of other players, with an improvement or of a lake"""
+	lpBeside = []
+	lpOthers = []
+	for i in range(pCity.getNumCityPlots()):
+		pPlot = pCity.getCityIndexPlot(i)
+		if pPlot is None or pPlot.isNone() or pPlot.isCity() or pPlot.isLake() or pPlot.getImprovementType() != -1:
+			continue
+		if pPlot.getOwner() not in (-1, pCity.getOwner()) or not pPlot.canHaveBonus(eBonus, True):
+			continue
+		if stepDistance(pCity.getX(), pCity.getY(), pPlot.getX(), pPlot.getY()) == 1:
+			lpBeside.append(pPlot)
+		else:
+			lpOthers.append(pPlot)
+	return lpBeside or lpOthers
+
+def isDistantCity(pPlayer, pCity, iMinCoastalDistance):
+	"""The city is on another landmass than the capital, or on the same one, on the coast and at least iMinCoastalDistance plots
+	from the capital (0: only another landmass). The capital itself is never distant"""
+	pCapital = pPlayer.getCapitalCity()
+	if pCapital is None or pCapital.isNone() or pCapital.getID() == pCity.getID():
+		return False
+	if pCity.area().getID() != pCapital.area().getID():
+		return True
+	return iMinCoastalDistance > 0 and isCoastalCity(pCity) and plotDistance(pCity.getX(), pCity.getY(), pCapital.getX(), pCapital.getY()) >= iMinCoastalDistance
+
+def grantNextBonus(pPlayer, eTrait, pCity, lszBonuses, iNum, iMinCoastalDistance, szTextKey = 'TXT_KEY_MISC_CITY_GRANTED_BONUS'):
+	"""For PyOnCityFounded: a distant city (isDistantCity) produces iNum of the next resource of the list, each resource once in a
+	game (the counter of the trait: do not use it for something else). No improvement and no tech is needed. Returns the resource, -1
+	if none, e.g. grantNextBonus(pPlayer, eTrait, pCity, ['BONUS_SPICES', 'BONUS_INCENSE'], 2, 10)"""
+	iGranted = pPlayer.getTraitCounter(eTrait)
+	if iGranted >= len(lszBonuses) or not isDistantCity(pPlayer, pCity, iMinCoastalDistance):
+		return -1
+	pPlayer.changeTraitCounter(eTrait, 1)
+	eBonus = gc.getInfoTypeForString(lszBonuses[iGranted])
+	if eBonus == -1:
+		return -1
+	pCity.changeFreeBonus(eBonus, iNum)
+	if szTextKey != '':
+		showMessage(pPlayer, szTextKey, (pCity.getNameKey(), iNum, gc.getBonusInfo(eBonus).getTextKey()))
+	return eBonus
+
+def addCityBonuses(pCity, lszBonuses, iNum, szImprovement = '', iNumImproved = 0, szTextKey = 'TXT_KEY_MISC_CITY_BONUSES'):
+	"""For PyOnCityFounded: iNum resources of the kinds in lszBonuses appear on random free tiles, beside the city if there is room
+	(cityBonusPlots). Each kind comes once before any comes again, and only on its terrain (the latitude does not matter).
+	The first iNumImproved of them get the improvement szImprovement at once, without its tech, e.g.
+	addCityBonuses(pCity, ['BONUS_FISH', 'BONUS_CRAB', 'BONUS_CLAM'], 2, 'IMPROVEMENT_FISHING_BOATS', 1). The owner gets a message
+	(szTextKey, %s1: the city, %s2: the resources; '' for none). Returns the number of resources"""
+	leKinds = [gc.getInfoTypeForString(szBonus) for szBonus in lszBonuses]
+	eImprovement = -1
+	if szImprovement:
+		eImprovement = gc.getInfoTypeForString(szImprovement)
+	leLeft = []
+	lszNames = []
+	while len(lszNames) < iNum:
+		if not leLeft:
+			leLeft = list(leKinds)
+			if not leLeft:
+				break
+		eBonus = leLeft.pop(CyGame().getSorenRandNum(len(leLeft), "City bonus kind"))
+		lpPlots = cityBonusPlots(pCity, eBonus)
+		if not lpPlots:
+			leKinds.remove(eBonus)
+			continue
+		pPlot = lpPlots[CyGame().getSorenRandNum(len(lpPlots), "City bonus plot")]
+		pPlot.setBonusType(eBonus)
+		if len(lszNames) < iNumImproved and eImprovement != -1 and pPlot.canHaveImprovement(eImprovement, TeamTypes.NO_TEAM, False):
+			pPlot.setImprovementType(eImprovement)
+		lszNames.append(infoDescription('Bonus', eBonus))
+	if lszNames and szTextKey:
+		showMessage(gc.getPlayer(pCity.getOwner()), szTextKey, (cityName(pCity), ', '.join(lszNames)))
+	return len(lszNames)
 
 ROUTE_COST_EXISTING = 1		# a plot with a route at least as good
 ROUTE_COST_PER_MOVE = 10	# a plot without it, per movement point of its terrain, feature and hills
@@ -529,6 +682,102 @@ def createBarbarianUnits(pCity, szUnitClass, iNum, iRange):
 		iCreated += 1
 	return iCreated
 
+def showPlotMessage(pPlayer, szKey, tArgs, szButton, pPlot):
+	"As showMessage, with the button and an arrow to the plot: a click on the message shows it"
+	szText = CyTranslator().getText(szKey, tArgs)
+	CyInterface().addMessage(pPlayer.getID(), True, gc.getEVENT_MESSAGE_TIME(), szText, "", InterfaceMessageTypes.MESSAGE_TYPE_INFO, szButton, gc.getInfoTypeForString("COLOR_WHITE"), pPlot.getX(), pPlot.getY(), True, True)
+
+def seenEnemyUnits(pPlot, lePlayers, eTeam):
+	"How many units of these players the team sees on the plot, with the cargo of the ships"
+	iCount = 0
+	if pPlot.isVisible(eTeam, False):
+		for i in range(pPlot.getNumUnits()):
+			pUnit = pPlot.getUnit(i)
+			if pUnit.getOwner() in lePlayers and not pUnit.isInvisible(eTeam, False):
+				iCount += 1 + pUnit.getCargo()
+	return iCount
+
+def fleetsInOurWaters(eTeam, lePlayers):
+	"The plots in the waters of the team with a ship of these players that the team sees"
+	dPlots = {}
+	for ePlayer in lePlayers:
+		pPlayer = gc.getPlayer(ePlayer)
+		(pUnit, iter) = pPlayer.firstUnit(False)
+		while pUnit:
+			if pUnit.getDomainType() == DomainTypes.DOMAIN_SEA:
+				pPlot = pUnit.plot()
+				if pPlot.isWater() and pPlot.getTeam() == eTeam and seenEnemyUnits(pPlot, [ePlayer], eTeam) > 0:
+					dPlots[(pPlot.getX(), pPlot.getY())] = pPlot
+			(pUnit, iter) = pPlayer.nextUnit(iter, False)
+	return dPlots.values()
+
+def summonAtEnemyFleet(pPlayer, eTrait, szUnitClass, iTurns, iMaxPerWar, iMinUnits = 1, szTextKey = 'TXT_KEY_MISC_SUMMONED_AT_FLEET', szEnemyTextKey = 'TXT_KEY_MISC_SUMMONED_AT_OUR_FLEET'):
+	"""For PyOnTurnStart: in a war that others declared on the player, a unit of the class appears beside an enemy fleet in the waters of
+	the player, for iTurns turns (0: it stays), at most iMaxPerWar times (the counter of the trait, 0 again when no such war is left) and
+	one at a time. The plot: water without units (no lake, no ice) beside a ship of an attacker, with the most units of the attackers on
+	and around it, the cargo too, but at least iMinUnits. The player (szTextKey) and the attackers around it (szEnemyTextKey) get a
+	message (%s1: the unit, %s2: the other nation; '' for none). Returns True if the unit appeared"""
+	eTeam = pPlayer.getTeam()
+	if not gc.getTeam(eTeam).isAtDefensiveWar():
+		if pPlayer.getTraitCounter(eTrait) != 0:
+			pPlayer.setTraitCounter(eTrait, 0)
+		return False
+	eUnitClass = gc.getInfoTypeForString(szUnitClass)
+	eUnit = pPlayer.getCivilizationUnit(eUnitClass)
+	if eUnit == -1 or pPlayer.getTraitCounter(eTrait) >= iMaxPerWar or pPlayer.getUnitClassCount(eUnitClass) > 0:
+		return False
+	leAttackers = []
+	for ePlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(ePlayer)
+		if pLoopPlayer.isAlive() and gc.getTeam(pLoopPlayer.getTeam()).isAtWar(eTeam) and gc.getTeam(pLoopPlayer.getTeam()).isWarDeclaredOn(eTeam):
+			leAttackers.append(ePlayer)
+	iBest = max(iMinUnits, 1)
+	lpBest = []
+	dSeen = {}
+	for pFleetPlot in fleetsInOurWaters(eTeam, leAttackers):
+		for iDX in range(-1, 2):
+			for iDY in range(-1, 2):
+				pPlot = plotXY(pFleetPlot.getX(), pFleetPlot.getY(), iDX, iDY)
+				if pPlot.isNone() or dSeen.has_key((pPlot.getX(), pPlot.getY())):
+					continue
+				dSeen[(pPlot.getX(), pPlot.getY())] = True
+				if not pPlot.isWater() or pPlot.isLake() or pPlot.isImpassable() or pPlot.getNumUnits() > 0:
+					continue
+				iUnits = 0
+				for iDX2 in range(-1, 2):
+					for iDY2 in range(-1, 2):
+						pLoopPlot = plotXY(pPlot.getX(), pPlot.getY(), iDX2, iDY2)
+						if not pLoopPlot.isNone():
+							iUnits += seenEnemyUnits(pLoopPlot, leAttackers, eTeam)
+				if iUnits > iBest:
+					iBest = iUnits
+					lpBest = []
+				if iUnits == iBest:
+					lpBest.append(pPlot)
+	if not lpBest:
+		return False
+	lpBest.sort(lambda pA, pB: cmp((pA.getX(), pA.getY()), (pB.getX(), pB.getY())))
+	pPlot = lpBest[CyGame().getSorenRandNum(len(lpBest), "Unit beside an enemy fleet")]
+	pUnit = pPlayer.initUnit(eUnit, pPlot.getX(), pPlot.getY(), UnitAITypes.NO_UNITAI, DirectionTypes.DIRECTION_SOUTH)
+	pUnit.setDuration(iTurns)
+	addTraitCounter(pPlayer, eTrait, 1)
+	lszNames = []
+	for ePlayer in leAttackers:
+		pEnemy = gc.getPlayer(ePlayer)
+		bNear = False
+		for iDX in range(-1, 2):
+			for iDY in range(-1, 2):
+				pLoopPlot = plotXY(pPlot.getX(), pPlot.getY(), iDX, iDY)
+				if not pLoopPlot.isNone() and seenEnemyUnits(pLoopPlot, [ePlayer], eTeam) > 0:
+					bNear = True
+		if bNear:
+			lszNames.append(pEnemy.getCivilizationShortDescription(0))
+			if szEnemyTextKey:
+				showPlotMessage(pEnemy, szEnemyTextKey, (pUnit.getName(), pPlayer.getCivilizationShortDescription(0)), pUnit.getButton(), pPlot)
+	if szTextKey:
+		showPlotMessage(pPlayer, szTextKey, (pUnit.getName(), ', '.join(lszNames)), pUnit.getButton(), pPlot)
+	return True
+
 def raiseLabyrinth(pPlayer, bAggressor, iOpenPercent, iGateEdges, szMessageKey = 'TXT_KEY_MISC_LABYRINTH_RAISED'):
 	"""For PyOnWarDeclared: when a war is declared on the player (bAggressor false) and its land has no walls yet, the land
 	becomes a labyrinth (CyPlayer.makeLabyrinth, CvLabyrinth.cpp). Walls stand on the edges between its plots, so that one way
@@ -549,6 +798,40 @@ def raiseLabyrinth(pPlayer, bAggressor, iOpenPercent, iGateEdges, szMessageKey =
 		if pLoopPlayer.isAlive() and (iLoopPlayer == pPlayer.getID() or pTeam.isAtWar(pLoopPlayer.getTeam())):
 			showMessage(pLoopPlayer, szMessageKey, (szName,))
 	return True
+
+def stopTheWorld(pPlayer, iTurns = 1, szMessageKey = 'TXT_KEY_MISC_WORLD_STOPPED', szStoppedMessageKey = 'TXT_KEY_MISC_WORLD_STOPPED_US', iWarMultiplier = 1):
+	"""The other civilizations stand still for their next iTurns turns: they are in anarchy (the Spiritual ones too) and none of their
+	units can move or attack. The units still defend and heal. The units of the barbarians stop too. The civilizations at war with the
+	player stand still iTurns * iWarMultiplier turns (not the barbarians). The team of the player and its vassals go on as usual.
+	For PyOnBuilt of a project, or anything else that happens in the turn of the player. The turns are not scaled by the game speed:
+	pass scaleBySpeed(2, 'Anarchy') for that. They are added to an anarchy that is already there, so two calls in one turn stop the
+	others twice as long. Messages: szMessageKey to the player, its team and its vassals (%d1: iTurns, %d2: the turns of those at
+	war), szStoppedMessageKey to the civilizations that stand still (%d1: their turns); '' for no message"""
+	bSimultaneous = CyGame().isMPOption(MultiplayerOptionTypes.MPOPTION_SIMULTANEOUS_TURNS)
+	for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iLoopPlayer)
+		iStoppedTurns = iTurns
+		if not pLoopPlayer.isBarbarian():
+			if not pLoopPlayer.isAlive():
+				continue
+			if pLoopPlayer.getTeam() == pPlayer.getTeam() or gc.getTeam(pLoopPlayer.getTeam()).isVassal(pPlayer.getTeam()):
+				if szMessageKey:
+					showMessage(pLoopPlayer, szMessageKey, (iTurns, iTurns * iWarMultiplier))
+				continue
+			if gc.getTeam(pPlayer.getTeam()).isAtWar(pLoopPlayer.getTeam()):
+				iStoppedTurns = iTurns * iWarMultiplier
+			pLoopPlayer.changeAnarchyTurns(iStoppedTurns)
+			if szStoppedMessageKey:
+				showMessage(pLoopPlayer, szStoppedMessageKey, (iStoppedTurns,))
+		# The timer of a unit goes down at the start of the turn of its owner, before the unit can move: 1 is what is left of a turn
+		# that is over, 2 stops the next turn. With simultaneous turns the players before this one have started the turn already
+		iMinTimer = 1
+		if bSimultaneous and iLoopPlayer < pPlayer.getID():
+			iMinTimer = 0
+		(pUnit, iter) = pLoopPlayer.firstUnit(False)
+		while pUnit:
+			pUnit.setImmobileTimer(max(pUnit.getImmobileTimer(), iMinTimer) + iStoppedTurns)
+			(pUnit, iter) = pLoopPlayer.nextUnit(iter, False)
 
 def receiveModNetMessage(iData1, iData2, iData3, iData4, iData5):
 	"The messages of this file from CvEventManager.onModNetMessage (on every computer). Returns True if the message was one of them"
@@ -573,6 +856,60 @@ def receiveModNetMessage(iData1, iData2, iData3, iData4, iData5):
 			iGoldAndBuilding = iData5 / NUM_TREATY_TERMS
 			applyTreatyTerms(gc.getPlayer(iData3), pCity, iData5 % NUM_TREATY_TERMS, iGoldAndBuilding % TREATY_TERMS_GOLD_LIMIT, iGoldAndBuilding / TREATY_TERMS_GOLD_LIMIT - 1)
 		return True
+	if iData1 == MOD_NET_MESSAGE_ERASE_RELIGION:
+		# iData2: player, iData3: religion, iData4: gold for each building, iData5: the anarchy and the attitude (applyReligionErasure)
+		if iData2 >= 0 and iData2 < gc.getMAX_PLAYERS() and iData3 >= 0 and iData3 < gc.getNumReligionInfos() and iData5 >= 0:
+			applyReligionErasure(gc.getPlayer(iData2), iData3, iData4, iData5)
+		return True
+	return False
+
+def infoTypeOrNone(szType):
+	"The number of the type szType ('RELIGION_JUDAISM'), -1 for None or an empty name"
+	if not szType:
+		return -1
+	return gc.getInfoTypeForString(szType)
+
+def excommunicate(pTarget, szVote, szVoteSource):
+	"""Excommunicates pTarget without a vote (CyPlayer.excommunicate), with the values of Excommunication of the vote szVote
+	('VOTE_EXCOMMUNICATE'): anarchy, the trade stopped with the voting members of szVoteSource ('DIPLOVOTE_POPE'), unhappiness,
+	attitude and their decay. The religion is the religion of the vote source, or the state religion of pTarget without one
+	(with neither, only the anarchy and the trade). pTarget gets a message"""
+	pTarget.excommunicate(gc.getInfoTypeForString(szVote), gc.getInfoTypeForString(szVoteSource))
+
+def startCrusade(pTarget, szVote, pLeader = None, szVoteSource = None, szReligion = None, bAtWar = False, bDeclareWar = True, iTurns = -1, bCheckCooldown = False, szMessageKey = ''):
+	"""A crusade (a holy war) against pTarget without a vote (CyPlayer.startCrusade). Its effects are the tags of Crusade of
+	the vote szVote: the turns, no peace, the promotion and the traits of the crusaders (CrusaderTraits), the traits of pTarget
+	(TargetTraits), the attitude, the cooldown, the end when pTarget takes the religion of the crusade (bEndOnConversion).
+	The vote does not have to be one a vote source can choose. The candidates: pLeader (a CyPlayer), the voting members of
+	szVoteSource ('DIPLOVOTE_POPE'), the players with szReligion as their state religion, and with bAtWar the players at war
+	with pTarget; None leaves one out. With bDeclareWar the candidates declare war on pTarget; the candidates at war with it are
+	the crusaders. The religion of the crusade is szReligion, or the religion of szVoteSource without it. iTurns -1 is iTurns of
+	the vote (both times the anarchy percent of the game speed). With bCheckCooldown nothing happens while the cooldown of an
+	earlier crusade against pTarget runs. The message szMessageKey (%s1: the civilization of pTarget; empty for the default)
+	goes to pTarget and the crusaders. Returns True if the crusade began"""
+	eLeader = -1
+	if pLeader:
+		eLeader = pLeader.getID()
+	return pTarget.startCrusade(gc.getInfoTypeForString(szVote), eLeader, infoTypeOrNone(szVoteSource), infoTypeOrNone(szReligion), bAtWar, bDeclareWar, iTurns, bCheckCooldown, szMessageKey)
+
+def setMapWrap(bWrapX, bWrapY, bMeltIce):
+	"""Connects the east and west edges of the map (bWrapX) and the north and south edges (bWrapY), and melts all the ice of the
+	map (bMeltIce), on top of the wrapping of the map and the MapWrap of the traits (CyMap.setExtraWrap): False does not
+	disconnect an edge that the map or a trait connects, nor bring back ice that a trait melts. It stays until it is called
+	again (saved). The changes are those of MapWrap of the traits (the cities, their culture, the sight, the paths)"""
+	CyMap().setExtraWrap(bWrapX, bWrapY, bMeltIce)
+
+def setIndependenceMaster(pPlayer, iPeacePercent = -1, iCityPercent = -1, iEliminatePercent = -1):
+	"""The master of pPlayer (the leader of the team the team of pPlayer is a vassal of) becomes the master of the war of
+	independence, as the master made by FoundingOverlord (CyPlayer.setIndependenceMaster): any end of the vassal state means
+	the war of independence, an AI vassal prepares it, and its result gives a golden age of iPeacePercent (peace with more war
+	success), iCityPercent (peace while holding a city taken from the master) or iEliminatePercent (the master destroyed) of the
+	normal length; -1 is the value of the trait with FoundingOverlord. pPlayer.declareIndependence() starts the war at once.
+	Returns True if it was set"""
+	pTeam = gc.getTeam(pPlayer.getTeam())
+	for iTeam in range(gc.getMAX_CIV_TEAMS()):
+		if iTeam != pPlayer.getTeam() and pTeam.isVassal(iTeam):
+			return pPlayer.setIndependenceMaster(gc.getTeam(iTeam).getLeaderID(), iPeacePercent, iCityPercent, iEliminatePercent)
 	return False
 
 # >>> TEST DATA (tools\package.py leaves this out of the release)
@@ -609,9 +946,190 @@ def testBarbarianPact(pPlayer):
 	while pCity:
 		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_BARBARIAN_REVOLT', (pCity.getName(), pCity.getRevoltTestProbability(pPlayer.getID())))
 		(pCity, iter) = pBarbarian.nextCity(iter, False)
+def testPythonApiOther(pPlayer):
+	"Test data of the Python functions of the mechanisms (TRAIT_TEST_PYTHON_API): the first AI civilization the team of the player has met and is at peace with, None without one"
+	pTeam = gc.getTeam(pPlayer.getTeam())
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iPlayer)
+		if pLoopPlayer.isAlive() and not pLoopPlayer.isHuman() and pLoopPlayer.getTeam() != pPlayer.getTeam():
+			if pTeam.isHasMet(pLoopPlayer.getTeam()) and not pTeam.isAtWar(pLoopPlayer.getTeam()):
+				return pLoopPlayer
+	return None
+
+def testPythonApiTraits(pPlayer):
+	"Test data (TRAIT_TEST_PYTHON_API): the number of traits of the player"
+	iCount = 0
+	for iTrait in range(gc.getNumTraitInfos()):
+		if pPlayer.hasTrait(iTrait):
+			iCount += 1
+	return iCount
+
+def testPythonApiGained(pPlayer):
+	"Test data (TRAIT_TEST_PYTHON_API, PyOnGained): calls once the functions that change another civilization, with the AI civilization of testPythonApiOther, and shows the results in the event log"
+	pOther = testPythonApiOther(pPlayer)
+	if not pOther:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('PyOnGained', 'no AI civilization met at peace'))
+		return
+	iOther = pOther.getID()
+	szOther = pOther.getName()
+
+	# Lend-lease first: the excommunication stops the trade
+	pCapital = pPlayer.getCapitalCity()
+	pSend = None
+	if not pCapital.isNone():
+		pPlot = pCapital.plot()
+		for i in range(pPlot.getNumUnits()):
+			pUnit = pPlot.getUnit(i)
+			if not pSend and pUnit.getOwner() == pPlayer.getID():
+				pSend = pUnit
+	if pSend:
+		iUnitID = pSend.getID()
+		szUnit = pSend.getName()
+		pPlayer.lendLease(iOther, iUnitID)
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('lendLease', szUnit + ' -> ' + szOther + ', sent ' + str(pPlayer.getUnit(iUnitID).isNone())))
+	else:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('lendLease', 'no unit in the capital'))
+
+	iBefore = pOther.getLiberationAttitude(pPlayer.getID())
+	pOther.changeLiberationAttitude(pPlayer.getID(), 3)
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('changeLiberationAttitude', szOther + ' ' + str(iBefore) + ' -> ' + str(pOther.getLiberationAttitude(pPlayer.getID()))))
+
+	iBefore = testPythonApiTraits(pPlayer)
+	pPlayer.gainBasicTraitsOf(iOther, False, 'TXT_KEY_MISC_TRAIT_GAINED_BY_FRIENDLY')
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('gainBasicTraitsOf', szOther + ', traits ' + str(iBefore) + ' -> ' + str(testPythonApiTraits(pPlayer))))
+
+	pJoin = None
+	(pUnit, iter) = pOther.firstUnit(False)
+	while pUnit and not pJoin:
+		if pUnit.getDomainType() == DomainTypes.DOMAIN_LAND and not pUnit.plot().isCity() and not pUnit.isCargo() and not pUnit.hasCargo():
+			pJoin = pUnit
+		(pUnit, iter) = pOther.nextUnit(iter, False)
+	if pJoin:
+		szUnit = pJoin.getName()
+		pNewUnit = pJoin.joinPlayer(pPlayer.getID())
+		if pNewUnit.isNone():
+			showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('joinPlayer', szUnit + ' of ' + szOther + ': None'))
+		else:
+			showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('joinPlayer', szUnit + ' of ' + szOther + ' -> ' + pNewUnit.getName() + ' (%d, %d), owner %s' % (pNewUnit.getX(), pNewUnit.getY(), gc.getPlayer(pNewUnit.getOwner()).getName())))
+	else:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('joinPlayer', szOther + ' has no land unit outside its cities'))
+
+	pOther.excommunicate(gc.getInfoTypeForString('VOTE_EXCOMMUNICATE'), gc.getInfoTypeForString('DIPLOVOTE_POPE'))
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('excommunicate', szOther + ': anarchy %d, religion %s, unhappiness %d, turns left %d' % (pOther.getAnarchyTurns(), infoDescription('Religion', pOther.getExcommunicationReligion()), pOther.getExcommunicationUnhappiness(), pOther.getExcommunicationTurnsLeft())))
+
+	# The player is excommunicated by the test vote (no anarchy, no decay); testPythonApiTurn lifts it
+	excommunicate(pPlayer, 'VOTE_TEST_HOLY_WAR', 'DIPLOVOTE_POPE')
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('excommunicate (self)', 'religion %s, unhappiness %d' % (infoDescription('Religion', pPlayer.getExcommunicationReligion()), pPlayer.getExcommunicationUnhappiness())))
+
+	# A holy war against the AI that the player calls (it declares war), with the state religion of the player
+	szReligion = None
+	if pPlayer.getStateReligion() >= 0:
+		szReligion = gc.getReligionInfo(pPlayer.getStateReligion()).getType()
+	bStarted = startCrusade(pOther, 'VOTE_TEST_HOLY_WAR', pPlayer, szReligion = szReligion)
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('startCrusade', szOther + ': %s, turns %d, religion %s, crusader %s' % (str(bStarted), pOther.getCrusadeTurns(), infoDescription('Religion', pOther.getCrusadeReligion()), str(pOther.isCrusader(pPlayer.getID())))))
+
+	# A holy war of the AI against the player (no new war declared), with a religion of the capital that is not the state
+	# religion of the player: it ends when the player takes that religion (bEndOnConversion)
+	eConvert = -1
+	if not pCapital.isNone():
+		for eReligion in range(gc.getNumReligionInfos()):
+			if eConvert < 0 and eReligion != pPlayer.getStateReligion() and pCapital.isHasReligion(eReligion):
+				eConvert = eReligion
+	if eConvert >= 0:
+		bStarted = startCrusade(pPlayer, 'VOTE_TEST_HOLY_WAR', pOther, szReligion = gc.getReligionInfo(eConvert).getType(), bDeclareWar = False)
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('startCrusade (against you)', '%s, turns %d, religion %s, crusader %s' % (str(bStarted), pPlayer.getCrusadeTurns(), infoDescription('Religion', pPlayer.getCrusadeReligion()), str(pPlayer.isCrusader(iOther)))))
+	else:
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('startCrusade (against you)', 'no religion in the capital besides the state religion'))
+
+def testPythonApiTurn(pPlayer):
+	"Test data (TRAIT_TEST_PYTHON_API, PyOnBeginTurn): changes the walls of the plot of the capital (4 steps by the game turn), transforms the improvements of the plots of the player that transform and ends the crusades, and shows the results in the event log"
+	pCapital = pPlayer.getCapitalCity()
+	if not pCapital.isNone():
+		pPlot = pCapital.plot()
+		iStep = gc.getGame().getGameTurn() % 4
+		if iStep == 0:
+			pPlot.setLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_NORTH, True)
+			pPlot.setLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_EAST, True)
+			szCall = 'setLabyrinthWall N, E'
+		elif iStep == 1:
+			pPlot.clearLabyrinthWalls()
+			szCall = 'clearLabyrinthWalls'
+		elif iStep == 2:
+			pPlot.setLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_SOUTH, True)
+			pPlot.setLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_WEST, True)
+			szCall = 'setLabyrinthWall S, W'
+		else:
+			pPlayer.clearLabyrinth()
+			szCall = 'clearLabyrinth'
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', (szCall, 'walls %d, north %s, south %s' % (pPlot.getLabyrinthWalls(), str(pPlot.isLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_NORTH)), str(pPlot.isLabyrinthWall(CardinalDirectionTypes.CARDINALDIRECTION_SOUTH)))))
+
+	for iI in range(CyMap().numPlots()):
+		pLoopPlot = CyMap().plotByIndex(iI)
+		if pLoopPlot.getOwner() == pPlayer.getID():
+			eImprovement = pLoopPlot.getImprovementType()
+			if eImprovement != -1 and gc.getGame().getImprovementTransformTurns(eImprovement) > 0:
+				bDone = pLoopPlot.transformImprovement()
+				showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('transformImprovement', '(%d, %d) %s -> %s, %s' % (pLoopPlot.getX(), pLoopPlot.getY(), infoDescription('Improvement', eImprovement), infoDescription('Improvement', pLoopPlot.getImprovementType()), str(bDone))))
+
+	# The crusades: their state every turn; on step 3 the crusades against the other players end
+	iStep = gc.getGame().getGameTurn() % 4
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iPlayer)
+		if pLoopPlayer.isAlive() and pLoopPlayer.getCrusadeVote() != -1:
+			szCrusaders = ''
+			for iCrusader in range(gc.getMAX_CIV_PLAYERS()):
+				if pLoopPlayer.isCrusader(iCrusader):
+					szCrusaders += ' ' + gc.getPlayer(iCrusader).getName()
+			showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('crusade', pLoopPlayer.getName() + ': turns %d, religion %s, crusaders%s' % (pLoopPlayer.getCrusadeTurns(), infoDescription('Religion', pLoopPlayer.getCrusadeReligion()), szCrusaders)))
+			if iStep == 3 and iPlayer != pPlayer.getID():
+				pLoopPlayer.endCrusade()
+				showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('endCrusade', pLoopPlayer.getName() + ': vote %d, turns %d, cooldown %d' % (pLoopPlayer.getCrusadeVote(), pLoopPlayer.getCrusadeTurns(), pLoopPlayer.getCrusadeCooldown())))
+
+	# The excommunication of the player (testPythonApiGained) is lifted on step 1
+	if iStep == 1 and pPlayer.getExcommunicationReligion() >= 0:
+		bLifted = pPlayer.liftExcommunication()
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('liftExcommunication', '%s, religion %s, unhappiness %d' % (str(bLifted), infoDescription('Religion', pPlayer.getExcommunicationReligion()), pPlayer.getExcommunicationUnhappiness())))
+
+def testShowToHumans(szKey, tArgs = ()):
+	"Test data: shows the text in the event log of every human player"
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+		pLoopPlayer = gc.getPlayer(iPlayer)
+		if pLoopPlayer.isAlive() and pLoopPlayer.isHuman():
+			showMessage(pLoopPlayer, szKey, tArgs)
+
+def testHolyWarTrait(pPlayer, eTrait, szHook):
+	"Test data (TRAIT_TEST_HOLY_WAR_CRUSADER, TRAIT_TEST_HOLY_WAR_TARGET, PyOnGained and PyOnLost): shows to the humans that a player gained or lost a trait of the holy war"
+	testShowToHumans('TXT_KEY_CLAUDE_TEST_HOOK_LOG', (szHook, gc.getTraitInfo(eTrait).getDescription() + ': ' + pPlayer.getName()))
+
+# The edges and the ice of testPythonWrapTurn, by the game turn
+TEST_WRAP_STEPS = [(True, False, False), (False, True, False), (False, False, True), (False, False, False)]
+
+def testPythonWrapTurn(pPlayer):
+	"Test data (TRAIT_TEST_PYTHON_WRAP, PyOnBeginTurn): the edges and the ice of Python change in 4 steps by the game turn (east and west, north and south, the ice only, nothing)"
+	(bWrapX, bWrapY, bMeltIce) = TEST_WRAP_STEPS[gc.getGame().getGameTurn() % 4]
+	setMapWrap(bWrapX, bWrapY, bMeltIce)
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('setMapWrap', '%s, %s, %s: the map wraps X %s, Y %s' % (str(bWrapX), str(bWrapY), str(bMeltIce), str(CyMap().isWrapX()), str(CyMap().isWrapY()))))
+
+def testPythonWrapLost(pPlayer):
+	"Test data (TRAIT_TEST_PYTHON_WRAP, PyOnLost): the edges and the ice of Python go back"
+	setMapWrap(False, False, False)
+	showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('setMapWrap', 'False, False, False: the map wraps X %s, Y %s' % (str(CyMap().isWrapX()), str(CyMap().isWrapY()))))
+
+def testPythonIndependence(pPlayer):
+	"""Test data (TRAIT_TEST_PYTHON_INDEPENDENCE, PyOnGained and PyOnBeginTurn): while the player is a vassal with no master of
+	the war of independence (state 0 or 3), its master becomes it, with golden ages of 100, 150 and 200 percent; at the start
+	of the next turn (state 1) the player declares the war of independence"""
+	iState = pPlayer.getIndependenceState()
+	if iState == 1:
+		bDeclared = pPlayer.declareIndependence()
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('declareIndependence', '%s, state %d' % (str(bDeclared), pPlayer.getIndependenceState())))
+	elif iState != 2 and gc.getTeam(pPlayer.getTeam()).isAVassal():
+		bSet = setIndependenceMaster(pPlayer, 100, 150, 200)
+		showMessage(pPlayer, 'TXT_KEY_CLAUDE_TEST_HOOK_LOG', ('setIndependenceMaster', '%s, master %d, state %d' % (str(bSet), pPlayer.getFoundingOverlord(), pPlayer.getIndependenceState())))
 # <<< TEST DATA
 
 ## The parts split into their own files (they import this file, so these imports stay at the end)
 from CvHookGameOptions import *
 from CvHookCalendar import *
 from CvHookTreaty import *
+from CvHookReligion import *

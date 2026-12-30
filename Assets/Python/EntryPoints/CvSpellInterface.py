@@ -1,5 +1,5 @@
 ## Sid Meier's Civilization 4
-## CvSpellInterface.py (added by this mod; the same structure as FFH2)
+## CvSpellInterface.py (added by Trait Workshop; the same structure as FFH2)
 ##
 ## The DLL calls canCast, cast and miscast here for the spells of Assets/XML/Units/CIV4SpellInfos.xml.
 ## PyRequirement, PyResult and PyMiscast of a spell are Python expressions evaluated here, where pCaster is the casting
@@ -22,17 +22,17 @@ gc = CyGlobalContext()
 def canCast(argsList):
 	pCaster, eSpell = argsList
 	spell = gc.getSpellInfo(eSpell)
-	return eval(spell.getPyRequirement())
+	return evalHook(spell.getType(), 'PyRequirement', spell.getPyRequirement(), globals(), locals())
 
 def cast(argsList):
 	pCaster, eSpell = argsList
 	spell = gc.getSpellInfo(eSpell)
-	eval(spell.getPyResult())
+	evalHook(spell.getType(), 'PyResult', spell.getPyResult(), globals(), locals())
 
 def miscast(argsList):
 	pCaster, eSpell = argsList
 	spell = gc.getSpellInfo(eSpell)
-	eval(spell.getPyMiscast())
+	evalHook(spell.getType(), 'PyMiscast', spell.getPyMiscast(), globals(), locals())
 
 ## Common functions for PyRequirement
 

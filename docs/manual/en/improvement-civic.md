@@ -98,7 +98,7 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 - Roads can be built, and trade routes and resources connect. The tile is still impassable in the other tests, so a city cannot be built and the yield of the tile stays 0.
 - Before the improvement is built, only workers that can build it can enter the peak, so peaks in the area where it can be built are also used by the paths of workers.
 - If it is pillaged it cannot be passed (units on it can leave). On a finished improvement, units do not take the damage of `Movement/ImpassablePlotPassages` of a promotion, and the movement cost is only `iPassageMoveCost`.
-- **It can be used for a water improvement (`bWater` 1)** (like the polders of the Netherlands in Civ6). A lake and the coast are `TERRAIN_COAST`. Land units can walk on the tile and there is no penalty for landing. Citizens can work it without `isWaterWork`, and a blockade does not affect it. Before it is built, only workers can enter that water tile, and only **from land** (so that they cannot walk on the sea). If it is pillaged, the land units on it move to land nearby. The tile is still water, so ships can pass it too.
+- **It can be used for a water improvement (`bWater` 1)** (like the polders of the Netherlands in Civ6). A lake and the coast are `TERRAIN_COAST`. Land units can walk on the tile and there is no penalty for landing. Citizens can work it without `isWaterWork`, and a blockade does not affect it. Before it is built, only workers can enter that water tile, and only **from land** or from a finished improvement of this kind (so that they cannot walk on the sea). The tiles in the middle of a lake are built one after another from the shore. The workers of the AI build them too. If it is pillaged, the land units on it move to land nearby. The tile is still water, so ships can pass it too.
 - The text shows lines for these.
 
 ```xml
@@ -110,6 +110,25 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 		<bMakesValid>1</bMakesValid>
 	</TerrainMakesValid>
 </TerrainMakesValids>
+```
+
+### ImprovementInfo/bRequiresLake (v3)
+
+- Value: a boolean.
+- An improvement that can only be built on lake tiles. Lakes and the coast of the sea have the same terrain (`TERRAIN_COAST`), so `TerrainMakesValids` cannot tell them apart.
+- Also write `bWater` 1 and `TERRAIN_COAST` in `TerrainMakesValids`. Write `bMakesPassable` too if land units should walk on it.
+- The text shows a line "Can only be built on a lake".
+
+```xml
+<bWater>1</bWater>
+<TerrainMakesValids>
+	<TerrainMakesValid>
+		<TerrainType>TERRAIN_COAST</TerrainType>
+		<bMakesValid>1</bMakesValid>
+	</TerrainMakesValid>
+</TerrainMakesValids>
+<bMakesPassable>1</bMakesPassable>
+<bRequiresLake>1</bRequiresLake>
 ```
 
 ### ImprovementInfo/iUniqueChance, PrereqOrTraits, bImpassable
@@ -134,8 +153,8 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 ### ImprovementInfo/AdjacentPlotYieldChanges
 
 - Value: list of `<AdjacentPlotYieldChange>` (`<TerrainType>` and `<Yields>`).
-- Not the tile with the improvement but the tiles of the written terrain among its **eight neighbours** get the yields. `TERRAIN_HILL` and `TERRAIN_PEAK` mean hill tiles and peak tiles.
-- The improvements and features of the neighbour do not matter. If there are several such improvements around it, each adds. Only when the improvement tile and the receiving tile have the same owner.
+- Not the tile with the improvement but the tiles of the written terrain among its **eight neighbors** get the yields. `TERRAIN_HILL` and `TERRAIN_PEAK` mean hill tiles and peak tiles.
+- The improvements and features of the neighbor do not matter. If there are several such improvements around it, each adds. Only when the improvement tile and the receiving tile have the same owner.
 - It is useless unless citizens can work the receiving tile (a peak only when a trait gives it yields).
 - The help reads like "+1 food (to adjacent peak tiles)". It is not in the forecast of worker jobs.
 - Python: `CvImprovementInfo.getAdjacentPlotYieldChange(eTerrain, eYield)`.
@@ -272,7 +291,7 @@ The mod uses `PrereqOrTraits` in several infos. It is a list of `<TraitType>`: t
 ### BuildInfo/bFromAdjacentPlot
 
 - Value: boolean.
-- A human player picks the tile to build on (the tile of the unit or one of its eight neighbours) before the job starts. Pressing the job button turns the tiles where it can be built green, and clicking one starts the job. A right click and the like cancel it.
+- A human player picks the tile to build on (the tile of the unit or one of its eight neighbors) before the job starts. Pressing the job button turns the tiles where it can be built green, and clicking one starts the job. A right click and the like cancel it.
 - The chosen tile is sent with the order, so it is synchronized and saved. The AI (also automated workers) still works on the tile it is on.
 - For improvements on impassable tiles (`bMakesPassable`, `bTunnel`). A human worker no longer enters the impassable tile for such a job.
 - The help of the button has one line about it.
@@ -371,7 +390,7 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 - The civics screen shows it as a civic that cannot be adopted. But a civic that replaces another (`ReplacedCivic`) is not shown: the original is shown in its place. The popup "Adopt X?" that appears when a technology is learned is not shown for it.
 - If the player gains the trait during the game, at the start of the next turn the civic of that option is changed to the first one that can be adopted, without anarchy (if none can be adopted, it stays). The starting civics are not stopped.
 - The text of the civic shows "Cannot be adopted with: ..." (the Civilopedia shows all the traits; in the game only your own traits), and the text of the trait shows "Cannot adopt: Slavery".
-- v2 still reads `ForbiddenCivics` of v1.0, which was written in the trait (deprecated, see [trait-rules.md](trait-rules.md)).
+- `ForbiddenCivics` of v1.0, which was written in the trait, was removed in v3: write the trait here instead.
 - Python: `CvCivicInfo.getNumDisableTraits()`, `getDisableTraits(i)`.
 
 ```xml
@@ -401,6 +420,10 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 <bClosedBorders>1</bClosedBorders>
 <bHiddenTerritory>1</bHiddenTerritory>
 ```
+
+### CivicInfo/FoodProduction (v3)
+
+- While the civic is adopted, surplus food is also added to the production of what you list: units, buildings, world wonders, national wonders, projects. It is written like the tag of the traits with the same name ([trait-rules.md](trait-rules.md)).
 
 ## Resources
 
@@ -530,13 +553,13 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 - **How to make a chain of events** (with the tags of BtS):
   - Give the triggers from the second part on `PrereqEvents` (it happens when all the listed choices were taken) and `iWeight` -1 (it comes at once when the conditions are met).
   - Give every choice of the part before a "link" choice without effects in `EventTimes`. It is applied without a window some turns later (longer at slower game speeds) and is the condition of the next part, so any choice leads on. The window of the next part comes one turn after the link.
-  - With `canDoUnchosen` in the `PythonCanDo` of a choice, it cannot be taken if the same thing was taken in another part (it stays grey). The same thing is the type without its number at the end (`EVENT_X_WISH_GOLD_1`, `_2` and `_3` are one wish in three parts).
+  - With `canDoUnchosen` in the `PythonCanDo` of a choice, it cannot be taken if the same thing was taken in another part (it stays gray). The same thing is the type without its number at the end (`EVENT_X_WISH_GOLD_1`, `_2` and `_3` are one wish in three parts).
   - The Python functions of events go in `EntryPoints\CvRandomEventInterface.py` (they cannot be found in other files).
 
 ### ProcessInfo/PrereqOrTraits
 
 - Value: a list of `<TraitType>`.
-- A unique kind of production (wealth, research and so on). Only a player who has one of the traits can choose it in a city (omitted: anyone).
+- A unique kind of production (wealth, research and so on). Only a player who has one of the traits can choose it in a city (omitted: anyone). In a game with a civilization that cannot choose it, the texts of the technologies and the technology tree do not show it (v3).
 - `CIV4ProcessInfo.xml` is the one of Warlords (J) (BtS (J) does not have it).
 - If you set `TechPrereq` to `NONE`, it can be chosen without a technology (the base game did not consider `NONE`).
 - The base game has no production of espionage points, but if you add a process with a value in the fourth entry of `ProductionToCommerceModifiers` (espionage), hammers can be turned into espionage points.
@@ -558,6 +581,38 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 </ProcessInfo>
 ```
 
+### ProcessInfo/ProductionTransfer (v3)
+
+- Value: `<iPercent>` (int), `<TechPercents>` (a list of `<TechPercent>`, each with `TechType` and `iPercent`) and `<bTradeNetwork>` (boolean). Optional.
+- A process that a city runs like Wealth or Research, but it **sends the production of the city to another of your cities**. `iPercent` is the part of the sending city's production that arrives. With a technology of `TechPercents` it becomes the percent written there (not added up: the highest one of the technologies you have). Cities that are running the process keep it and their target. With `bTradeNetwork` 1, it can only be sent to cities in the same trade network.
+- The production that arrives is added after the production modifiers of the receiving city (such as the +25% of a forge), so modifiers are not applied twice. It can be used for units, buildings and projects.
+- A city that runs a process itself (this one too) cannot receive. If no city can receive, the process cannot be chosen.
+- **The target:** when the player chooses this process, a popup asks which city receives (it lists what each city is producing, the turns left, and what it already receives). Click the process again to change the target. If no choice is made, or the target can no longer receive, the production goes to a suitable city by itself, first of all to one that is producing a world wonder or a project. The AI chooses again every turn.
+- It is shown in the text of the process, in the text of the technologies of `TechPercents`, in the name of the production on the city billboard ("Ruhr Industrial Region (to Berlin)"), in the production breakdown of the receiving city, and in the text of a trait with the unique process.
+- Python: `CyCity.getProductionTargetID()`, `getReceivedProduction()`, `CyPlayer.getProductionTransferPercent(iProcess)`, `CvProcessInfo.getProductionTransferPercent()`, `getProductionTransferTechPercent(iTech)`, `isProductionTransferTradeNetwork()`.
+
+```xml
+<ProcessInfo>
+	<Type>PROCESS_EXAMPLE_FREIGHT</Type>
+	<TechPrereq>TECH_STEEL</TechPrereq>
+	<ProductionToCommerceModifiers>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+	</ProductionToCommerceModifiers>
+	<ProductionTransfer>
+		<iPercent>50</iPercent>
+		<TechPercents>
+			<TechPercent>
+				<TechType>TECH_RAILROAD</TechType>
+				<iPercent>100</iPercent>
+			</TechPercent>
+		</TechPercents>
+		<bTradeNetwork>1</bTradeNetwork>
+	</ProductionTransfer>
+</ProcessInfo>
+```
+
 ### ProjectInfo/PrereqOrTechs, PrereqOrTraits
 
 - Values: lists of `<TechType>` and `<TraitType>`.
@@ -576,12 +631,35 @@ Several tags in `SpecialistInfo` give a specialist the same effect as the buildi
 </PrereqOrTraits>
 ```
 
+### ProjectInfo/bPrereqHolyCity
+
+- Value: boolean (v3).
+- Only the holy city of a religion can build the project. It is not on the production list of the other cities.
+- The text shows "Requires the Holy City of a religion".
+- Python: `CvProjectInfo.isPrereqHolyCity()`.
+
+### ProjectInfo/iStockPerEra
+
+- Value: int (v3). The default is 0, no limit.
+- Each era lets a player create the project this many times more, and unused ones are kept for later eras. The starting era counts too: with 1, a game that starts in the Ancient era allows 2 in the Classical era.
+- When none is left, the project leaves the production list and comes back in the next era. With 2 or more left, several cities can make it at the same time.
+- Set `iMaxTeamInstances` and `iMaxGlobalInstances` to -1, and use `PrereqOrTraits` to choose which civilizations can use it.
+- The text shows "Each era allows 1 more, and unused ones are kept". The production list of a city also shows how many are left.
+- Python: `CvProjectInfo.getStockPerEra()`, `CyPlayer.getProjectStock(eProject)` and `getProjectsCreated(eProject)`, the number created.
+
+### ProjectInfo/iCostGrowthPercent
+
+- Value: int (%; v3).
+- Each time the player creates the project, the next one costs this much more, compounding. With 50 and an `iCost` of 200 the costs are 200, 300, 450, 675 and so on. The tag of the units with the same name works in the same way.
+- The text shows "Each one built raises the production cost of the next by 50% (compounding)".
+- Python: `CvProjectInfo.getCostGrowthPercent()`.
+
 ### ProjectInfo/RelocateDirection
 
 - Value: `DIRECTION_NORTH` to `DIRECTION_NORTHWEST`. Omitted: a normal project.
 - When it is completed, the city that built it moves 1 tile in that direction (with the trait `RelocateWaterRanges`, across water to the land beyond). It stays the same city with new coordinates, so population, food, culture, buildings, settled great people and so on all stay.
 - **Conditions to move:** a land tile with no visible enemy where a city can be founded (the distance between cities includes the trait `iMinCityRangeChange`). Directions that do not meet them are not on the production list.
-- The units of your team in the city move with it. The old place does not become ruins.
+- The units of your team in the city move with it. If the destination is not on the coast, the ships put out to the nearest sea instead. The old place does not become ruins.
 - Select a city that is producing a move to see the destination and its city area in green.
 - To build it again and again set `iMaxTeamInstances` and `iMaxGlobalInstances` to -1, and limit who can use it with `PrereqOrTraits`.
 - The usual handling of a project (the announcement, the number of projects of the team) does not happen. The trait hook `PyOnProjectBuilt` is called.
@@ -608,10 +686,8 @@ Python expressions, like the hooks of traits (see `trait-hooks.md`). They are ev
 |---|---|---|
 | `TechInfo/PyOnDiscovered` | When the team gets the technology (research, trade, huts and so on), once for each player of the team, at the end, after the effects of the technology. Not for the technologies the game starts with. | `pPlayer`, `eTech`, `bFirst` (1 if the team is the first to have it: the base game's `bFirst` and only one team has it; 0 for a trade) |
 | `CivicInfo/PyOnAdopt`, `PyOnRevoke` | When the civic is adopted / dropped (dropping comes first). Not for the starting civics. | `pPlayer`, `eCivic` |
-| `UnitInfo/PyOnCreated` | When a unit of that kind is born (by production, by Python, great people and so on), at the end of creating it. | `pUnit`, `pPlayer` (the owner) |
-| `UnitInfo/PyOnDeath` | When a unit of that kind dies (killed, disbanded and so on). For a delayed death it is called only the first time, when the unit is still on its tile. Not for the units of a player who has been destroyed. | `pUnit`, `pPlayer`, `iKiller` (the player who killed it, -1 if none) |
-
-- An upgrade, a gift and the `ConvertUnit` of a spell (the game makes a new unit and converts it; the unit is regarded as continuing) call neither the `PyOnCreated` of the new unit nor the `PyOnDeath` of the old unit.
+| `CivicInfo/PyOnBeginTurn` | Every turn of the owner while the civic is adopted. | `pPlayer`, `eCivic` |
+| The 13 hooks of `UnitInfo`: `PyOnCreated`, `PyOnDeath`, `PyOnMove` and so on | When the event happens to a unit of that type. | See [the table of actions.md](actions.md#the-events-of-units-and-promotions) |
 
 ```xml
 <PyOnDiscovered>gainGold(pPlayer, 50)</PyOnDiscovered>

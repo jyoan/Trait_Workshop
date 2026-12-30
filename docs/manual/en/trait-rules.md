@@ -4,19 +4,7 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 
 ## Civics
 
-### TraitInfo/ForbiddenCivics (deprecated in v2)
-
-- Value: a list of `<CivicType>`. Optional.
-- **In v2, write the trait in the civic that it forbids** ([DisableTraits](improvement-civic.md#civicinfodisabletraits) of the civics). v2 still reads the old tag: it is the same as this trait in `DisableTraits` of each civic that is written. There is a `Deprecated tag: ForbiddenCivics of ...` line in xml.log for each trait. It will be removed in the next release.
-- A player who has the trait cannot adopt the civics that are written. To fix a civic option to one civic, write all the other civics of that option.
-- The effect and the texts are the same as for `DisableTraits`.
-
-```xml
-<!-- v1.0 -->
-<ForbiddenCivics>
-	<CivicType>CIVIC_SLAVERY</CivicType>
-</ForbiddenCivics>
-```
+A trait that forbids civics is written in the civics: [DisableTraits](improvement-civic.md#civicinfodisabletraits). (`ForbiddenCivics` of v1.0, written in the trait, was removed in v3.)
 
 ### TraitInfo/NoAnarchyCivics
 
@@ -68,6 +56,70 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 </CivicRules>
 ```
 
+### TraitInfo/RuleChanges (v3)
+
+- Value: a list of `RuleChange`. Each has the name of a constant, `DefineName`, and the number to add, `iChange` (it can be negative).
+- In the base game the constants of `GlobalDefines.xml` are the same for every civilization. This node changes them only for the player with the trait. The other civilizations keep the normal values.
+- To change a value for every civilization, edit `GlobalDefines.xml`. The traits add to that value.
+- If several traits change the same constant, the changes add up. The result stays in the range of the table.
+- These 30 constants can be changed:
+
+| Constant | Normal | Range | Meaning |
+|---|---|---|---|
+| `CITY_HEAL_RATE` | 20 | 0 to 100 | How much a unit in a city heals per turn (%). |
+| `FRIENDLY_HEAL_RATE` | 15 | 0 to 100 | The same in friendly lands (%). |
+| `NEUTRAL_HEAL_RATE` | 10 | 0 to 100 | The same in neutral lands (%). |
+| `ENEMY_HEAL_RATE` | 5 | 0 to 100 | The same in enemy lands (%). |
+| `MAX_FORTIFY_TURNS` | 5 | 0 to 100 | For how many turns the fortify bonus grows. The discount of a waiting spy grows for as long. |
+| `FORTIFY_MODIFIER_PER_TURN` | 5 | 0 to 100 | The fortify bonus of each turn (%). |
+| `RIVER_ATTACK_MODIFIER` | -25 | -100 to 100 | The modifier of an attack across a river (%). Above 0 it is a bonus. |
+| `AMPHIB_ATTACK_MODIFIER` | -50 | -100 to 100 | The modifier of a land unit that attacks from a ship (%). |
+| `MAX_WITHDRAWAL_PROBABILITY` | 90 | 0 to 100 | Up to where promotions can raise the withdrawal chance (%). |
+| `MAX_EXPERIENCE_PER_COMBAT` | 10 | 1 to 1000 | The most experience a unit gets for one battle. |
+| `WARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT` | 0 | 0 to 50 | How much the experience that a Great General gives to a stack grows for each unit after the first (%), at most +50% in all. 0 in the base game. |
+| `SHIP_BLOCKADE_RANGE` | 3 | 1 to 10 | How far a ship blockades (tiles). |
+| `MAX_CITY_DEFENSE_DAMAGE` | 100 | 0 to 100 | The most of the defense of your cities that bombarding can take away (%). At 0 they cannot be bombarded. |
+| `CITY_DEFENSE_DAMAGE_HEAL_RATE` | 5 | 0 to 100 | How much of the bombarded defense of your cities comes back per turn (%). |
+| `GREAT_PEOPLE_THRESHOLD_INCREASE` | 50 | 0 to 1000 | How much each great person raises the points for the next one (%), your own share. The share of the team (+50%) is added on top, and this constant does not change it. What was added before the player had the trait stays. |
+| `GREAT_GENERALS_THRESHOLD` | 30 | 1 to 10000 | The base of the experience for a Great General, before the game speed and the rest. |
+| `GREAT_GENERALS_THRESHOLD_INCREASE` | 50 | 0 to 1000 | How much each Great General raises the experience for the next one (%), your own share. The share of the team (+50%) is added on top, and this constant does not change it. What was added before stays. |
+| `GOLDEN_AGE_UNITS_MULTIPLIER` | 1 | 0 to 100 | How many more great people the next golden age needs. At 0 one is always enough. |
+| `FOOD_CONSUMPTION_PER_POPULATION` | 2 | 1 to 10 | The food that each citizen eats. |
+| `CITY_GROWTH_MULTIPLIER` | 2 | 0 to 100 | How much the food for the growth of a city rises for each population, before the game speed. In the base game a city needs 20 + 2 for each population. |
+| `HURRY_POP_ANGER` | 1 | 0 to 10 | How many citizens are unhappy for each time that the player hurries production with population. |
+| `HURRY_ANGER_DIVISOR` | 10 | 1 to 1000 | How many turns this unhappiness lasts, at normal speed. |
+| `MAXED_BUILDING_GOLD_PERCENT` | 100 | 0 to 1000 | How much gold the production of a lost wonder race gives (%). The same for the overflow of a building that is lost. |
+| `UNIT_UPGRADE_COST_PER_PRODUCTION` | 3 | 0 to 100 | The gold of an upgrade for each point that the new unit costs more to build. |
+| `OVERSEAS_TRADE_MODIFIER` | 100 | 0 to 10000 | The bonus of a trade route with a city on another landmass (%). The yield of the other city stays the same. |
+| `TECH_COST_KNOWN_PREREQ_MODIFIER` | 20 | 0 to 1000 | The research bonus for each known technology among the prerequisites of which one is enough (%). |
+| `MIN_REVOLUTION_TURNS` | 5 | 0 to 100 | The turns before the civics can change again, apart from the anarchy. At 0 it is still 1 turn. |
+| `MIN_CONVERSION_TURNS` | 5 | 0 to 100 | The same for the state religion. |
+| `VASSAL_HAPPINESS` | 1 | 0 to 10 | The happiness in your cities for each vassal. While you are a vassal yourself, it is unhappiness. |
+| `ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE` | 10 | 0 to 100 | The discount of the missions for each turn that the spy waits in the city (%), for up to `MAX_FORTIFY_TURNS` turns. The cost is never below 0. |
+
+- The constants of battles work for the units of the player with the trait, wherever they are. `RIVER_ATTACK_MODIFIER` and `AMPHIB_ATTACK_MODIFIER` work only when such a unit attacks.
+- The constants of cities work for the cities of the player with the trait. The two for the defense of cities are the same whoever attacks.
+- In the base game each great person raises the points for the next one by 100% in all: 50% as your own share (`GREAT_PEOPLE_THRESHOLD_INCREASE`) and 50% as the share of the team. This node changes only your own share, so even an `iChange` of -50 still leaves +50%. Both are doubled from the 10th great person on and tripled from the 20th. It is the same for Great Generals (`GREAT_GENERALS_THRESHOLD_INCREASE`).
+- A name that is not in the table shows an "XML Error" when the game starts, and the entry is ignored.
+- **AI:** the same values work for the AI. It also uses them where it decides about citizens, city sites, hurried production, bombarding and so on.
+- The text shows a line for each constant, such as "Units in a city heal 50% per turn (normally 20%)".
+- Python: `CvTraitInfo.getRuleChangeByName('CITY_HEAL_RATE')`, `CyPlayer.getRuleValue('CITY_HEAL_RATE')`. For a constant that is not in the table, `getRuleValue` gives the value of the file.
+
+In this example the penalty for attacks across rivers (-25%) is gone, and units in cities heal 50% instead of 20%.
+
+```xml
+<RuleChanges>
+	<RuleChange>
+		<DefineName>RIVER_ATTACK_MODIFIER</DefineName>
+		<iChange>25</iChange>
+	</RuleChange>
+	<RuleChange>
+		<DefineName>CITY_HEAL_RATE</DefineName>
+		<iChange>30</iChange>
+	</RuleChange>
+</RuleChanges>
+```
+
 ### TraitInfo/PeaceAnger
 
 - Value: a node with `iPerTurn` (needed), `iDecayPerTurn` (optional) and `iMax` (needed).
@@ -103,14 +155,24 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 | `iHurryAngerModifier` | int (%) | Length of the unhappiness from hurrying. |
 | `iAirUnitCapacity` | int | Air units that a city can hold. |
 | `iAirlift` | int | Airlifts. All the cities can be the start and the end of an airlift. |
+| `Airlift` | node | The limits and the name of the airlifts of `iAirlift` (the table below, v3). |
 | `bAllowsNukes` | boolean | Nuclear weapons can be used. It applies to all players as for buildings and projects, and does not go back if the trait is lost later. The technology of the nuclear unit is still needed. |
 | `bNukeImmuneBuildings` | boolean | In the cities of this player that are hit by a nuclear attack, buildings are not destroyed (the building tag `bNukeImmune` for the whole city). Units and population are still affected. |
 | `GlobalSeaPlotYieldChanges` | `<iYield>` list | Yield of the sea tiles of all cities (food, production, commerce). |
 | `iGlobalSpaceProductionModifier` | int (%) | In all cities, a modifier added to the production of spaceship parts (projects with `bSpaceship`). It shows in the production help of a city. |
 
+| Tag of `Airlift` | Value | Meaning |
+|---|---|---|
+| `iRange` | int | How many plots the airlifts reach. 0 or no tag is no limit. |
+| `CityCondition` | node | A condition that both the start and the end must meet: the same node as in [CityEffects](trait-cities.md). With `bCoastal` they go only from one coastal city to another. |
+| `bNoOcean` | boolean | They cannot cross an ocean. They reach islands that shallow water connects. |
+| `OceanTech` | technology | With this technology they cross an ocean in spite of `bNoOcean`. |
+| `Text`, `Help`, `Button` | text key, text key, picture | The name, the help and the button of the airlift action ([trait-cities.md](trait-cities.md)). |
+
 - The values for each city (the unhappiness from hurrying, air units, airlifts) are summed each time, so they apply also to cities that you build after you get the trait, and when you lose it.
+- The limits apply only to the airlifts of the trait. From a city with an airport (a building with `iAirlift`) there is no limit.
 - If the limit of air units goes down, units over the limit are not forced out. The turns left of the unhappiness from hurrying are not adjusted when the trait is gained or lost.
-- Python: `CvTraitInfo.getAnarchyModifier()`, `getHurryAngerModifier()`, `getAirUnitCapacity()`, `getAirlift()`, `isAllowsNukes()`, `isNukeImmuneBuildings()`, `getGlobalSeaPlotYieldChange(i)`, `getGlobalSpaceProductionModifier()`.
+- Python: `CvTraitInfo.getAnarchyModifier()`, `getHurryAngerModifier()`, `getAirUnitCapacity()`, `getAirlift()`, `getAirliftRange()`, `isAirliftNoOcean()`, `getAirliftOceanTech()`, `isAllowsNukes()`, `isNukeImmuneBuildings()`, `getGlobalSeaPlotYieldChange(i)`, `getGlobalSpaceProductionModifier()`.
 
 ```xml
 <BuildingEffects>
@@ -164,19 +226,68 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 </KnownTechCost>
 ```
 
+### TraitInfo/TechShare (v3)
+
+With this node the player gets technologies that other civilizations have. With `iTeams` alone it works as the project "The Internet" of the base game.
+
+| Tag | Meaning |
+|---|---|
+| `iTeams` | The player gets a technology when this many of the civilizations it has met have it. The default is 1. |
+| `AttitudeThreshold` | Only AI leaders whose attitude to the player is at least this one count (`ATTITUDE_PLEASED`, `ATTITUDE_FRIENDLY` and so on). Humans do not count. Without it everyone counts. |
+| `iMaxPerTurn` | At most this many technologies each turn. The default and 0 mean no limit. |
+
+- The prerequisites are not needed. The civilizations of one team count as one.
+- With `iTeams` alone the technology comes at once: when someone gets it, when the player meets a new civilization, and when the player gets the trait. Among several traits, the players of a team and the Internet, the smallest number is used.
+- With `AttitudeThreshold` or `iMaxPerTurn` the game checks at the start of the turn, and the cheapest technologies come first.
+- An AI that is a voluntary vassal always has `ATTITUDE_FRIENDLY`.
+- **AI:** it works without anything else.
+- The text shows lines for the condition and the limit.
+- Python: `CvTraitInfo.getTechShare()`, `getTechShareAttitude()`, `getTechShareMaxPerTurn()`.
+
+```xml
+<TechShare>
+	<iTeams>2</iTeams>
+	<AttitudeThreshold>ATTITUDE_FRIENDLY</AttitudeThreshold>
+	<iMaxPerTurn>1</iMaxPerTurn>
+</TechShare>
+```
+
 ### TraitInfo/IgnoreTechPrereqs
 
-- Value: a node with `iEras` (v2). Omitted or 0, it does nothing.
+- Value: a node with `iEras` (v2) and `<Techs>`, a list of `<TechType>` (v3). Both are optional.
+- The technologies in `Techs` can be researched without their prerequisites in any era. The player can also get them in technology trades and as gifts. The rest of this section is about `iEras`.
 - A technology can be researched without its prerequisites if its era is at most `iEras` eras after your current era (the latest era of the technologies you know). 1 means the technologies of the current era and the next one. When you get a technology of the next era, your current era goes up and you reach further. The research cost does not change.
 - It works for the choice of a free technology (the Oracle and so on) and for the technology that a great person discovers. It does not work for technology trades and the technologies of goody huts.
 - The research queue does not add the prerequisites of a technology whose prerequisites can be skipped. The AI uses it as it is.
 - The text shows one line.
-- Python: `CyPlayer.getIgnoreTechPrereqEras()`, `canIgnoreTechPrereqs(eTech)`, `isTechPrereqsKnown(eTech, bTrade)`.
+- Python: `CyPlayer.getIgnoreTechPrereqEras()`, `canIgnoreTechPrereqs(eTech)`, `isTechPrereqsKnown(eTech, bTrade)`, `CvTraitInfo.isIgnoreTechPrereq(eTech)` (`Techs`).
 
 ```xml
 <IgnoreTechPrereqs>
 	<iEras>1</iEras>
+	<Techs>
+		<TechType>TECH_IRON_WORKING</TechType>
+	</Techs>
 </IgnoreTechPrereqs>
+```
+
+### TraitInfo/RivalTechCosts
+
+- Value: a list of `<RivalTechCost>` with `<TechType>` and `<iModifier>` (%) (v3).
+- A secret technology. Until the civilization with this trait has the technology, its research cost changes by `iModifier`% for the other civilizations.
+- It also works for civilizations that have not met it. It does not work for its own team.
+- The normal cost comes back when the civilization with the trait gets the technology or is destroyed. If several civilizations have such a trait, only the highest value counts.
+- Besides the text of the trait, the help of the technology shows, for example, "+100% research cost until Rome has this technology". A civilization that the player has not met is not named.
+- The AI puts off a technology that costs a lot.
+- Python: `CvTraitInfo.getRivalTechCostModifier(eTech)`.
+
+```xml
+<RivalTechCosts>
+	<RivalTechCost>
+		<TechType>TECH_IRON_WORKING</TechType>
+		<iModifier>100</iModifier>
+	</RivalTechCost>
+</RivalTechCosts>
 ```
 
 ### TraitInfo/iTechCostModifier
@@ -251,6 +362,19 @@ Tags this mod adds to `TraitInfo` in `CIV4TraitInfos.xml` (the schema is `CIV4Ci
 - Added to the chance that a missionary spreads a religion, and that an executive spreads a corporation. The chance of the base game (the unit's `ReligionSpreads` and `CorporationSpreads`, half in a city of another team, higher when the city has fewer religions or corporations) is computed first, and this is added, so 100 always succeeds.
 - The cost of spreading a corporation is as in the base game. The natural spread of a religion from city to city is not affected. The chance is not shown on the screen (as in the base game).
 - The text shows "always succeeds" for 100 or more, and the change otherwise.
+
+### TraitInfo/bNoCorporationCompetition (v3)
+
+- Value: boolean. Default false.
+- In the base game, corporations that share a resource compete and cannot be in the same city. With this tag they do not compete in the cities of the player: a city can have any number of corporations, and any number of headquarters. Each corporation counts the shared resources in full.
+- It works in the **cities** of the player with the trait, also when an executive of another civilization comes there. In the cities of others, the corporations of the player compete as usual.
+- Each corporation has its own maintenance. The extra cost of spreading to a city with a competing corporation does not apply.
+- When a city changes its owner, or the player loses the trait, the corporations that are together stay. A competing corporation that comes later pushes them out as usual.
+- Python: `CvTraitInfo.isNoCorporationCompetition()`.
+
+```xml
+<bNoCorporationCompetition>1</bNoCorporationCompetition>
+```
 
 ### TraitInfo/bClaimLastReligion, PyOnLastReligionClaimed
 
@@ -361,6 +485,34 @@ A node that stops obsolescence.
 		<iExperience>3</iExperience>
 	</Hurry>
 </Hurrys>
+```
+
+### TraitInfo/FoodProduction (also in CivicInfo, v3)
+
+- Value: a node with these flags. Optional. You can write several; any of them is enough. The flags of `Hurry` (`bUnitsOnly` and so on) narrow what it is for; these flags add to it (without any, there is no effect).
+
+| Tag | What is built with the surplus food |
+|---|---|
+| `bUnits` | All units. |
+| `bBuildings` | All buildings (wonders too). |
+| `bWorldWonders` | World wonders. |
+| `bNationalWonders` | National wonders. |
+| `bProjects` | Projects. |
+
+- While a city builds one of these, its surplus food is added to the production, as the base game does for settlers and workers. Each food gives 1 production, and the production modifiers do not apply to it. The city does not grow meanwhile (the stored food stays).
+- For military units only, use `bMilitaryFoodProduction` of the base game.
+- The number of turns shown, the automatic assignment of the citizens and the estimates of the AI also count the food.
+- With `bUnits` or `bBuildings`, a city never grows while it builds something. Limited to world wonders, for example, it becomes a choice of where and when to build.
+- It is tested each time: when the player gains or loses the trait or changes the civic, it switches at once.
+- A city of the AI does not begin a building or project with food while its population is below 4 and it can still grow. It puts off units with food only in peace, with a defender in the city and something else to build. The AI gives this tag of a civic no value (add some with `iAIWeight`).
+- The text shows, for example, "Surplus food also goes into World Wonders (the city does not grow meanwhile)".
+- Python: `isFoodProductionUnits()`, `isFoodProductionBuildings()`, `isFoodProductionWorldWonders()`, `isFoodProductionNationalWonders()` and `isFoodProductionProjects()` of `CvTraitInfo` and `CvCivicInfo`, `CyCity.isBuildingFoodProduction(iBuilding)`, `isProjectFoodProduction(iProject)`.
+
+```xml
+<FoodProduction>
+	<bWorldWonders>1</bWorldWonders>
+	<bProjects>1</bProjects>
+</FoodProduction>
 ```
 
 ### TraitInfo/LockedImprovements

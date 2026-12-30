@@ -283,6 +283,9 @@ void CvCityAI::AI_assignWorkingPlots()
 		}
 	}
 
+	// iFreeCitizen of the CityEffects of the traits (added by Trait Workshop): the free citizens go to the best of their plots
+	while (extraFreeCitizens() > 0 && AI_addBestCitizen(/*bWorkers*/ true, /*bSpecialists*/ false)) {}
+
 	// if forcing specialists, assign any other specialists that we must place based on forced specialists
 	int iInitialExtraSpecialists = extraSpecialists();
 	int iExtraSpecialists = iInitialExtraSpecialists;
@@ -338,7 +341,7 @@ void CvCityAI::AI_assignWorkingPlots()
 	}
 	
 	// at this point, we should not be over the limit
-	FAssert((getWorkingPopulation() + getSpecialistPopulation()) <= (totalFreeSpecialists() + getPopulation()));
+	FAssert((getWorkingPopulation() + getSpecialistPopulation()) <= (totalFreeSpecialists() + getPopulation() + getWorkingFreeCitizens()));	// changed by Trait Workshop
 
 	AI_setAssignWorkDirty(false);
 
@@ -353,7 +356,7 @@ void CvCityAI::AI_updateAssignWork()
 {
 	if (AI_isAssignWorkDirty())
 	{
-		updateMiseryChanges();	// anger and health changes make the work dirty, too (added by this mod)
+		updateMiseryChanges();	// anger and health changes make the work dirty, too (added by Trait Workshop)
 		AI_assignWorkingPlots();
 	}
 }
@@ -485,7 +488,7 @@ int CvCityAI::AI_specialistValue(SpecialistTypes eSpecialist, bool bAvoidGrowth,
 
 		if (!isHuman() || AI_isEmphasizeGreatPeople())
 		{
-			int iProgress = getGreatPeopleProgress();
+			int iProgress = getGreatPeoplePoolProgress();	// changed by Trait Workshop: iGreatPeoplePoolPercent of the traits
 			if (iProgress > 0)
 			{
 				int iThreshold = GET_PLAYER(getOwnerINLINE()).greatPeopleThreshold();
@@ -557,7 +560,7 @@ int CvCityAI::AI_specialistValue(SpecialistTypes eSpecialist, bool bAvoidGrowth,
             }
 		}
 		// the average is 0 when no city of the player makes great people (iGreatPeopleRateModifier -100 of a specialist):
-		// then the points are worth nothing (this mod; BtS divided by zero)
+		// then the points are worth nothing (Trait Workshop; BtS divided by zero)
 		if (GET_PLAYER(getOwnerINLINE()).AI_averageGreatPeopleMultiplier() > 0)
 		{
 			iTempValue *= 100;
@@ -583,6 +586,8 @@ int CvCityAI::AI_specialistValue(SpecialistTypes eSpecialist, bool bAvoidGrowth,
 		}
 	}
 	
+	iValue += AI_traitGreatPeopleValue(eSpecialist);	// SpecialistGreatPeoplePoints of the traits (added by Trait Workshop)
+
 	int iExperience = GC.getSpecialistInfo(eSpecialist).getExperience();
 	if (0 != iExperience)
 	{
@@ -1021,7 +1026,7 @@ void CvCityAI::AI_chooseProduction()
     	}
     }
 	
-	// RelocateDirection of the projects (added by this mod): the city moves toward bonuses, or wanders when it has none.
+	// RelocateDirection of the projects (added by Trait Workshop): the city moves toward bonuses, or wanders when it has none.
 	// After the first defender and the first worker, and not in danger
 	if (!bDanger && AI_chooseRelocateProject())
 	{
@@ -1325,7 +1330,7 @@ void CvCityAI::AI_chooseProduction()
 		}
 	}
 
-	// Great people of a trait built with hammers (added by this mod): the better production cities, half of the time
+	// Great people of a trait built with hammers (added by Trait Workshop): the better production cities, half of the time
 	if (!bDanger && (iProductionRank <= ((kPlayer.getNumCities() / 3) + 1)))
 	{
 		if (AI_chooseTraitGreatPerson(50))
@@ -1872,6 +1877,7 @@ void CvCityAI::AI_chooseProduction()
 	int iNumSpies = (kPlayer.AI_totalAreaUnitAIs(pArea, UNITAI_SPY));
 	int iNeededSpies = iNumCitiesInArea / 3;
 	iNeededSpies += isCapital() ? 1 : 0;
+	iNeededSpies = (GC.getGameINLINE().isNoSpyMissions() ? 0 : iNeededSpies);	// Law/bNoSpyMissions of the votes (added by Trait Workshop)
 	if (iNumSpies < iNeededSpies)
 	{
 		if (GC.getGameINLINE().getSorenRandNum(100, "AI Train Spy") < 5 + 50 / (1 + iNumSpies))
@@ -2427,11 +2433,12 @@ UnitTypes CvCityAI::AI_bestUnitAI(UnitAITypes eUnitAI, bool bAsync, AdvisorTypes
 		}
 	}
 	}
+	bool bGrowBeforeFoodUnits = AI_isGrowBeforeFoodUnits(bAsync);	// added by Trait Workshop
 	iBestOriginalValue = 0;
 
-	for (iI = 0; iI < GC.getNumUnitClassInfos(); iI++)
+	for (iI = 0; iI < GET_PLAYER(getOwnerINLINE()).getNumTrainableUnits(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 	{
-		eLoopUnit = ((UnitTypes)(GET_PLAYER(getOwnerINLINE()).getCivilizationUnit(iI)));
+		eLoopUnit = ((UnitTypes)(GET_PLAYER(getOwnerINLINE()).getTrainableUnit(iI)));
 
 		if (eLoopUnit != NO_UNIT)
 		{
@@ -2440,7 +2447,7 @@ UnitTypes CvCityAI::AI_bestUnitAI(UnitAITypes eUnitAI, bool bAsync, AdvisorTypes
 				if (!isHuman() || (GC.getUnitInfo(eLoopUnit).getDefaultUnitAIType() == eUnitAI))
 				{
 				    
-					if (!(bGrowMore && isFoodProduction(eLoopUnit)))
+					if (!(bGrowMore && GC.getUnitInfo(eLoopUnit).isFoodProduction()) && !(bGrowBeforeFoodUnits && isFoodProduction(eLoopUnit)))	// changed by Trait Workshop: the units that only the traits and the civics build with food (the defenders) have a rule of their own
 					{
 						if (canTrain(eLoopUnit))
 						{
@@ -2460,9 +2467,9 @@ UnitTypes CvCityAI::AI_bestUnitAI(UnitAITypes eUnitAI, bool bAsync, AdvisorTypes
 	iBestValue = 0;
 	eBestUnit = NO_UNIT;
 
-	for (iI = 0; iI < GC.getNumUnitClassInfos(); iI++)
+	for (iI = 0; iI < GET_PLAYER(getOwnerINLINE()).getNumTrainableUnits(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 	{
-		eLoopUnit = ((UnitTypes)(GET_PLAYER(getOwnerINLINE()).getCivilizationUnit(iI)));
+		eLoopUnit = ((UnitTypes)(GET_PLAYER(getOwnerINLINE()).getTrainableUnit(iI)));
 
 		if (eLoopUnit != NO_UNIT)
 		{
@@ -2471,7 +2478,7 @@ UnitTypes CvCityAI::AI_bestUnitAI(UnitAITypes eUnitAI, bool bAsync, AdvisorTypes
 				if (!isHuman() || (GC.getUnitInfo(eLoopUnit).getDefaultUnitAIType() == eUnitAI))
 				{
 				    
-					if (!(bGrowMore && isFoodProduction(eLoopUnit)))
+					if (!(bGrowMore && GC.getUnitInfo(eLoopUnit).isFoodProduction()) && !(bGrowBeforeFoodUnits && isFoodProduction(eLoopUnit)))	// changed by Trait Workshop: the units that only the traits and the civics build with food (the defenders) have a rule of their own
 					{
 						if (canTrain(eLoopUnit))
 						{
@@ -2658,11 +2665,24 @@ BuildingTypes CvCityAI::AI_bestBuildingThreshold(int iFocusFlags, int iMaxTurns,
 		return eBestBuilding;
 	}
 
-	for (iI = 0; iI < GC.getNumBuildingClassInfos(); iI++)
+	// changed by Trait Workshop: also the learned uniques of bStackUniques of the traits. iI stays the class of the building
+	int iNumConstructable = GET_PLAYER(getOwnerINLINE()).getNumConstructableBuildings();
+	for (int iConstructable = 0; iConstructable < iNumConstructable; iConstructable++)
 	{
+		iI = iConstructable;
+		if (iConstructable >= GC.getNumBuildingClassInfos())
+		{
+			eLoopBuilding = ((BuildingTypes)(GET_PLAYER(getOwnerINLINE()).getConstructableBuilding(iConstructable)));
+			if (eLoopBuilding == NO_BUILDING)
+			{
+				continue;
+			}
+			iI = GC.getBuildingInfo(eLoopBuilding).getBuildingClassType();
+		}
+
 		if (!(GET_PLAYER(getOwnerINLINE()).isBuildingClassMaxedOut(((BuildingClassTypes)iI), GC.getBuildingClassInfo((BuildingClassTypes)iI).getExtraPlayerInstances())))
 		{
-			eLoopBuilding = ((BuildingTypes)(GET_PLAYER(getOwnerINLINE()).getCivilizationBuilding(iI)));
+			eLoopBuilding = ((BuildingTypes)(GET_PLAYER(getOwnerINLINE()).getConstructableBuilding(iConstructable)));
 
 			if ((eLoopBuilding != NO_BUILDING) && (getNumBuilding(eLoopBuilding) < GC.getCITY_MAX_NUM_BUILDINGS())
 			&&  (!isProductionAutomated() || !(isWorldWonderClass((BuildingClassTypes)iI) || isNationalWonderClass((BuildingClassTypes)iI))))
@@ -2676,7 +2696,7 @@ BuildingTypes CvCityAI::AI_bestBuildingThreshold(int iFocusFlags, int iMaxTurns,
 				{
 					if ((eIgnoreAdvisor == NO_ADVISOR) || (GC.getBuildingInfo(eLoopBuilding).getAdvisorType() != eIgnoreAdvisor))
 					{
-						if (canConstruct(eLoopBuilding))
+						if (canConstruct(eLoopBuilding) && !(isFoodProduction(eLoopBuilding) && AI_isGrowBeforeFoodProduction()))	// AI_isGrowBeforeFoodProduction added by Trait Workshop
 						{
 							iValue = AI_buildingValueThreshold(eLoopBuilding, iFocusFlags, iMinThreshold);
 
@@ -2915,7 +2935,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 				{
 					if ((GC.getGameINLINE().getBestLandUnit() == NO_UNIT) || !(GC.getUnitInfo(GC.getGameINLINE().getBestLandUnit()).isIgnoreBuildingDefense()))
 					{
-						// bStackCityDefense of the traits (added by this mod): the culture defense does not hide the building defense
+						// bStackCityDefense of the traits (added by Trait Workshop): the culture defense does not hide the building defense
 						if (GET_PLAYER(getOwnerINLINE()).isStackCityDefense())
 						{
 							iValue += kBuilding.getDefenseModifier() / 4;
@@ -3046,7 +3066,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 						+ ((std::max(0, iBuildingBadHealth - iBadHealth) + 1) * iHealthModifier);
 				}
 
-				int iBuildingHealth = kBuilding.getHealth() + getAqueductHealth(eBuilding);	// LongAqueduct of the traits (changed by this mod)
+				int iBuildingHealth = kBuilding.getHealth() + getAqueductHealth(eBuilding);	// LongAqueduct of the traits (changed by Trait Workshop)
 				if (iBuildingHealth != 0)
 				{
 					iValue += (std::min(iBuildingHealth, iBadHealth) * 12)
@@ -3348,6 +3368,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 				iValue += (-(kBuilding.getNukeModifier()) / ((iHasMetCount > 0) ? 10 : 20));
 
 				iValue += (kBuilding.getFreeSpecialist() * 16);
+				iValue += AI_capitalBuildingValue(eBuilding);	// CapitalBuildingEffects of the traits (added by Trait Workshop)
 				iValue += (kBuilding.getAreaFreeSpecialist() * iNumCitiesInArea * 12);
 				iValue += (kBuilding.getGlobalFreeSpecialist() * iNumCities * 12);
 
@@ -3562,6 +3583,8 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 					{
 						iTempValue += (kBuilding.getRiverPlotYieldChange(iI) * countNumRiverPlots() * 4);
 					}
+					iTempValue += AI_buildingFeatureYieldValue(eBuilding, (YieldTypes)iI);	// FeatureYieldChanges (added by Trait Workshop)
+					iTempValue += AI_buildingEraYieldValue(eBuilding, (YieldTypes)iI);	// BuildingEraChanges of the traits (added by Trait Workshop)
 					iTempValue += (kBuilding.getGlobalSeaPlotYieldChange(iI) * kOwner.countNumCoastalCities() * 8);
 					iTempValue += (kBuilding.getYieldChange(iI) * 6);
 					iTempValue += ((kBuilding.getYieldModifier(iI) * getBaseYieldRate((YieldTypes)iI)) / 10);
@@ -3638,6 +3661,8 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 					{
 						iValue += (kBuilding.getRiverPlotYieldChange(YIELD_FOOD) * countNumRiverPlots() * 4);
 					}
+
+					iValue += AI_buildingFeatureYieldValue(eBuilding, YIELD_FOOD);	// FeatureYieldChanges (added by Trait Workshop)
 				}
 
 				if (iFocusFlags & BUILDINGFOCUS_PRODUCTION)
@@ -3656,6 +3681,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 					{
 						iTempValue += (kBuilding.getRiverPlotYieldChange(YIELD_PRODUCTION) * countNumRiverPlots() * 4);
 					}
+					iTempValue += AI_buildingFeatureYieldValue(eBuilding, YIELD_PRODUCTION);	// FeatureYieldChanges (added by Trait Workshop)
 					if (bProvidesPower && !isPower())
 					{
 						iTempValue += ((getPowerYieldRateModifier(YIELD_PRODUCTION) * getBaseYieldRate(YIELD_PRODUCTION)) / 12);
@@ -3707,6 +3733,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 
 					iTempValue += (kBuilding.getCommerceChange(iI) * 4);
 					iTempValue += (kBuilding.getObsoleteSafeCommerceChange(iI) * 4);
+					iTempValue += AI_buildingEraCommerceValue(eBuilding, (CommerceTypes)iI);	// added by Trait Workshop
 					iTempValue *= 100 + kBuilding.getCommerceModifier(iI);
 					iTempValue /= 100;
 					
@@ -3826,7 +3853,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 							{
 								if (kOwner.hasHeadquarters((CorporationTypes)iCorp))
 								{
-									if (GC.getGame().isCompetingCorporation(eCorporation, (CorporationTypes)iCorp))
+									if (isCompetingCorporation(eCorporation, (CorporationTypes)iCorp))	// bNoCorporationCompetition of the traits (changed by Trait Workshop)
 									{
 										if (kOwner.AI_corporationValue((CorporationTypes)iCorp, this) > iCorpValue)
 										{
@@ -4097,6 +4124,7 @@ int CvCityAI::AI_buildingValueThreshold(BuildingTypes eBuilding, int iFocusFlags
 			if (iPass > 0 && !isHuman())
 			{
 				iValue += kBuilding.getAIWeight();
+				iValue += kBuilding.getEvents().getActions().AI_getValue(kOwner, eBuilding, this);	// iAIValue of the Actions (added by Trait Workshop)
 				if (iValue > 0)
 				{
 					for (iI = 0; iI < GC.getNumFlavorTypes(); iI++)
@@ -4221,7 +4249,7 @@ ProjectTypes CvCityAI::AI_bestProject()
 
 	for (iI = 0; iI < GC.getNumProjectInfos(); iI++)
 	{
-		if (canCreate((ProjectTypes)iI))
+		if (canCreate((ProjectTypes)iI) && !(isFoodProduction((ProjectTypes)iI) && AI_isGrowBeforeFoodProduction()))	// AI_isGrowBeforeFoodProduction added by Trait Workshop
 		{
 			iValue = AI_projectValue((ProjectTypes)iI);
 
@@ -4309,6 +4337,9 @@ int CvCityAI::AI_projectValue(ProjectTypes eProject)
 		iValue += (std::max(0, (GC.getProjectInfo((ProjectTypes)iI).getProjectsNeeded(eProject) - GET_TEAM(getTeam()).getProjectCount(eProject))) * 10);
 	}
 
+	iValue += GC.getProjectInfo(eProject).getAIWeight();	// iAIWeight (added by Trait Workshop)
+	iValue += GC.getProjectInfo(eProject).getEvents().getActions().AI_getValue(GET_PLAYER(getOwnerINLINE()), eProject, this);	// iAIValue of the Actions (added by Trait Workshop)
+
 	return iValue;
 }
 
@@ -4386,6 +4417,8 @@ int CvCityAI::AI_processValue(ProcessTypes eProcess, CommerceTypes eCommerceType
 
 		iValue += iTempValue;
 	}
+
+	iValue += getProductionTransferValue(eProcess);	// ProductionTransfer (added by Trait Workshop)
 
 	return (bValid ? iValue : 0);
 }
@@ -4863,7 +4896,7 @@ int CvCityAI::AI_totalBestBuildValue(CvArea* pArea)
 	{
 		if (iI != CITY_HOME_PLOT)
 		{
-			pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+			pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 			if (pLoopPlot != NULL)
 			{
@@ -4883,7 +4916,7 @@ int CvCityAI::AI_totalBestBuildValue(CvArea* pArea)
 
 int CvCityAI::AI_clearFeatureValue(int iIndex)
 {
-	CvPlot* pPlot = plotCity(getX_INLINE(), getY_INLINE(), iIndex);
+	CvPlot* pPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iIndex);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 	FAssert(pPlot != NULL);
 	
 	FeatureTypes eFeature = pPlot->getFeatureType();
@@ -4970,7 +5003,7 @@ int CvCityAI::AI_countBestBuilds(CvArea* pArea)
 	{
 		if (iI != CITY_HOME_PLOT)
 		{
-			pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+			pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 			if (pLoopPlot != NULL)
 			{
@@ -5051,7 +5084,7 @@ void CvCityAI::AI_updateBestBuild()
 							bool bIgnoreFeature = false;
 							if (pLoopPlot->getFeatureType() != NO_FEATURE)
 							{
-								// Not when MaintainFeatures of the traits keeps the feature (added by this mod, as FFH2)
+								// Not when MaintainFeatures of the traits keeps the feature (added by Trait Workshop, as FFH2)
 								if (GC.getBuildInfo(eBuild).isFeatureRemove(pLoopPlot->getFeatureType()) && !pLoopPlot->isBuildKeepsFeature(eBuild))
 								{
 									bIgnoreFeature = true;
@@ -5069,6 +5102,7 @@ void CvCityAI::AI_updateBestBuild()
 							for (iJ = 0; iJ < NUM_YIELD_TYPES; iJ++)
 							{
 								aiFinalYields[iJ] = (pLoopPlot->calculateNatureYield(((YieldTypes)iJ), getTeam(), bIgnoreFeature) + pLoopPlot->calculateImprovementYieldChange(eImprovement, ((YieldTypes)iJ), getOwnerINLINE(), false));
+								aiFinalYields[iJ] += AI_lastingYieldChange(pLoopPlot, (YieldTypes)iJ, bIgnoreFeature);	// added by Trait Workshop
 							}
 						}
 					}
@@ -5094,7 +5128,7 @@ void CvCityAI::AI_updateBestBuild()
 				}
 				else
 				{
-					if (aiFinalYields[YIELD_FOOD] >= GC.getFOOD_CONSUMPTION_PER_POPULATION())
+					if (aiFinalYields[YIELD_FOOD] >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION))	// RuleChanges of the traits (changed by Trait Workshop)
 					{
 						iWorkableFood += aiFinalYields[YIELD_FOOD];
 						iWorkableFoodPlotCount++;
@@ -5122,19 +5156,19 @@ void CvCityAI::AI_updateBestBuild()
 
 				if (eBonus != NO_BONUS)
 				{
-                    int iNetFood = (aiFinalYields[YIELD_FOOD] - GC.getFOOD_CONSUMPTION_PER_POPULATION());
+                    int iNetFood = (aiFinalYields[YIELD_FOOD] - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION));	// RuleChanges of the traits (changed by Trait Workshop)
                     iBonusFoodSurplus += std::max(0, iNetFood);
                     iBonusFoodDeficit += std::max(0, -iNetFood);
 				}
 
 				if ((pLoopPlot->getFeatureType()) != NO_FEATURE)
 				{
-					iFeatureFoodSurplus += std::max(0, pLoopPlot->calculateNatureYield(YIELD_FOOD, getTeam()) - GC.getFOOD_CONSUMPTION_PER_POPULATION());
+					iFeatureFoodSurplus += std::max(0, pLoopPlot->calculateNatureYield(YIELD_FOOD, getTeam()) - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION));	// RuleChanges of the traits (changed by Trait Workshop)
 				}
 
 				if ((pLoopPlot->isHills()))
 				{
-					iHillFoodDeficit += std::max(0, GC.getFOOD_CONSUMPTION_PER_POPULATION() - pLoopPlot->calculateNatureYield(YIELD_FOOD, getTeam()));
+					iHillFoodDeficit += std::max(0, getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION) - pLoopPlot->calculateNatureYield(YIELD_FOOD, getTeam()));	// RuleChanges of the traits (changed by Trait Workshop)
 				}
 			}
 		}
@@ -5176,7 +5210,7 @@ void CvCityAI::AI_updateBestBuild()
 		iExtraFoodForGrowth ++;
 	}
 
-	int iFoodDifference = iFoodTotal - ((iTargetSize * GC.getFOOD_CONSUMPTION_PER_POPULATION()) + iExtraFoodForGrowth);;
+	int iFoodDifference = iFoodTotal - ((iTargetSize * getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION)) + iExtraFoodForGrowth);;	// RuleChanges of the traits (changed by Trait Workshop)
 	
 	int iDesiredFoodChange = -iFoodDifference + std::max(0, -iHealth);
 	if (iTargetSize > getPopulation())
@@ -5277,7 +5311,7 @@ void CvCityAI::AI_updateBestBuild()
 	iCommerceMultiplier *= 100;
 	iCommerceMultiplier /= iProductionAdvantage;
 	
-	// the average is 0 when no city of the player makes great people: no advantage (this mod; BtS divided by zero)
+	// the average is 0 when no city of the player makes great people: no advantage (Trait Workshop; BtS divided by zero)
 	int iGreatPeopleAdvantage = 100;
 	if (kPlayer.AI_averageGreatPeopleMultiplier() > 0)
 	{
@@ -5353,7 +5387,7 @@ void CvCityAI::AI_updateBestBuild()
 
 		if (iI != CITY_HOME_PLOT)
 		{
-			pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+			pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 			if (NULL != pLoopPlot && pLoopPlot->getWorkingCity() == this)
 			{
@@ -5389,7 +5423,7 @@ void CvCityAI::AI_updateBestBuild()
 		{
 			if (iI != CITY_HOME_PLOT)
 			{
-				pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+				pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 				if (NULL != pLoopPlot && pLoopPlot->getWorkingCity() == this)
 				{
@@ -5445,7 +5479,7 @@ void CvCityAI::AI_updateBestBuild()
 			{
 				if (iI != CITY_HOME_PLOT)
 				{
-					pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+					pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 					if (NULL != pLoopPlot && pLoopPlot->getWorkingCity() == this)
 					{
@@ -5508,7 +5542,7 @@ void CvCityAI::AI_doDraft(bool bForce)
             bool bLandWar = ((area()->getAreaAIType(getTeam()) == AREAAI_OFFENSIVE) || (area()->getAreaAIType(getTeam()) == AREAAI_DEFENSIVE) || (area()->getAreaAIType(getTeam()) == AREAAI_MASSING));
             bool bDanger = (!AI_isDefended() && AI_isDanger());
             int iConscriptPop = getConscriptPopulation();
-            int iHappyDiff = conscriptPopAnger() - iConscriptPop;	// the traits (added by this mod)
+            int iHappyDiff = conscriptPopAnger() - iConscriptPop;	// the traits (added by Trait Workshop)
 
             if (bLandWar && 0 == angryPopulation(iHappyDiff))
             {
@@ -5975,10 +6009,10 @@ void CvCityAI::AI_doHurry(bool bForce)
 
 					if (!bWait)
 					{
-						if (iHurryAngerLength > 0)
+						if (iHurryAngerLength > 0 && getRuleValue(TRAIT_RULE_HURRY_POP_ANGER) > 0)	// RuleChanges of the traits (changed by Trait Workshop)
 						{
 							//is the whip just too small or the population just too reduced to bother?
-							if (!bEssential && ((iHurryPopulation < (1 + GC.getDefineINT("HURRY_POP_ANGER"))) || ((getPopulation() - iHurryPopulation) <= std::max(3, (getHighestPopulation() / 2)))))
+							if (!bEssential && ((iHurryPopulation < (1 + getRuleValue(TRAIT_RULE_HURRY_POP_ANGER))) || ((getPopulation() - iHurryPopulation) <= std::max(3, (getHighestPopulation() / 2)))))	// RuleChanges of the traits (changed by Trait Workshop)
 							{
 								bWait = true;
 							}
@@ -5991,7 +6025,7 @@ void CvCityAI::AI_doHurry(bool bForce)
 									{
 										bWait = true;
 									}
-									else if (GC.getDefineINT("HURRY_POP_ANGER") == iHurryPopulation && angryPopulation() > 0)
+									else if (getRuleValue(TRAIT_RULE_HURRY_POP_ANGER) == iHurryPopulation && angryPopulation() > 0)	// RuleChanges of the traits (changed by Trait Workshop)
 									{
 										//ideally we'll whip something more expensive
 										bWait = true;
@@ -6016,7 +6050,7 @@ void CvCityAI::AI_doHurry(bool bForce)
 										{
 											if (pLoopPlot->getWorkingCity() == this)
 											{
-												iFoodSurplus += std::max(0, pLoopPlot->getYield(YIELD_FOOD) - GC.getFOOD_CONSUMPTION_PER_POPULATION());
+												iFoodSurplus += std::max(0, pLoopPlot->getYield(YIELD_FOOD) - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION));	// RuleChanges of the traits (changed by Trait Workshop)
 											}
 										}
 									}
@@ -6114,10 +6148,10 @@ void CvCityAI::AI_doEmphasize()
 				int iHighHammerPlotCount = 0;
 				int iHighHammerTotal = 0;
 				int iGoodFoodSink = 0;
-				int iFoodPerPop = GC.getFOOD_CONSUMPTION_PER_POPULATION();
+				int iFoodPerPop = getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION);	// RuleChanges of the traits (changed by Trait Workshop)
 				for (int iPlot = 0; iPlot < getNumCityPlots(); iPlot++)
 				{
-					CvPlot* pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iPlot);
+					CvPlot* pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iPlot);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 					if (pLoopPlot != NULL && pLoopPlot->getWorkingCity() == this)
 					{
 						int iFood = pLoopPlot->getYield(YIELD_FOOD);
@@ -6189,62 +6223,6 @@ bool CvCityAI::AI_chooseUnit(UnitTypes eUnit, UnitAITypes eUnitAI)
 		return true;
 	}
 	return false;	
-}
-
-
-// A unit built with hammers that joins a city as a great person and needs a trait (PrereqOrTraits and GreatPeoples of the
-// unit; e.g. the thinkers of the Hundred Schools, added by this mod). The BtS AI never trains the great person unit AIs
-// (AI_unitValue gives them nothing). The cheapest one, with iOdds % chance. The unit then joins a city with its unit AI
-// (AI_join of CvUnitAI)
-bool CvCityAI::AI_chooseTraitGreatPerson(int iOdds)
-{
-	UnitTypes eBestUnit = NO_UNIT;
-	int iBestCost = MAX_INT;
-	int iI;
-	int iJ;
-
-	if (GC.getGameINLINE().getSorenRandNum(100, "AI choose trait great person") >= iOdds)
-	{
-		return false;
-	}
-
-	for (iI = 0; iI < GC.getNumUnitClassInfos(); iI++)
-	{
-		UnitTypes eUnit = (UnitTypes)GET_PLAYER(getOwnerINLINE()).getCivilizationUnit(iI);
-		if (eUnit == NO_UNIT)
-		{
-			continue;
-		}
-
-		CvUnitInfo& kUnit = GC.getUnitInfo(eUnit);
-		if (kUnit.getNumPrereqOrTraits() <= 0 || kUnit.getProductionCost() <= 0)
-		{
-			continue;
-		}
-
-		bool bJoins = false;
-		for (iJ = 0; iJ < GC.getNumSpecialistInfos(); iJ++)
-		{
-			if (kUnit.getGreatPeoples(iJ))
-			{
-				bJoins = true;
-				break;
-			}
-		}
-
-		if (bJoins && canTrain(eUnit) && getProductionNeeded(eUnit) < iBestCost)
-		{
-			iBestCost = getProductionNeeded(eUnit);
-			eBestUnit = eUnit;
-		}
-	}
-
-	if (eBestUnit == NO_UNIT)
-	{
-		return false;
-	}
-
-	return AI_chooseUnit(eBestUnit, (UnitAITypes)GC.getUnitInfo(eBestUnit).getDefaultUnitAIType());
 }
 
 
@@ -6331,7 +6309,7 @@ bool CvCityAI::AI_bestSpreadUnit(bool bMissionary, bool bExecutive, int iBaseCha
 				{
 					iRoll += 25;
 				}
-				// Not lowered with traits that give something for each religion in a city (changed by this mod)
+				// Not lowered with traits that give something for each religion in a city (changed by Trait Workshop)
 				else if (!kTeam.hasHolyCity(eReligion) && !(kPlayer.getStateReligion() == eReligion) && kPlayer.AI_religionCountValue() <= 0)
 				{
 					iRoll /= 2;
@@ -6518,6 +6496,10 @@ bool CvCityAI::AI_addBestCitizen(bool bWorkers, bool bSpecialists, int* piBestPl
 	bool bIgnoreGrowth = AI_ignoreGrowth();
 	bool bIsSpecialistForced = false;
 
+	// iFreeCitizen of the CityEffects of the traits (added by Trait Workshop): the free citizens can only go to their plots
+	bool bFreeCitizenOnly = (bWorkers && isOnlyFreeCitizenLeft());
+	bSpecialists = (bSpecialists && !bFreeCitizenOnly);
+
 	int iBestSpecialistValue = 0;
 	SpecialistTypes eBestSpecialist = NO_SPECIALIST;
 	SpecialistTypes eBestForcedSpecialist = NO_SPECIALIST;
@@ -6603,7 +6585,7 @@ bool CvCityAI::AI_addBestCitizen(bool bWorkers, bool bSpecialists, int* piBestPl
 
 					if (pLoopPlot != NULL)
 					{
-						if (canWork(pLoopPlot))
+						if (canWork(pLoopPlot) && (!bFreeCitizenOnly || isFreeCitizenPlot(pLoopPlot)))	// changed by Trait Workshop
 						{
 							int iValue = AI_plotValue(pLoopPlot, bAvoidGrowth, /*bRemove*/ false, /*bIgnoreFood*/ false, bIgnoreGrowth);
 
@@ -6728,7 +6710,7 @@ bool CvCityAI::AI_removeWorstCitizen(SpecialistTypes eIgnoreSpecialist)
 			{
 				pLoopPlot = getCityIndexPlot(iI);
 
-				if (pLoopPlot != NULL)
+				if (pLoopPlot != NULL && !isFreeCitizenWorking(pLoopPlot))	// changed by Trait Workshop: that would free nobody of the population
 				{
 					iValue = AI_plotValue(pLoopPlot, bAvoidGrowth, /*bRemove*/ true, /*bIgnoreFood*/ false, bIgnoreGrowth);
 
@@ -6811,7 +6793,8 @@ void CvCityAI::AI_juggleCitizens()
 					{
 						CvPlot* pLoopPlot = getCityIndexPlot(iI);
 
-						if (pLoopPlot != NULL)
+						// changed by Trait Workshop: a free citizen (iFreeCitizen of the CityEffects of the traits) is tried once
+						if (pLoopPlot != NULL && (std::find(aWorstPlots.begin(), aWorstPlots.end(), iI) == aWorstPlots.end() || !isFreeCitizenWorking(pLoopPlot)))
 						{
 								iValue = AI_plotValue(pLoopPlot, bAvoidGrowth, /*bRemove*/ true, /*bIgnoreFood*/ false, bIgnoreGrowth, (iPass == 0));
 
@@ -6840,7 +6823,8 @@ void CvCityAI::AI_juggleCitizens()
 
 				if (AI_addBestCitizen(true, true))
 				{
-					if (isWorkingPlot(iWorstPlot))
+					// changed by Trait Workshop: a free citizen often goes back to the same plot, then the others are still to be tried
+					if (isWorkingPlot(iWorstPlot) && !isFreeCitizenWorking(getCityIndexPlot(iWorstPlot)))
 					{
 						bCompletedChecks = true;
 					}
@@ -6866,7 +6850,7 @@ void CvCityAI::AI_juggleCitizens()
 
 bool CvCityAI::AI_potentialPlot(short* piYields)
 {
-	int iNetFood = piYields[YIELD_FOOD] - GC.getFOOD_CONSUMPTION_PER_POPULATION();
+	int iNetFood = piYields[YIELD_FOOD] - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION);	// RuleChanges of the traits (changed by Trait Workshop)
 
 	if (iNetFood < 0)
 	{
@@ -7084,8 +7068,8 @@ int CvCityAI::AI_yieldValue(short* piYields, short* piCommerceYields, bool bAvoi
 		int iHealthLevel = goodHealth() - badHealth(/*bNoAngry*/ false, 0);
 		int iHappinessLevel = (isNoUnhappiness() ? std::max(3, iHealthLevel + 5) : happyLevel() - unhappyLevel(0));
 		int iPopulation = getPopulation();
-		int	iExtraPopulationThatCanWork = std::min(iPopulation - range(-iHappinessLevel, 0, iPopulation) + std::min(0, extraFreeSpecialists()) , getNumCityPlots()) - getWorkingPopulation() + ((bRemove) ? 1 : 0);
-		int iConsumtionPerPop = GC.getFOOD_CONSUMPTION_PER_POPULATION();
+		int	iExtraPopulationThatCanWork = std::min(iPopulation - range(-iHappinessLevel, 0, iPopulation) + std::min(0, extraFreeSpecialists()) + getFreeCitizens(), getNumCityPlots()) - getWorkingPopulation() + ((bRemove) ? 1 : 0);	// changed by Trait Workshop: iFreeCitizen of the CityEffects of the traits
+		int iConsumtionPerPop = getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION);	// RuleChanges of the traits (changed by Trait Workshop)
 
 		int iAdjustedFoodDifference = (getYieldRate(YIELD_FOOD) + std::min(0, iHealthLevel)) - ((iPopulation + std::min(0, iHappinessLevel) - ((bRemove) ? 1 : 0)) * iConsumtionPerPop);
 		
@@ -7395,6 +7379,11 @@ int CvCityAI::AI_yieldValue(short* piYields, short* piCommerceYields, bool bAvoi
 	}
 	
 	iFoodValue += iFoodGPPValue;
+	// FoodSharing of the traits (added by Trait Workshop): food for the other cities is worth as much as production
+	if (!bIgnoreFood)
+	{
+		iFoodValue = std::max(iFoodValue, AI_sharedFoodValue(aiYields[YIELD_FOOD], iBaseProductionValue));
+	}
 /*
 	if (!bWorkerOptimization && AI_isEmphasizeYield(YIELD_COMMERCE))
 	{
@@ -7896,7 +7885,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 
 					if (pPlot->getFeatureType() != NO_FEATURE)
 					{
-						// Not when MaintainFeatures of the traits keeps the feature (added by this mod, as FFH2)
+						// Not when MaintainFeatures of the traits keeps the feature (added by Trait Workshop, as FFH2)
 						if (GC.getBuildInfo(eBestTempBuild).isFeatureRemove(pPlot->getFeatureType()) && !pPlot->isBuildKeepsFeature(eBestTempBuild))
 						{
 							bIgnoreFeature = true;
@@ -7989,6 +7978,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 						{
 							aiFinalYields[iJ] -= 2 * GC.getFeatureInfo(pPlot->getFeatureType()).getYieldChange((YieldTypes)iJ);							
 						}
+						aiFinalYields[iJ] += 2 * AI_lastingYieldChange(pPlot, (YieldTypes)iJ, bIgnoreFeature);	// added by Trait Workshop
 						aiDiffYields[iJ] = (aiFinalYields[iJ] - (2 * pPlot->getYield(((YieldTypes)iJ))));
 					}
 
@@ -8012,7 +8002,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 						iValue += (aiFinalYields[YIELD_PRODUCTION] * 6);
 						iValue += (aiFinalYields[YIELD_COMMERCE] * 4);
 
-						if (aiFinalYields[YIELD_FOOD] >= GC.getFOOD_CONSUMPTION_PER_POPULATION())
+						if (aiFinalYields[YIELD_FOOD] >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION))	// RuleChanges of the traits (changed by Trait Workshop)
 						{
 							//this is a food yielding tile
 							if (iFoodPriority > 100)
@@ -8022,7 +8012,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 							}
 							if (iFoodChange > 0)
 							{
-								iValue += (10 * (1 + aiDiffYields[YIELD_FOOD]) * (1 + aiFinalYields[YIELD_FOOD] - GC.getFOOD_CONSUMPTION_PER_POPULATION()) * iFoodChange * iFoodPriority) / 100;
+								iValue += (10 * (1 + aiDiffYields[YIELD_FOOD]) * (1 + aiFinalYields[YIELD_FOOD] - getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION)) * iFoodChange * iFoodPriority) / 100;	// RuleChanges of the traits (changed by Trait Workshop)
 							}
 							if (iCommercePriority > 100)
 							{
@@ -8030,7 +8020,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 								iValue /= 100;
 							}
 						}
-						else if (aiFinalYields[YIELD_FOOD] < GC.getFOOD_CONSUMPTION_PER_POPULATION())
+						else if (aiFinalYields[YIELD_FOOD] < getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION))	// RuleChanges of the traits (changed by Trait Workshop)
 						{
 							if ((aiDiffYields[YIELD_PRODUCTION] > 0) && (aiFinalYields[YIELD_FOOD]+aiFinalYields[YIELD_PRODUCTION] > 3))
 							{
@@ -8080,6 +8070,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 					{
 						iValue += 2000;
 					}
+					iValue += AI_improvementSpecialistValue(eFinalImprovement);	// ImprovementSpecialistThresholds of the traits (added by Trait Workshop)
 					
 					int iHappiness = GC.getImprovementInfo(eFinalImprovement).getHappiness();
 					if ((iHappiness != 0) && !(GET_PLAYER(getOwnerINLINE()).getAdvancedStartPoints() >= 0))
@@ -8115,6 +8106,9 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 						iValue += iHappyValue * iHappiness;
 					}
 
+					iValue += GC.getImprovementInfo(eFinalImprovement).getAIWeight();	// iAIWeight (added by Trait Workshop)
+					iValue += GC.getImprovementInfo(eFinalImprovement).getEvents().getActions().AI_getValue(GET_PLAYER(getOwnerINLINE()), eFinalImprovement, this, NULL, pPlot);	// iAIValue of the Actions (added by Trait Workshop)
+
 					if (!isHuman())
 					{
 						iValue *= std::max(0, (GC.getLeaderHeadInfo(getPersonalityType()).getImprovementWeightModifier(eFinalImprovement) + 200));
@@ -8133,7 +8127,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 						{
 							if (pPlot->getFeatureType() != NO_FEATURE)
 							{
-								// Not when MaintainFeatures of the traits keeps the feature (added by this mod, as FFH2)
+								// Not when MaintainFeatures of the traits keeps the feature (added by Trait Workshop, as FFH2)
 								if (GC.getBuildInfo(eBestTempBuild).isFeatureRemove(pPlot->getFeatureType()) && !pPlot->isBuildKeepsFeature(eBestTempBuild))
 								{
 									iValue += pPlot->getFeatureProduction(eBestTempBuild, getTeam(), &pCity) * 2;
@@ -8164,7 +8158,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 						{
 							if (isWorkingPlot(pPlot))
 							{
-								if (((iFoodPriority < 100) && (aiFinalYields[YIELD_FOOD] >= GC.getFOOD_CONSUMPTION_PER_POPULATION())) || (GC.getImprovementInfo(pPlot->getImprovementType()).getImprovementPillage() != NO_IMPROVEMENT))
+								if (((iFoodPriority < 100) && (aiFinalYields[YIELD_FOOD] >= getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION))) || (GC.getImprovementInfo(pPlot->getImprovementType()).getImprovementPillage() != NO_IMPROVEMENT))	// RuleChanges of the traits (changed by Trait Workshop)
 								{
 									iValue -= 70;
 									iValue *= 2;
@@ -8207,7 +8201,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
 
 					if (GC.getBuildInfo(eBuild).getImprovement() == NO_IMPROVEMENT)
 					{
-						// Never clear a feature kept by MaintainFeatures of the traits (added by this mod, as FFH2)
+						// Never clear a feature kept by MaintainFeatures of the traits (added by Trait Workshop, as FFH2)
 						if (GC.getBuildInfo(eBuild).isFeatureRemove(pPlot->getFeatureType()) && !GET_PLAYER(getOwnerINLINE()).isMaintainFeatures(pPlot->getFeatureType()))
 						{
 							if (GET_PLAYER(getOwnerINLINE()).canBuild(pPlot, eBuild))
@@ -8241,7 +8235,7 @@ void CvCityAI::AI_bestPlotBuild(CvPlot* pPlot, int* piBestValue, BuildTypes* peB
             eBuild = ((BuildTypes)iI);
             if (GC.getBuildInfo(eBuild).getImprovement() == NO_IMPROVEMENT)
             {
-                // Never chop a feature kept by MaintainFeatures of the traits (added by this mod, as FFH2)
+                // Never chop a feature kept by MaintainFeatures of the traits (added by Trait Workshop, as FFH2)
                 if (GC.getBuildInfo(eBuild).isFeatureRemove(pPlot->getFeatureType()) && !GET_PLAYER(getOwnerINLINE()).isMaintainFeatures(pPlot->getFeatureType()))
                 {
                     if (GET_PLAYER(getOwnerINLINE()).canBuild(pPlot, eBuild))
@@ -8365,7 +8359,7 @@ int CvCityAI::AI_getHappyFromHurry(HurryTypes eHurry)
 
 int CvCityAI::AI_getHappyFromHurry(int iHurryPopulation)
 {
-	int iHappyDiff = iHurryPopulation - GC.getDefineINT("HURRY_POP_ANGER");
+	int iHappyDiff = iHurryPopulation - getRuleValue(TRAIT_RULE_HURRY_POP_ANGER);	// RuleChanges of the traits (changed by Trait Workshop)
 	if (iHappyDiff > 0)
 	{
 		if (getHurryAngerTimer() <= 1)
@@ -8468,7 +8462,7 @@ int CvCityAI::AI_calculateCulturePressure(bool bGreatWork)
     iValue = 0;
     for (iI = 0; iI < getNumCityPlots(); iI++)
     {
-        pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+        pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 		if (pLoopPlot != NULL)
 		{
 		    if (pLoopPlot->getOwnerINLINE() == NO_PLAYER)
@@ -8769,7 +8763,7 @@ int CvCityAI::AI_getYieldMagicValue(const int* piYieldsTimes100, bool bHealthy)
 {
 	FAssert(piYieldsTimes100 != NULL);
 
-    int iPopEats = GC.getFOOD_CONSUMPTION_PER_POPULATION();
+    int iPopEats = getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION);	// RuleChanges of the traits (changed by Trait Workshop)
     iPopEats += (bHealthy ? 0 : 1);
     iPopEats *= 100;
 
@@ -8839,7 +8833,7 @@ int CvCityAI::AI_countGoodTiles(bool bHealthy, bool bUnworkedOnly, int iThreshol
     iCount = 0;
     for (iI = 0; iI < getNumCityPlots(); iI++)
     {
-        pLoopPlot = plotCity(getX_INLINE(),getY_INLINE(), iI);
+        pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
         if ((iI != CITY_HOME_PLOT) && (pLoopPlot != NULL))
         {
             if (pLoopPlot->getWorkingCity() == this)
@@ -8867,12 +8861,12 @@ int CvCityAI::AI_calculateTargetCulturePerTurn()
 	
 	for (int iI = 0; iI < getNumCityPlots(); iI++)
 	{
-		CvPlot* pLoopPlot = plotCity(getX_INLINE(),getY_INLINE(),iI);
+		CvPlot* pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
         
         if (pLoopPlot != NULL)
         {
 			if ((pLoopPlot->getBonusType(getTeam()) != NO_BONUS)
-				|| (pLoopPlot->getYield(YIELD_FOOD) > GC.getFOOD_CONSUMPTION_PER_POPULATION()))
+				|| (pLoopPlot->getYield(YIELD_FOOD) > getRuleValue(TRAIT_RULE_FOOD_CONSUMPTION_PER_POPULATION)))	// RuleChanges of the traits (changed by Trait Workshop)
 			{
 				if (!pLoopPlot->isOwned())
 				{
@@ -8967,7 +8961,7 @@ void CvCityAI::AI_stealPlots()
 
     for (iI = 0; iI < getNumCityPlots(); iI++)
     {
-        pLoopPlot = plotCity(getX_INLINE(),getY_INLINE(),iI);
+        pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
         
         if (pLoopPlot != NULL)
         {
@@ -9023,7 +9017,7 @@ int CvCityAI::AI_buildingSpecialYieldChangeValue(BuildingTypes eBuilding, YieldT
         {
             if (iI != CITY_HOME_PLOT)
             {
-                pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+                pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
                 if ((pLoopPlot != NULL) && (pLoopPlot->getWorkingCity() == this))
                 {
                     if (pLoopPlot->isWater())
@@ -9193,7 +9187,7 @@ int CvCityAI::AI_countNumBonuses(BonusTypes eBonus, bool bIncludeOurs, bool bInc
     int iCount = 0;
     for (iI = 0; iI < getNumCityPlots(); iI++)
     {
-        pLoopPlot = plotCity(getX_INLINE(), getY_INLINE(), iI);
+        pLoopPlot = GC.getMapINLINE().plotCityForUnits(getOwnerINLINE(), getX_INLINE(), getY_INLINE(), iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
         
         if (pLoopPlot != NULL)
         {
@@ -9675,6 +9669,13 @@ void CvCityAI::read(FDataStreamBase* pStream)
 	uint uiFlag=0;
 	pStream->Read(&uiFlag);	// flags for expansion
 
+	// added by Trait Workshop: the saves of BtS and of Trait Workshop before 3.0 (CvSaveLegacy.cpp)
+	if (uiFlag < SAVE_FLAG_TRAIT_WORKSHOP_BLOCK)
+	{
+		AI_readLegacy(pStream, uiFlag);
+		return;
+	}
+
 	pStream->Read(&m_iEmphasizeAvoidGrowthCount);
 	pStream->Read(&m_iEmphasizeGreatPeopleCount);
 	pStream->Read(&m_bAssignWorkDirty);
@@ -9686,23 +9687,8 @@ void CvCityAI::read(FDataStreamBase* pStream)
 	pStream->Read(NUM_YIELD_TYPES, m_aiEmphasizeYieldCount);
 	pStream->Read(NUM_COMMERCE_TYPES, m_aiEmphasizeCommerceCount);
 	pStream->Read(&m_bForceEmphasizeCulture);
-	// uiFlag 0: saved before the city plot radius existed, with the 21 plots of radius 2 (changed by this mod)
-	// uiFlag < 2: saved before the fourth ring existed, with the 37 plots of radius 3 (changed by this mod)
-	if (uiFlag > 1)
-	{
-		pStream->Read(NUM_MAX_CITY_PLOTS, m_aiBestBuildValue);
-		pStream->Read(NUM_MAX_CITY_PLOTS, (int*)m_aeBestBuild);
-	}
-	else if (uiFlag > 0)
-	{
-		pStream->Read(NUM_RADIUS_3_CITY_PLOTS, m_aiBestBuildValue);
-		pStream->Read(NUM_RADIUS_3_CITY_PLOTS, (int*)m_aeBestBuild);
-	}
-	else
-	{
-		pStream->Read(NUM_DEFAULT_CITY_PLOTS, m_aiBestBuildValue);
-		pStream->Read(NUM_DEFAULT_CITY_PLOTS, (int*)m_aeBestBuild);
-	}
+	pStream->Read(NUM_DEFAULT_CITY_PLOTS, m_aiBestBuildValue);	// changed by Trait Workshop: the plots of the larger radii are in the block of the mod
+	pStream->Read(NUM_DEFAULT_CITY_PLOTS, (int*)m_aeBestBuild);	// changed by Trait Workshop: the plots of the larger radii are in the block of the mod
 	pStream->Read(GC.getNumEmphasizeInfos(), m_pbEmphasize);
 	pStream->Read(NUM_YIELD_TYPES, m_aiSpecialYieldMultiplier);
 	pStream->Read(&m_iCachePlayerClosenessTurn);
@@ -9712,6 +9698,8 @@ void CvCityAI::read(FDataStreamBase* pStream)
 	pStream->Read(&m_iNeededFloatingDefendersCacheTurn);
 	pStream->Read(&m_iWorkersNeeded);
 	pStream->Read(&m_iWorkersHave);
+
+	AI_readTraitWorkshop(pStream);	// added by Trait Workshop: the data of the mod (CvSaveBlocks.cpp)
 }
 
 //
@@ -9721,7 +9709,7 @@ void CvCityAI::write(FDataStreamBase* pStream)
 {
 	CvCity::write(pStream);
 
-	uint uiFlag=2;	// 2: fourth ring of city plots (changed by this mod)
+	uint uiFlag=SAVE_FLAG_TRAIT_WORKSHOP_BLOCK;	// changed by Trait Workshop (BtS: 0)
 	pStream->Write(uiFlag);		// flag for expansion
 
 	pStream->Write(m_iEmphasizeAvoidGrowthCount);
@@ -9735,8 +9723,8 @@ void CvCityAI::write(FDataStreamBase* pStream)
 	pStream->Write(NUM_YIELD_TYPES, m_aiEmphasizeYieldCount);
 	pStream->Write(NUM_COMMERCE_TYPES, m_aiEmphasizeCommerceCount);
 	pStream->Write(m_bForceEmphasizeCulture);
-	pStream->Write(NUM_MAX_CITY_PLOTS, m_aiBestBuildValue);
-	pStream->Write(NUM_MAX_CITY_PLOTS, (int*)m_aeBestBuild);
+	pStream->Write(NUM_DEFAULT_CITY_PLOTS, m_aiBestBuildValue);	// changed by Trait Workshop: the plots of the larger radii are in the block of the mod
+	pStream->Write(NUM_DEFAULT_CITY_PLOTS, (int*)m_aeBestBuild);	// changed by Trait Workshop: the plots of the larger radii are in the block of the mod
 	pStream->Write(GC.getNumEmphasizeInfos(), m_pbEmphasize);
 	pStream->Write(NUM_YIELD_TYPES, m_aiSpecialYieldMultiplier);
 	pStream->Write(m_iCachePlayerClosenessTurn);
@@ -9746,4 +9734,6 @@ void CvCityAI::write(FDataStreamBase* pStream)
 	pStream->Write(m_iNeededFloatingDefendersCacheTurn);
 	pStream->Write(m_iWorkersNeeded);
 	pStream->Write(m_iWorkersHave);
+
+	AI_writeTraitWorkshop(pStream);	// added by Trait Workshop: the data of the mod (CvSaveBlocks.cpp)
 }

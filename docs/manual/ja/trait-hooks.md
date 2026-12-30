@@ -2,6 +2,8 @@
 
 志向は、ゲーム中に何かが起きたときに Python の式を実行できます（フック、`PyOn...`）。また、条件が成り立ったときにプレイヤーへ志向を与えることもできます（`ConditionalFreeTraits`）。この章では、フックと、フックの中で呼べる共通関数（`CvHookUtils.py`）、カウンターと期間つきの志向、条件を説明します。タグはすべて省略できます。スキーマは `CIV4CivilizationsSchema.xml`、志向は `CIV4TraitInfos.xml` にあります。
 
+Python が要らない効果も多くあります。まず [actions.md](actions.md) を見てください。`Actions` はフックと同じ出来事を使え、説明文も自動で出ます。
+
 タグとフックの使い分け: 1 つの文明だけが使う、出来事で 1 回起きる効果（都市の建設・獲得、技術、宣戦、ゲーム開始など）は、フックで書くのが簡単です。ゲーム中ずっと効く数値（産出・戦闘力・維持費・移動力など）、タイルごと・戦闘ごと・産出の計算のたびに呼ばれるもの（Python では重い）、許可を決めるもの、状態を保存するものは、ほかの章のタグにします。
 
 ## フックの仕組み
@@ -28,6 +30,7 @@
 | フック | 呼ばれるとき | 名前 |
 |---|---|---|
 | `PyOnGameStart` | ゲーム開始時に 1 回（開始時の資金とユニットを配ったあと）。シナリオでは呼ばない（シナリオは開始時の配布がない）。開始時に持つ志向だけ（初期の社会制度・技術の `FreeTraits` と、`ConditionalFreeTraits` で与えた志向を含む）。`FoundingVassal` で参加した AI には呼ばない。 | なし |
+| `PyOnTurnStart`（v3） | そのプレイヤーのターンの初め。ユニットが動けるようになり、まだ動いていないとき（AI も）。`PyOnBeginTurn` は都市の処理のときに呼ばれるので、1 人用のゲームでは、人間がターンの終了を押したあとになる。 | なし |
 | `PyOnBeginTurn` | そのプレイヤーのターンの初め。 | なし |
 | `PyOnEndTurn` | そのプレイヤーのターンの終わり（AI も）。 | なし |
 | `PyOnGained` | ゲーム中にその志向を得たとき（`ConditionalFreeTraits` の条件、`FreeTraits`、期間つきの志向、Python）。 | なし |
@@ -92,6 +95,8 @@
 | `PyOnAnarchyStart`, `PyOnAnarchyEnd` | 無政府状態が始まる・終わるとき（社会制度・国教の変更、スパイによるものも）。終わるときは、無政府のあとの黄金時代の処理のあとに呼ぶ。 | なし |
 | `PyOnGoldenAgeStart`, `PyOnGoldenAgeEnd` | 黄金時代が始まった・終わったとき（延長では呼ばない）。 | なし |
 | `PyOnCircumnavigated` | プレイヤーのチームが世界一周を達成したあと（下の補足を参照）。 | `iOrder` |
+| `PyOnFarthestVoyage`（v3） | 自分の船が、首都からの距離の記録を伸ばしたあと（下の補足を参照）。 | `pUnit`, `pPlot`, `iPercent`, `iOldPercent`（前の記録） |
+| `PyOnTimeZones`（v3） | 自分の都市がある時間帯の数が、過去最多になったとき（下の補足を参照）。 | `iZones`, `iOldZones`（前の記録） |
 
 ### 外交と戦争
 
@@ -109,7 +114,30 @@
 ### 一部のフックの補足
 
 - **`PyOnCircumnavigated`:** 世界一周の判定は**チームごと**にしましたが、ゲームのルールは元のままです。移動力 +`CIRCUMNAVIGATE_FREE_MOVES` と通知は 1 番目のチームだけで、2 番目以降のチームは志向のフックの効果だけを得ます（通知もありません）。`iOrder` は 1 番目なら 1、2 番目なら 2 です。プレイヤーごとに呼ばれるので、この志向を持つ 2 人のチームでは 2 回得ます。ゲーム開始時に達成していた世界一周では呼びません。このタグを足す前のセーブで達成済みのゲームでは、誰が 1 番目か分からないので、2 番目以降は起きません。
+- **`PyOnFarthestVoyage`:** 距離は、地図の最大距離（左右がつながる地図では半周分）に対する % です。標準の大きさの地図では、1 タイルが約 1.4% です。記録は、このフックか `OnFarthestVoyage` の Action を持つ志向がある間だけ伸び、首都が移っても残ります。決まった距離で 1 回だけ起こすには `iOldPercent &lt; 25 &lt;= iPercent and startGoldenAge(pPlayer)` のように書くか、[Actions](actions.md) の `iVoyagePercent` を使います。今の記録は `CyPlayer.getFarthestVoyage()` です。
+- **`PyOnTimeZones`:** 時間帯は [TimeZones](trait-cities.md#traitinfotimezonesv3) のタグで決まります。都市を建てたときはすぐに、征服や取引で得た都市は、そのターンの終わりまで持っていれば数えます。都市を建てられる陸のない時間帯は、残りのすべてに都市があるときに、まとめて数に入ります。都市を失っても記録は減りません。
 - **`PyOnPlayerEliminated`:** プレイヤーが最後の都市を占領した相手が滅亡したあと、志向のほかの処理（`TraitGain/bOnElimination`）の後に呼びます。占領した相手の最後の都市がほかの理由（文化による寝返り・取引など）で失われたときも、最後に都市を占領したプレイヤーに呼びます。「完全な征服」のオプションでは、ユニットもすべて失って滅亡したときに呼びます。最後の都市の占領では、先に `PyOnCityAcquired` が呼ばれます（両方に書けば両方の効果が起きます）。
+
+## 式を間違えたとき
+
+XML の Python の式（志向・建物・昇進・技術・社会制度・ユニットのフック、`PyCondition`、呪文）に間違いがあると、ゲームが場所と内容を教えます。
+
+- **画面とイベントログ:** 赤い文字で「XML の式の誤り: TRAIT_EXAMPLE の PyOnCityFounded: NameError: name 'gainGolds' is not defined」のように出ます。項目の `Type`、タグ、間違いの内容の順です。同じ間違いは 1 ゲームに 1 回だけ出ます。
+- **`PythonErr.log`:** 式の全文も書きます。場所は `My Games\Beyond the Sword\Logs` です（日本語版のフォルダ名は `Beyond the Sword(J)`。`CivilizationIV.ini` の `LoggingEnabled = 1` が必要）。
+
+ゲームの開始時とロード時に、すべての式を調べます。文法の間違いと、存在しない名前は、フックが呼ばれる前に分かります。それ以外の間違い（`pPlayer` にないメソッドなど）は、その式が初めて実行されたときに出ます。
+
+| 内容 | よくある原因 |
+|---|---|
+| `SyntaxError: invalid syntax (character 19)` | コンマや括弧が足りない。数字は、式の先頭から数えた文字の位置です。`a if 条件 else b` は使えません（`条件 and a` と書く）。 |
+| `NameError: name 'gainGolds' is not defined` | 関数の名前の間違い。 |
+| `NameError: name 'pCity' is not defined` | そのフックでは使えない名前（上の表を見てください）。 |
+| `AttributeError: ... has no attribute 'changGold'` | `pPlayer.` や `pCity.` の後の名前の間違い。 |
+| `TypeError: gainGold() takes exactly 2 arguments (1 given)` | 引数の数の間違い。 |
+
+`PyCondition` では、項目の名前は、条件を満たしたときに**与える**志向です。
+
+ソースを持っているなら、`tools\check_hooks.py` がゲームを起動せずに同じ間違いと、引数の数、メソッドの名前を調べます（Python 3 が必要。`python -I tools\check_hooks.py`）。
 
 ## 期間つきの志向とカウンター
 
@@ -143,6 +171,7 @@
 | 関数 | 意味 |
 |---|---|
 | `gainGold(pPlayer, iGold)` | 金（負で失う）。 |
+| `gainEspionagePoints(pPlayer, iPoints)`（v3） | 出会っている文明それぞれへの諜報ポイント（負で失う）。 |
 | `gainProduction(pCity, iProduction)` | 都市がいま作っているもの（ユニット・建物・プロジェクト）に生産を足す。作るものがないとき、富などの仕事のとき、`pCity.isNone()` のときは何もしない。 |
 | `gainImprovementProduction(pCity, iProduction)` | 伐採の生産と同じく都市に貯め、次の生産に生産の補正込みで足す（仕事をしている間も残る）。都市の生産の内訳に「施設の転換により」の行が出る。 |
 | `createUnits(pPlayer, 'UNITCLASS_X', iNum, pPlot)` | その文明のそのクラスのユニットを作る。 |
@@ -153,16 +182,27 @@
 | `barbarianTribute(pPlayer, iGoldPerCity)` | `PyOnBeginTurn` 用。蛮族と平和な間、蛮族の都市 1 つ（発見していない都市も）につき金 `iGoldPerCity` を得て、メッセージを出す。蛮族の都市の数を返す。 |
 | `rewardImprovementReplaced(pPlayer, pPlot, eOld, eNew, szNewImprovement, dGoldPercents, dProductions, szGoldMessage, szProductionMessage)` | `PyOnImprovementChanged` 用。施設が `szNewImprovement` に置き換わったら、古い施設ごとの値で、金（`dGoldPercents`: 大商人の交易任務の金の 1/4 に対する %）と、タイルを使う都市への施設の転換の生産（`dProductions`。ゲーム速度で変わる）を与える。テキストキーを渡せばメッセージも出す。(金, 生産) を返す。 |
 | `raiseLabyrinth(pPlayer, bAggressor, iOpenPercent, iGateEdges)` | `PyOnWarDeclared` 用。宣戦されたら国土を迷宮にする（下の節）。壁を作ったら `True`。 |
+| `startCrusade(pTarget, 'VOTE_X', pLeader, szVoteSource, szReligion, bAtWar, bDeclareWar, iTurns, bCheckCooldown, szMessageKey)` | 投票なしで、決議の `Crusade` の効果で `pTarget` への十字軍を始める（`CyPlayer.startCrusade`。[python-api.md](python-api.md)）。必要なのは最初の 2 つだけで、省略すると `pLeader`（プレイヤー）`None`、`szVoteSource`（`'DIPLOVOTE_POPE'`）`None`、`szReligion`（`'RELIGION_ISLAM'`）`None`、`bAtWar` `False`、`bDeclareWar` `True`、`iTurns` -1（決議の値）、`bCheckCooldown` `False`、`szMessageKey` `''`。例: `startCrusade(gc.getPlayer(iVictim), 'VOTE_HOLY_WAR', pPlayer, szReligion = 'RELIGION_ISLAM')`。始まったら `True`。 |
+| `excommunicate(pTarget, 'VOTE_EXCOMMUNICATE', 'DIPLOVOTE_POPE')` | 投票なしで、決議の `Excommunication` の値で `pTarget` を破門する（`CyPlayer.excommunicate`）。 |
+| `setMapWrap(bWrapX, bWrapY, bMeltIce)` | 地図と志向のつながりに足して、地図の端をつなぎ、氷を解かす（`CyMap.setExtraWrap`）。 |
+| `setIndependenceMaster(pPlayer, iPeacePercent, iCityPercent, iEliminatePercent)` | `pPlayer` の今の宗主国を独立戦争の相手にする（`CyPlayer.setIndependenceMaster`。% は省略でき、-1 は志向の値）。属国でなければ `False`。そのあと `pPlayer.declareIndependence()` で戦争が始まる。 |
 | `createConscripts(pPlayer, pCity, iNum)` | その都市で今徴兵できるユニットを `iNum` 体出す。出した数を返す（なければ 0）。 |
 | `createCityConscripts(pPlayer, iMinPopulation)` | 首都と人口 `iMinPopulation` 以上の都市に、徴兵できるユニットを 1 体ずつ出し、本人に数のメッセージを出す。 |
 | `createPartisans(pPlayer, pCity, iNum, iCultureLevel)` | 首都で今徴兵できるユニットを `iNum` 体、都市の隣のタイルにランダムに置く（陸で、通行不能でも都市でもなく、そのプレイヤーと交戦中のユニットがいないタイル。隣に 1 つもなければ 2 タイル先）。文化レベルの段階まで戦闘術を与える（貧弱で戦闘術Ⅰ … 伝説でⅠ～Ⅵ）。本人にメッセージ。首都・徴兵できるユニット・置けるタイルのどれかがなければ何もしない。 |
 | `addBuilding(pCity, 'BUILDINGCLASS_X')` | 持ち主の文明のその建物を与える。 |
 | `addCulture(pCity, iCulture)` | 持ち主の文化（文化範囲のタイルにも）。 |
 | `addPromotion(pUnit, 'PROMOTION_X')` | 昇進を与える。 |
+| `addRandomPromotion(pUnit, ['PROMOTION_X', 'PROMOTION_Y'])`（v3） | 一覧のうち、まだ持っていない昇進を 1 つランダムに与え、持ち主にメッセージを出す。 |
+| `stopTheWorld(pPlayer, iTurns)`（v3） | ほかの全文明と蛮族を `iTurns` ターン（省略すると 1）止める（下の節）。 |
+| `offerReligionErasure(pPlayer, pCity, iGoldPerBuilding, iAnarchyTurns, iAttitude)`（v3） | `PyOnCityAcquired` 用。都市が宗教の聖都なら、その宗教を世界から消すかを選ぶ（下の節）。 |
+| `eraseHolyCityReligions(pPlayer, pCity, iGoldPerBuilding, iAnarchyTurns, iAttitude)`（v3） | 都市が聖都になっている宗教を、聞かずに消す（下の節）。 |
+| `grantNextBonus(pPlayer, eTrait, pCity, ['BONUS_X', 'BONUS_Y'], iNum, iMinCoastalDistance)`（v3） | `PyOnCityFounded` 用。首都と別の陸地の都市か、首都から `iMinCoastalDistance` タイル以上離れた沿岸の都市（0 なら別の陸地だけ）が、一覧の次の資源を `iNum` 個出すようになる。技術も施設も要らない。資源ごとに 1 ゲームに 1 回で、志向のカウンターを使う。 |
 | `healUnit(pUnit, iPercent)` | 最大体力のこの割合だけ回復する。 |
 | `gainExperience(pUnit, iExperience)` | ユニットの経験値 +N。戦闘の経験値ではないので、経験値の補正・大将軍ポイント・上限なし。 |
 | `keepExperienceOnUpgrade(pUnit)` | ユニットを、自分と同じ種類の大将軍が合流したユニットとして扱う。元のゲームはアップグレードのとき、大将軍が合流していないユニットの経験値を `MAX_EXPERIENCE_AFTER_UPGRADE`（10）で切り捨てるが、このユニットは切り捨てられない（アップグレードした後も同じ）。大将軍が合流したユニットと同じく、倒されると「将軍が戦死」のメッセージが出て、戦闘の演出と守るユニットの選択（同じ強さなら合流したユニットが後）も変わる。大将軍の昇進（`PROMOTION_LEADER`）は付けない（必要ならユニットの `FreePromotions` で付ける。元のゲームのその昇進は `iUpgradeDiscount` 100 で、アップグレードが無料になる）。ユニットの `PyOnCreated` から使う。 |
 | `makeCityPlotHills(pCity, 'TERRAIN_PLAINS')` | 都市のタイルをその地形の丘陵にする（`PyOnCityFounded` から。残せない地形の特徴は消す）。 |
+| `addCityBonuses(pCity, ['BONUS_FISH', 'BONUS_CRAB'], iNum, 'IMPROVEMENT_X', iNumImproved)`（v3） | 都市の周りの空いたタイルに、一覧の資源を `iNum` 個湧かせ、最初の `iNumImproved` 個には施設も置く（`PyOnCityFounded` から。施設と個数は省略可）。都市の隣から選び、なければ都市圏のほかのタイル。資源が置ける地形だけで、湖・他国の領土・施設のあるタイルは除く。種類がひと回りするまで同じ資源は出ない。本人にメッセージを出し、湧いた数を返す。 |
+| `summonAtEnemyFleet(pPlayer, eTrait, 'UNITCLASS_X', iTurns, iMaxPerWar, iMinUnits)`（v3） | `PyOnTurnStart` から。ほかの文明が仕掛けてきた戦争の間、自分の領海にいる敵の船の隣に、そのユニットを 1 つ出す。`iTurns` ターンで消え（0 なら残る）、1 つの戦争で `iMaxPerWar` 回まで、同時に 1 つだけ。周りの敵のユニットが（積み荷も入れて）`iMinUnits` より少なければ出ない（省くと 1）。自分と、そばの敵にメッセージが出る（そのあとの 2 つの引数で、テキストキーを変えられる。`''` で出さない）。志向のカウンタを使う。例は [`bAIControl`](promotion.md) の嵐。 |
 | `buildRouteToCapital(pCity, 'ROUTE_ROAD', iMaxDistance)` | 首都から陸路 `iMaxDistance` タイル以内でつながる都市なら、首都までその道を敷く（`PyOnCityFounded` から。技術は問わない）。経路は同じ陸地の、通行不能でなく、持ち主がいないか自チームのタイルだけを通り、`iMaxDistance` タイル以内の経路のうち、労働者の経路のようなコストが最小のものです。同等以上の道があるタイルは 1、ないタイルは地形（または地形の特徴 + 丘陵）の移動コスト × 10、川を渡ると +30、斜めに（川の角で）渡るとさらに +30。同等以上の道があるタイル（鉄道は道路で置き換えない）と都市のタイルはそのまま。道を敷いたタイル数を返す（経路がなければ -1）。 |
 | `startGoldenAge(pPlayer, iPercent = 100)` | 通常の長さのこの割合の黄金時代を始める（ゲーム速度などの補正込み。最低 1 ターン）。進行中なら延びる（`PyOnGoldenAgeStart` は呼ばれない）。偉人を消費した回数に数えないので、次に必要な偉人の数は増えない。 |
 | `extendGoldenAge(pPlayer, eTrait, iTurns)` | 黄金時代のあいだなら `iTurns` ターン延ばす（黄金時代でなければ何もしない）。1 回の黄金時代で延ばす合計は、通常の黄金時代の長さまで。延ばした合計は志向のカウンターに入れるので、`<PyOnGoldenAgeStart>pPlayer.setTraitCounter(eTrait, 0)</PyOnGoldenAgeStart>` で 0 に戻します。延ばしたら本人にメッセージを出し、延ばしたターン数を返す。（都市の偉人はプレイヤーのターンの終わりの、黄金時代の残りを 1 減らす前に生まれるので、画面の残りターンは減らずに同じ数のままになる。） |
@@ -206,8 +246,72 @@
 - **外周:** 外周の辺（他国や無主の陸、水との辺。山岳との辺は除く）にも壁を置き、`iGateEdges` 本に 1 本を門として開けます。0 なら外周に壁を置きません。
 - **壁の効果:** 持ち主と交戦中のチームのユニットは、壁のある辺を、移動でも攻撃でもまたげません。航空ユニットは越えます。斜めの移動も、壁の角をすり抜けられません。
 - **寿命:** 戦争が続く間は残ります。チームがどの文明（蛮族・小文明を除く）とも交戦しなくなると、壁はすべて消えます。持ち主が変わったタイルの壁も消えます。セーブされます。
-- 見えているタイルの壁は、辺の線として地図に出ます。万里の長城の絵にもできます（[labyrinth-walls.md](labyrinth-walls.md)）。持ち主と交戦中の文明にメッセージが出ます（`szMessageKey` で替えられます）。
+- 見えているタイルの壁は、万里の長城の絵か、辺の線として地図に出ます（[labyrinth-walls.md](labyrinth-walls.md)）。持ち主と交戦中の文明にメッセージが出ます（`szMessageKey` で替えられます）。
 - 乱数は `getSorenRandNum` を使うので、マルチプレイでずれません。
+- 説明文は自動では出ないので、志向の `Help` に書きます。
+
+### stopTheWorld（世界を止める）
+
+v3 で足しました。ほかの全文明が `iTurns` ターン（省略すると 1）、無政府状態になり、そのユニットは移動も攻撃もできなくなります。防御と回復はできます。
+
+- **止まるもの:** ほかの全文明と、蛮族のユニット。宗教志向の文明も止まります。
+- **止まらないもの:** 自分のチームと属国。
+- 自分だけが 1 ターン多く動けるのと同じなので、[`iStockPerEra`](improvement-civic.md) のプロジェクトのように、回数を絞って使います。
+- 止まるターンは足し算です。同じターンに 2 回起きると、2 ターン止まります。
+- `PythonText` に `TXT_KEY_ACTION_STOP_THE_WORLD` を書くと、効果が説明文に出ます。
+- メッセージを変えるには、3 番目と 4 番目の引数にテキストキーを書きます（自分・チーム・属国へのものと、止まった文明へのもの。`%d1` はターン数。前者は、`%d2` が交戦中の文明のターン数）。
+- 5 番目の引数（省略すると 1）は、**交戦中の文明**の止まるターンの倍率です。`2` なら、交戦中の文明は `iTurns` の 2 倍止まります。蛮族は `iTurns` のままです。
+- ターン数はゲーム速度で変わりません。変えるには、`iTurns` に `scaleBySpeed(2, 'Anarchy')` のように書きます（`scaleBySpeed(2, 'Anarchy')` は、迅速 1・普通 2・優雅 3・マラソン 4 ターン）。
+
+次の例の 2 つ目の `Action` は、AI のためのものです。`bAtWar` の条件と `iAIValue` を持つので、AI は戦争をしている間だけ、このプロジェクトに価値を付けて作ります。
+
+```xml
+<ProjectInfo>
+	<Type>PROJECT_EXAMPLE_STOP</Type>
+	<PrereqOrTraits>
+		<TraitType>TRAIT_EXAMPLE</TraitType>
+	</PrereqOrTraits>
+	<iMaxGlobalInstances>-1</iMaxGlobalInstances>
+	<iMaxTeamInstances>-1</iMaxTeamInstances>
+	<iStockPerEra>1</iStockPerEra>
+	<iCostGrowthPercent>50</iCostGrowthPercent>
+	<Actions>
+		<Action>
+			<When>OnBuilt</When>
+			<Do>
+				<Python>stopTheWorld(pPlayer)</Python>
+				<PythonText>TXT_KEY_ACTION_STOP_THE_WORLD</PythonText>
+				<Message>NONE</Message>
+			</Do>
+		</Action>
+		<Action>
+			<When>OnBuilt</When>
+			<If>
+				<bAtWar>1</bAtWar>
+			</If>
+			<Do>
+				<Message>TXT_KEY_MISC_WORLD_STOPPED_AT_WAR</Message>
+			</Do>
+			<bHidden>1</bHidden>
+			<iAIValue>100</iAIValue>
+		</Action>
+	</Actions>
+</ProjectInfo>
+```
+
+### offerReligionErasure（宗教を世界から消す）
+
+v3 で足しました（`CvHookReligion.py`）。聖都を占領したとき、その宗教を世界から消せます。人間はポップアップで選び、AI は必ず消します。
+
+```xml
+<PyOnCityAcquired>bConquest and offerReligionErasure(pPlayer, pCity, 10, 1, -3)</PyOnCityAcquired>
+```
+
+- **なくなるもの:** すべての都市の信仰と聖都、その宗教の寺院・僧院・大聖堂・聖堂（建物の `ReligionType`）、宣教師。その宗教の使徒宮殿もなくなります。ほかの世界遺産は残ります。消えた宗教は二度と創始されません。
+- **得るもの:** 壊した建物 1 つにつき `iGoldPerBuilding` の金（ゲーム速度で変わります）。
+- **国教にしていた文明:** 国教を失い、`iAnarchyTurns` ターンの無政府状態になります。消したプレイヤーへの態度が `iAttitude` だけ変わり、元に戻りません。
+- `eraseHolyCityReligions` は、占領のときでなくても、都市が聖都になっている宗教を消します。[`bPrereqHolyCity`](improvement-civic.md) のプロジェクトの `PyOnBuilt` に書くと、すでに持っている聖都の宗教を消すプロジェクトになります。
+- 宗教を 1 つ指定して消すには `eraseReligion(pPlayer, eReligion, iGoldPerBuilding, iAnarchyTurns, iAttitude)` を使います。
 - 説明文は自動では出ないので、志向の `Help` に書きます。
 
 ## 暦による偉人
@@ -267,6 +371,8 @@
 | `bAtWar` | 蛮族・小文明以外のどこかと交戦中（チーム単位）。 |
 | `bAtPeace` | 交戦していない。 |
 | `bDefensiveWar` | 自分のチームに宣戦してきた、蛮族・小文明以外のチームと交戦中。 |
+| `bOutmatched`（v3） | 交戦中の文明の軍事力の合計が、属国を含む自分のチームの軍事力より上（ゲーム情報の画面の軍事力。蛮族・小文明は数えない）。反映は最大 1 ターン遅れる。 |
+| `bInvaded`（v3） | 交戦中の文明の戦える陸のユニットが、自分のチームの領土の陸のタイルにいる（船に乗ったユニットと、蛮族・小文明のユニットは数えない）。反映は最大 1 ターン遅れる。 |
 | `StateReligion` | その宗教が国教。 |
 | `bNoStateReligion` | 国教なし。 |
 | `EraMin`, `EraMax` | そのプレイヤーの今の時代が範囲内。 |
@@ -310,4 +416,6 @@
 
 ## DLL にフックを足すには
 
-DLL を改造して新しいフックを足すときは、次を行います。`CvEnums.h` の `TRAIT_PYHOOK_LIST` の末尾に 1 行。`CvTraitInterface.py` の `HOOK_ARGUMENTS` に 1 行（`pPlayer`・`eTrait` の後の引数の名前）。`CIV4CivilizationsSchema.xml` の `ElementType` と `TraitInfo` の `element`。出来事が起きる場所で `CvPlayer::doTraitPythonHook(eHook)`（引数があるときは `doTraitPythonHook(eHook, CvTraitHookArgs().addCity(pCity).addInt(eX))`。引数は順に足す。都市・ユニット・マップ上の位置・整数）を呼びます。読み込みと名前の表は自動で増えます。
+DLL を改造して新しいフックを足すときは、次を行います。`CvEnums.h` の `TRAIT_PYHOOK_LIST` の末尾に 1 行。`CvTraitInterface.py` の `HOOK_ARGUMENTS` に 1 行（`pPlayer`・`eTrait` の後の引数の名前）。`CIV4CivilizationsSchema.xml` の `ElementType` と `TraitInfo` の `element`。出来事が起きる場所で `CvPlayer::doTraitPythonHook(eHook)`（引数があるときは `doTraitPythonHook(eHook, CvTraitHookArgs().addCity(pCity).addInt(eX))`。引数は順に足す。都市・ユニット・マップ上の位置・整数）を呼びます。読み込みと名前の表は自動で増えます。`CvActions.cpp` の `g_aActionEvents` にも 1 行（とその文章）を足すと、`Actions` でもその出来事を使えます。
+
+ユニットと昇進のフックは `CvUnitEvents.h` の `UNIT_EVENT_LIST` に、建造物・技術・社会制度・宗教・企業・プロジェクト・施設のフックは `CvInfoEvents.cpp` の `g_asz〜EventTags` に足します（[actions.md](actions.md#dll-に足すには)）。そのほかの Info のフックは、`CvHookErrors.py` の `INFO_HOOKS` に 1 行足し（モジュール・Info・タグ・引数の名前）、式を `evalHook` で評価します。

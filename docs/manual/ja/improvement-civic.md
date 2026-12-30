@@ -98,7 +98,7 @@
 - 道路を引けて、交易路や資源もつながります。ほかの判定ではタイルは通れないままなので、都市は建てられず、タイルの産出も 0 のままです。
 - 作る前の山岳には、その施設を作れる労働者だけが入れます。そのため、作れる範囲の山岳は労働者の経路にも使われます。
 - 略奪されると通れなくなります（上にいるユニットは出られます）。完成した施設の上では、昇進の `Movement/ImpassablePlotPassages` のダメージを受けず、移動コストも `iPassageMoveCost` だけになります。
-- **水上の施設（`bWater` 1）にも使えます**（Civ6 のオランダのポルダーのようなもの）。湖と沿岸は `TERRAIN_COAST` です。陸上ユニットがそのタイルを歩け、上陸のペナルティもありません。市民は `isWaterWork` なしで働け、封鎖の影響も受けません。作る前の水上タイルには、作れる労働者が**陸から**だけ入れます（海を歩けないように）。略奪されると、上の陸上ユニットは近くの陸へ移ります。タイルは水のままなので、船も通れます。
+- **水上の施設（`bWater` 1）にも使えます**（Civ6 のオランダのポルダーのようなもの）。湖と沿岸は `TERRAIN_COAST` です。陸上ユニットがそのタイルを歩け、上陸のペナルティもありません。市民は `isWaterWork` なしで働け、封鎖の影響も受けません。作る前の水上タイルには、作れる労働者が**陸から**か、完成したこの種類の施設の上からだけ入れます（海を歩けないように）。湖の中ほどのタイルには、岸から順に作っていきます。AI の労働者も作ります。略奪されると、上の陸上ユニットは近くの陸へ移ります。タイルは水のままなので、船も通れます。
 - 説明文に、これらの行が出ます。
 
 ```xml
@@ -110,6 +110,25 @@
 		<bMakesValid>1</bMakesValid>
 	</TerrainMakesValid>
 </TerrainMakesValids>
+```
+
+### ImprovementInfo/bRequiresLake（v3）
+
+- 値: boolean。
+- 湖のタイルだけに作れる施設です。湖と海の沿岸は同じ地形（`TERRAIN_COAST`）なので、`TerrainMakesValids` では分けられません。
+- `bWater` 1 と、`TerrainMakesValids` の `TERRAIN_COAST` もいっしょに書きます。陸上ユニットが上を歩けるようにするなら、`bMakesPassable` も書きます。
+- 説明文に「湖にだけ作れる」の行が出ます。
+
+```xml
+<bWater>1</bWater>
+<TerrainMakesValids>
+	<TerrainMakesValid>
+		<TerrainType>TERRAIN_COAST</TerrainType>
+		<bMakesValid>1</bMakesValid>
+	</TerrainMakesValid>
+</TerrainMakesValids>
+<bMakesPassable>1</bMakesPassable>
+<bRequiresLake>1</bRequiresLake>
 ```
 
 ### ImprovementInfo/iUniqueChance, PrereqOrTraits, bImpassable
@@ -371,7 +390,7 @@
 - 社会制度の画面では、採用できない社会制度として出ます。ただし、ほかの社会制度を置き換えるもの（`ReplacedCivic`）は画面に出ず、元の社会制度が出ます。技術を得たときの「○○を採用しますか？」のポップアップは、その社会制度には出ません。
 - ゲーム中に志向を得たときは、次のターンの初めに、その区分で採用できる最初の社会制度に、無政府状態なしで変わります（採用できるものがなければそのまま）。ゲーム開始時の社会制度は止められません。
 - 社会制度の説明文に「次の志向を持つと採用できない: …」（ペディアはすべての志向、ゲーム中は自分の志向だけ）、志向の説明文に「採用できない社会制度: 奴隷制」と出ます。
-- v1.0 の、志向の側の `ForbiddenCivics` も v2 では読めます（非推奨。[trait-rules.md](trait-rules.md)）。
+- v1.0 の、志向の側に書く `ForbiddenCivics` は v3 で削除しました。代わりにここに志向を書きます。
 - Python: `CvCivicInfo.getNumDisableTraits()`、`getDisableTraits(i)`。
 
 ```xml
@@ -401,6 +420,10 @@
 <bClosedBorders>1</bClosedBorders>
 <bHiddenTerritory>1</bHiddenTerritory>
 ```
+
+### CivicInfo/FoodProduction（v3）
+
+- 採用している間、余った食料も、ユニット・建物・世界遺産・国家遺産・プロジェクトのうち書いたものの生産に加わります。志向の同名タグと同じ書き方です（[trait-rules.md](trait-rules.md)）。
 
 ## 資源
 
@@ -536,7 +559,7 @@
 ### ProcessInfo/PrereqOrTraits
 
 - 値: `<TraitType>` のリスト。
-- 生産の種類（富・研究など）の固有版です。どれかの志向を持つプレイヤーだけが、都市で選べます（省略で誰でも）。
+- 生産の種類（富・研究など）の固有版です。どれかの志向を持つプレイヤーだけが、都市で選べます（省略で誰でも）。選べない文明でのゲーム中は、技術の説明と技術ツリーに出ません（v3）。
 - `CIV4ProcessInfo.xml` は Warlords(J) のものです（BtS(J) にはありません）。
 - `TechPrereq` を `NONE` にすると、技術なしで選べます（元のゲームは `NONE` を考えていません）。
 - 元のゲームには諜報ポイントの生産がありませんが、`ProductionToCommerceModifiers` の 4 つ目（諜報）に値を書いた生産の種類を足せば、ハンマーを諜報ポイントに変えられます。
@@ -558,6 +581,38 @@
 </ProcessInfo>
 ```
 
+### ProcessInfo/ProductionTransfer（v3）
+
+- 値: `<iPercent>`（整数）、`<TechPercents>`（`<TechPercent>` のリスト。それぞれに `TechType` と `iPercent`）、`<bTradeNetwork>`（boolean）。省略可。
+- 「富」や「研究」のように都市で選ぶ生産で、都市の生産力を**自分のほかの都市へ送ります**。`iPercent` は、送る都市の生産力のうち届く % です。`TechPercents` の技術を得ると、その % に変わります（足し算ではなく、持っている技術の中でいちばん高い値）。続けている都市の生産と送り先は、そのまま引き継がれます。`bTradeNetwork` を 1 にすると、同じ交易網でつながった都市へだけ送れます。
+- 届いた生産力は、受け取る都市の生産の補正（鍛冶場の +25% など）の後に足すので、補正が二重に掛かりません。ユニット・建造物・プロジェクトのどれにも使えます。
+- 富・研究などを作っている都市（この生産をしている都市も）は受け取れません。受け取れる都市が 1 つもなければ、この生産は選べません。
+- **送り先:** プレイヤーがこの生産を選ぶと、送り先の都市を選ぶポップアップが出ます（都市ごとに、作っている物、残りのターン数、受け取り中の量が並びます）。もう一度クリックすると選び直せます。選ばないときや、送り先が受け取れなくなったときは、世界遺産やプロジェクトを作っている都市などへ自動で送ります。AI は毎ターン選び直します。
+- 生産の説明、`TechPercents` の技術の説明、都市の表示の生産の名前（「ルール工業地帯（ベルリンへ）」）、受け取る都市の生産の内訳、固有の生産を持つ志向の説明文に出ます。
+- Python: `CyCity.getProductionTargetID()`・`getReceivedProduction()`、`CyPlayer.getProductionTransferPercent(iProcess)`、`CvProcessInfo.getProductionTransferPercent()`・`getProductionTransferTechPercent(iTech)`・`isProductionTransferTradeNetwork()`。
+
+```xml
+<ProcessInfo>
+	<Type>PROCESS_EXAMPLE_FREIGHT</Type>
+	<TechPrereq>TECH_STEEL</TechPrereq>
+	<ProductionToCommerceModifiers>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+		<iProductionToCommerceModifier>0</iProductionToCommerceModifier>
+	</ProductionToCommerceModifiers>
+	<ProductionTransfer>
+		<iPercent>50</iPercent>
+		<TechPercents>
+			<TechPercent>
+				<TechType>TECH_RAILROAD</TechType>
+				<iPercent>100</iPercent>
+			</TechPercent>
+		</TechPercents>
+		<bTradeNetwork>1</bTradeNetwork>
+	</ProductionTransfer>
+</ProcessInfo>
+```
+
 ### ProjectInfo/PrereqOrTechs, PrereqOrTraits
 
 - 値: `<TechType>` と `<TraitType>` のリスト。
@@ -576,12 +631,35 @@
 </PrereqOrTraits>
 ```
 
+### ProjectInfo/bPrereqHolyCity
+
+- 値: 真偽（v3）。
+- どれかの宗教の聖都だけが作れます。ほかの都市の生産の一覧には出ません。
+- 説明文に「宗教の聖都が必要」と出ます。
+- Python: `CvProjectInfo.isPrereqHolyCity()`。
+
+### ProjectInfo/iStockPerEra
+
+- 値: 整数（v3）。省略すると 0 で、制限はありません。
+- 各プレイヤーが作れる回数が、時代ごとにこの数だけたまります。使わなかった分は次の時代に持ち越します。開始時代の分もあるので、1 なら、古代から始めて古典時代に入ったときに 2 回分です。
+- 残りがなくなると生産の一覧から消え、次の時代に入るとまた出ます。残りが 2 以上なら、複数の都市で同時に作れます。
+- `iMaxTeamInstances` と `iMaxGlobalInstances` は -1 にし、使える文明は `PrereqOrTraits` で絞ります。
+- 説明文に「1つの時代につき1回分たまり、使わなかった分は持ち越す」と出ます。都市の生産の一覧では、残りの回数も出ます。
+- Python: `CvProjectInfo.getStockPerEra()`、`CyPlayer.getProjectStock(eProject)`・`getProjectsCreated(eProject)`（作った数）。
+
+### ProjectInfo/iCostGrowthPercent
+
+- 値: 整数（%。v3）。
+- そのプレイヤーが 1 回作るたびに、次のコストがこの割合だけ増えます（複利）。50 で `iCost` が 200 なら、200・300・450・675…となります。ユニットの同じ名前のタグと同じ計算です。
+- 説明文に「作るたびに生産コストが 50% ずつ増える（複利）」と出ます。
+- Python: `CvProjectInfo.getCostGrowthPercent()`。
+
 ### ProjectInfo/RelocateDirection
 
 - 値: `DIRECTION_NORTH`〜`DIRECTION_NORTHWEST`。省略すると普通のプロジェクトです。
 - 完成すると、作った都市がその方向へ 1 タイル移ります（志向の `RelocateWaterRanges` があれば、水を越えた先の陸へ）。同じ都市のまま座標が変わるので、人口・食料・文化・建造物・定住した偉人などは、すべて残ります。
 - **移れる条件:** 陸のタイルで、見えている敵がいなくて、都市を建てられること（都市間の距離は、志向の `iMinCityRangeChange` も含みます）。満たさない方向は、生産の一覧に出ません。
-- 都市にいた自分のチームのユニットは、一緒に移ります。元の場所は廃墟になりません。
+- 都市にいた自分のチームのユニットは、一緒に移ります。船は、移転先が海に面していなければ、近くの海へ出ます。元の場所は廃墟になりません。
 - 移動を生産している都市を選ぶと、移転先と移転先の都市圏が緑で表示されます。
 - 何度も作れるようにするには `iMaxTeamInstances` と `iMaxGlobalInstances` を -1 にし、使える文明は `PrereqOrTraits` で絞ります。
 - プロジェクトのふつうの処理（完成の通知、チームのプロジェクト数）はありません。志向のフック `PyOnProjectBuilt` は呼びます。
@@ -608,10 +686,8 @@
 |---|---|---|
 | `TechInfo/PyOnDiscovered` | チームが技術を得たとき（研究・交換・小屋など）、チームの各プレイヤーに 1 回、技術の効果の後。ゲーム開始時の技術では呼ばない。 | `pPlayer`, `eTech`, `bFirst`（そのチームが最初に持ったなら 1。元のゲームの `bFirst` かつ持つチームが 1 つだけ。交換では 0） |
 | `CivicInfo/PyOnAdopt`, `PyOnRevoke` | 社会制度を採用した / やめたとき（やめるほうが先）。ゲーム開始時の社会制度では呼ばない。 | `pPlayer`, `eCivic` |
-| `UnitInfo/PyOnCreated` | その種類のユニットが生まれたとき（生産・Python・偉人など）。作る処理の最後。 | `pUnit`, `pPlayer`（持ち主） |
-| `UnitInfo/PyOnDeath` | その種類のユニットが死んだとき（倒された・解散など）。遅延の死では最初の 1 回だけ（まだタイルにいる）。滅びたプレイヤーのユニットでは呼ばない。 | `pUnit`, `pPlayer`, `iKiller`（倒したプレイヤー。なければ -1） |
-
-- アップグレード・贈与・呪文の `ConvertUnit`（新しいユニットを作って変換する。同じユニットが続くとみなします）では、新しいユニットの `PyOnCreated` も古いユニットの `PyOnDeath` も呼びません。
+| `CivicInfo/PyOnBeginTurn` | 採用している間、持ち主のターンごと。 | `pPlayer`, `eCivic` |
+| `UnitInfo` の `PyOnCreated`・`PyOnDeath`・`PyOnMove` など 13 個 | その種類のユニットに出来事が起きたとき。 | [actions.md の表](actions.md#ユニットと昇進の出来事)を参照 |
 
 ```xml
 <PyOnDiscovered>gainGold(pPlayer, 50)</PyOnDiscovered>

@@ -71,7 +71,7 @@ public:
 	int goldenAgeLength();
 	int victoryDelay(int /*VictoryTypes*/ eVictory);
 	int getImprovementUpgradeTime(int /* ImprovementTypes*/ eImprovement);
-	int getImprovementTransformTurns(int /* ImprovementTypes*/ eImprovement);	// added by this mod
+	int getImprovementTransformTurns(int /* ImprovementTypes*/ eImprovement);	// added by Trait Workshop
 	bool canTrainNukes();
 
 	int /* EraTypes */ getCurrentEra();
@@ -141,10 +141,10 @@ public:
 
 	int getAIAutoPlay() const;
 	void setAIAutoPlay(int iNewValue);
-	bool isObserveMode() const;				// added by this mod
-	void startObserveMode();				// added by this mod
-	bool isObserveContinuous() const;		// added by this mod
-	void setObserveContinuous(bool bNewValue);	// added by this mod
+	bool isObserveMode() const;				// added by Trait Workshop
+	void startObserveMode();				// added by Trait Workshop
+	bool isObserveContinuous() const;		// added by Trait Workshop
+	void setObserveContinuous(bool bNewValue);	// added by Trait Workshop
 
 	bool isScoreDirty() const;
 	void setScoreDirty(bool bNewValue);
@@ -201,7 +201,7 @@ public:
 	int getForceCivicCount(int /*CivicTypes*/ eIndex);
 	bool isForceCivic(int /*CivicTypes*/ eIndex);
 	bool isForceCivicOption(int /*CivicOptionTypes*/ eCivicOption);
-	void changeForceCivicCount(int /*CivicTypes*/ eIndex, int iChange);	// added by this mod
+	void changeForceCivicCount(int /*CivicTypes*/ eIndex, int iChange);	// added by Trait Workshop
 
 	int getVoteOutcome(int /*VoteTypes*/ eIndex);
 
@@ -225,7 +225,17 @@ public:
 	void clearHolyCity(int /*ReligionTypes*/ eIndex);
 
 	CyCity* getHeadquarters(int /*CorporationTypes*/ eIndex);
-	bool isCorporationInGame(int /*CorporationTypes*/ eCorporation);	// added by this mod
+	bool isCorporationInGame(int /*CorporationTypes*/ eCorporation);	// added by Trait Workshop
+	// The laws, Law of the votes (added by Trait Workshop)
+	bool isLaw(int /*VoteTypes*/ eVote) const;
+	std::wstring getLawHelp(int /*VoteTypes*/ eVote) const;
+	bool isFreeSeas() const;
+	bool isNoNewWars() const;
+	bool isNoNewVassals() const;
+	bool isNoSpyMissions() const;
+	bool isNoHiddenNationality() const;
+	bool isBuildingInGame(int /*BuildingTypes*/ eBuilding) const;	// added by Trait Workshop
+	bool isVoteSourceInGame(int /*VoteSourceTypes*/ eVoteSource) const;	// added by Trait Workshop
 	void setHeadquarters(int /*CorporationTypes*/ eIndex, CyCity* pNewValue, bool bAnnounce);
 	void clearHeadquarters(int /*CorporationTypes*/ eIndex);
 

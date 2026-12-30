@@ -90,7 +90,7 @@
 - 艦船は、条件がなくても、海に面した都市のときだけ（内陸の都市では動けないため）。
 - 最初の都市も含む。占領や取引で得た都市には付かない。
 - 説明文はユニットごとに 1 行（ユニット名は既定のユニット）。条件があれば行末に付く（「（海に面した都市で）」など。艦船にはいつも付く）。
-- **v1.0 の `bCoastalOnly`（v2 で非推奨）**: v2 でも読めて、`CityCondition` の `bCoastal` として扱う。志向ごとに xml.log に `Deprecated tag: ...` の行が出る。次の版で削除するので、`CityCondition` に書き直す。
+- **v1.0 の `bCoastalOnly` は v3 で削除した**: 代わりに `CityCondition` の `bCoastal` を書く。残っている XML は、ゲームが読み込むときに Schema の検査で失敗する。
 - Python: `CvTraitInfo.getNumCityFoundedUnits()`、`getCityFoundedUnitClass(i)`、`getCityFoundedUnitNum(i)`。v2 で `isCityFoundedUnitCoastalOnly(i)` を削除した。
 
 ```xml
@@ -106,6 +106,39 @@
 		</CityCondition>
 	</CityFoundedUnit>
 </CityFoundedUnits>
+```
+
+### TraitInfo/BuildingEffects/Airlift の Text・Help・Button（v3）
+
+- `Help`（テキストキー）は、名前の下の説明文を差し替える。
+- 型: テキストキーと画像のパス。志向の `iAirlift` で空輸する都市で、空輸のボタンに出す名前とアイコンを変える。空港のある都市は通常の空輸のまま。
+
+### TraitInfo/iDistantCityPlotHelp（v3）
+
+- 型: int（首都からのマス数）。建設できるユニットを選んでタイルにマウスを乗せると、そこに建てた都市が「遠方の都市」（首都と別の陸地か、沿岸で首都からこのマス数以上。`CvHookUtils.isDistantCity` と同じ条件）になるかを表示する。表示だけで、効果はない。`grantNextBonus` などに渡すマス数と同じ値を書く。0（省略）は表示なし。
+
+```xml
+<iDistantCityPlotHelp>10</iDistantCityPlotHelp>
+```
+
+### TraitInfo/CityFoundedTerrains
+
+都市を建設すると、都市のタイルと周りのタイルの地形が変わります（v3）。
+
+- 値: `<iRange>`（都市から何マスまでか。省略すると 1）と、`<CityFoundedTerrain>`（`<TerrainType>` が `<NewTerrainType>` に変わる）のリスト。
+- 丘・森などの特徴・資源・施設は残ります。山と、ほかの文明の領土のタイルは変わりません。陸を水に、水を陸に変えることはできません。
+- 最初の都市も含みます。占領や取引で得た都市では起きません。変わった地形は、あとで元に戻りません。
+- AI は、都市を建てる場所を、変わった後の産出で選びます。
+- Python: `CvTraitInfo.getCityFoundedTerrainRange()`、`getNumCityFoundedTerrains()`、`getCityFoundedTerrainFrom(i)`、`getCityFoundedTerrainTo(i)`。
+
+```xml
+<CityFoundedTerrains>
+	<iRange>1</iRange>
+	<CityFoundedTerrain>
+		<TerrainType>TERRAIN_TUNDRA</TerrainType>
+		<NewTerrainType>TERRAIN_GRASS</NewTerrainType>
+	</CityFoundedTerrain>
+</CityFoundedTerrains>
 ```
 
 ### TraitInfo/RelocateWaterRanges
@@ -136,6 +169,14 @@
 - 占領した都市がすでに反乱中だった場合（奪い合いの最中など）、引き継いだ残りのターンにも、同じ % をかける（「反乱なし」を -100 で書けるように）。奪還では、本体と同じく引き継がない。取引・文化による転向では、そのまま引き継ぐ。
 - 有効になるのは、その志向を持つか、その建物（陳腐化していないもの）をどこかの都市に持つとき。値は足し算。
 - 説明文は、たとえば「占領した都市の反乱期間 -50%」。
+
+### BuildingInfo/iOccupationTimeModifierPerCity（v3）
+
+- 値: 整数（%）。`iOccupationTimeModifier` と同じく、占領した都市の反乱期間を変える。違いは数え方で、その建物（陳腐化していないもの）のある自国の都市**1 つにつき**足す。`iOccupationTimeModifier` は、何都市にあっても 1 回分。
+- 普通の建物に付けて、建てるほど反乱が短くなる文明を作れる。-10 なら、10 都市に建てると反乱なし。
+- 志向の `iOccupationTimeModifier` とも足し合わせる。
+- 説明文は、たとえば「この建造物のある自国の都市1つにつき、占領した都市の反乱期間-10%」。
+- Python: `CvBuildingInfo.getOccupationTimeModifierPerCity()`、合計は `CyPlayer.getOccupationTimeModifier()`。
 
 ### TraitInfo/CultureFlip
 
@@ -184,11 +225,6 @@
 </CityPlotBuildingProductionModifiers>
 ```
 
-### TraitInfo/FormerCapitalBuildingProductionModifiers（v2 で非推奨）
-
-- ほかの文明の首都だった都市での、建物クラスの生産（%）。v2 では [CityEffects](#traitinfocityeffects) の `bFormerCapital` の項目の `BuildingProductionModifiers` に書く（`<FormerCapitalBuildingProductionModifier>` が `<BuildingProductionModifier>` になる）。
-- 古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
-
 ### TraitInfo/iWonderGreatPeopleTurns、iWonderProductionCulturePercent
 
 プレイヤーの都市が、世界遺産を生産で完成させたとき:
@@ -218,15 +254,40 @@
 </NationalWonderMaxChanges>
 ```
 
+### TraitInfo/WonderReplica（v3）
+
+ほかの文明の都市にある世界遺産を、自国にも 1 つずつ建てられるノードです。元のゲームでは、世界遺産は世界に 1 つだけです。
+
+| タグ | 意味 |
+|---|---|
+| `iCostModifier` | 複製の生産コスト（%）。50 なら 1.5 倍。省略すると原本と同じ。 |
+| `bDefeatedOnly` | 1 なら、破った文明の遺産だけ。破った文明とは、自国の属国か、自国がその文明の都市を奪って持っている相手。 |
+
+- 中のタグを書かずに `<WonderReplica/>` だけでも働きます。
+- 原本のある都市を、自分のチームが見つけている必要があります。技術や地形など、ほかの条件は元のゲームのままです。
+- 原本が都市ごとなくなった遺産は建てられません。使徒座聖堂と国連も建てられません。
+- 複製は原本と同じ建物です。無料の技術や黄金時代など、完成したときの効果も起きます。
+- 遺産競争に負けても、その都市を見つけていれば、生産はゴールドにならずに複製として続きます。
+- **AI:** 同じ条件で複製を建てます。
+- 建物の説明に「世界遺産の複製」と出ます。
+- Python: `CvTraitInfo.isWonderReplica()`・`getWonderReplicaCostModifier()`・`isWonderReplicaDefeatedOnly()`、`CyPlayer.canReplicateWonder(eBuildingClass)`・`isWonderReplica(eBuilding)`。
+
+```xml
+<WonderReplica>
+	<iCostModifier>50</iCostModifier>
+	<bDefeatedOnly>1</bDefeatedOnly>
+</WonderReplica>
+```
+
 ## 都市の条件ごとの効果（v2）
 
 ### TraitInfo/CityEffects
 
 - 値: `<CityEffect>` のリスト。各項目は、条件 `<CityCondition>` と効果のタグを持つ。条件を満たす都市にだけ、その項目の効果が出る。
-- `CityCondition`（`iMinPopulation` は整数、ほかは真偽。書いたものをすべて満たす都市。`CityCondition` を書かなければ全都市）:
+- `CityCondition`（`iMinPopulation` と `iMaxPopulation` は整数、ほかは真偽。書いたものをすべて満たす都市。`CityCondition` を書かなければ全都市）:
   - `bCapital`: 首都。
   - `bCoastal`: 海に面した都市（港を建てられるのと同じ判定。小さい湖は入らない）。
-  - `bFreshWater`: 淡水のある都市（川・湖・オアシス）。
+  - `bFreshWater`: 淡水のある都市（川・湖・オアシス。志向の水道と、下の淡水の効果も）。
   - `bRiver`: 川沿いの都市。
   - `bFormerCapital`: ほかの文明の首都だった都市。都市は、最後にその都市を首都にしたプレイヤーを覚える。首都にしたときに記録し、都市の持ち主が変わるとき（征服・取引・文化による寝返り・解放）に、新しい持ち主へ引き継ぐ。記録が今の持ち主以外の都市が対象。占領した首都も、相手が遷都する前の古い首都も入る。自分が遷都で離れた首都は入らない。自分の首都を奪われて取り返したときも入らない。
   - `bHills`: 丘陵の都市。
@@ -234,11 +295,17 @@
   - `bConquered`: 占領した都市。今の持ち主が征服で得た、ほかのプレイヤー（蛮族も）が建てた都市。取引・贈与・文化による寝返りで得た都市は入らない。自分が建てた都市を奪われて取り返したときも入らない。
   - `bStateReligion`: 持ち主の国教が広まっている都市。国教がなければ、どの都市も当てはまらない。
   - `iMinPopulation`: 人口が N 以上の都市（0 は条件なし）。
+  - `iMaxPopulation`（v3）: 人口が N 以下の都市（0 は条件なし）。
 - 効果のタグ（社会制度・建物と同じ名前のものは、効果も同じ）。同じ効果を持つ項目がいくつも当てはまる都市では、値を合計する:
   - `iHappiness`（整数）: 幸福。合計がマイナスなら不満になる。
   - `iHealth`（整数）: 衛生。合計がマイナスなら不衛生になる。
   - `iFreeSpecialist`（整数）: 無償の専門家（種類は自由）。マイナスの値は、建物などで得たほかの無償の専門家を減らす。市民は減らない。
   - `iTradeRoutes`（整数）: 交易路の数。ほかの交易路と合わせて、`MAX_TRADE_ROUTES` が上限。
+  - `bFreshWater`（真偽、v3）: 都市のタイルが淡水になる。淡水の衛生（元のゲームでは +2）が付き、官吏（灌漑を広げる技術）のあとは、都市から上下左右の農場へ灌漑が広がる（丘陵の都市からは広がらない。元のゲームの規則）。川ができるわけではないので、条件の `bRiver`・水車・堤防などには効かない。
+  - `bAddsFreshWater`（真偽、v3）: 都市のタイルに加えて、隣の 8 タイルも淡水になる（オアシスの隣と同じ）。官吏の前でも、そこに農場を作れる。隣のタイルに別の都市があれば、その都市にも淡水の衛生が付く（ほかの文明の都市も）。
+  - `bFreshWater` と `bAddsFreshWater` は、`CityCondition` に `bFreshWater` を書いた項目では働かない。
+  - `iFreeCitizen`（整数、v3）: 無償の市民。人口に含まれずにタイルで働く市民で、食料を消費せず、不満や不衛生の原因にもならない。専門家にはならない。合計が負なら 0 人。
+  - `FreeCitizenPlots`（v3）: `iFreeCitizen` の市民が働けるタイル。`bUnimproved`（真偽。施設のないタイル。水域も入る）と、`Improvements`（`<ImprovementType>` のリスト）のどちらかに当てはまるタイルで働ける。書かなければ、どのタイルでも働ける。いくつもの項目が当てはまる都市では、人数は合計し、働けるタイルはどれかの項目が許すものになる。都市は、無償の市民を一番良いタイルに自動で置く。都市画面では、人口の市民と同じようにタイルのクリックで動かせる。
   - `YieldChanges`（`<iYield>` のリスト）: 都市の産出に足す固定値。建物などの % が掛かる。
   - `CommerceChanges`（`<iCommerce>` のリスト）: 都市の商業に足す固定値。建物などの % が掛かる。
   - `PopulationYieldPercents`（`<iYield>` のリスト）: その都市の人口 1 につき足す産出。単位は 1/100（50 なら人口 2 につき +1）。合計してから切り捨てる。怒っている市民も数える。
@@ -248,14 +315,14 @@
   - `TerrainYieldPercents`: `<TerrainYieldPercent>`（`<TerrainType>` と `<Yields>`）のリスト。単位は 1/100。都市圏にあるその地形のタイル（自国の領土だけ。都市のタイルも数える）1 つにつき、都市の産出に足す（合計してから切り捨て）。タイルそのものの産出は変わらない。ターンの初めと、志向や都市の条件（首都・人口・宗教など）が変わったときに更新される。
   - `BuildingProductionModifiers`: `<BuildingProductionModifier>`（`<BuildingClassType>` と `<iProductionModifier>`）のリスト。建物クラスの生産（%）。
   - `NearbyCityCommerce`: 志向の直下の同名のタグ（[経済](trait-economy.md#traitinfonearbycitycommerce)）と同じ。条件を満たす都市だけが受け取る。
-- そのつど計算するので、既存のセーブにも効き、遷都・都市の獲得・人口や宗教の変化にすぐに従う。
+- そのつど計算するので、既存のセーブにも効き、遷都・都市の獲得・人口や宗教の変化にすぐに従う。淡水は、既存のセーブでは次のターンから効く。
 - 説明文は効果ごとに 1 行で、行末に条件が付く（「（首都で）」「（全都市で）」「（次のすべてに当てはまる都市で: 海に面した都市、川沿いの都市）」）。都市の内訳にも行が出る。
-- **v1.0 の旧タグ（v2 で非推奨）**: 次のタグは v2 でも読めて、読み込むときに `CityEffects` の項目に読み替える。志向ごとに xml.log に `Deprecated tag: ...` の行が出る。次の版で削除するので、`CityEffects` に書き直す。新旧を両方書くと、効果は足される。（[CityFoundedUnits](#traitinfocityfoundedunits) の `bCoastalOnly` も非推奨。）
+- **v1.0 の旧タグ（v3 で削除）**: v2 では次のタグを `CityEffects` の項目に読み替えていたが、v3 では読まず、残っている XML はゲームが読み込むときに Schema の検査で失敗する。`CityEffects` に書く（`<CapitalTerrainYieldPercent>` は `<TerrainYieldPercent>`、`<FormerCapitalBuildingProductionModifier>` は `<BuildingProductionModifier>` になる）。[CityFoundedUnits](#traitinfocityfoundedunits) の `bCoastalOnly` も削除した。
   - `CapitalYieldModifiers`・`CapitalCommerceModifiers`・`CapitalTerrainYieldPercents` → `bCapital` の項目の `YieldModifiers`・`CommerceModifiers`・`TerrainYieldPercents`
   - `FormerCapitalBuildingProductionModifiers` → `bFormerCapital` の項目の `BuildingProductionModifiers`
   - `NearbyCityCommerce` の `bDoubleInCapital` → 同じ `NearbyCityCommerce` を持つ `bCapital` の項目をもう 1 つ
-- v1.0 の `CapitalYieldModifiers`・`CapitalCommerceModifiers` を持つ志向で始めた v1.0 のセーブを v2 で続けると、首都の分が二重になる。新しいゲームで始める。
-- Python: `CvTraitInfo.getNumCityEffects()`、`CyCity.getCityEffectBuildingProductionModifier(eBuilding)`、`getFormerCapitalOwner()`、`isFormerForeignCapital()`。v2 で次を削除した: `CvTraitInfo.getCapitalYieldModifier(i)`、`getCapitalCommerceModifier(i)`、`getCapitalTerrainYieldPercent(iTerrain, iYield)`、`getFormerCapitalBuildingProductionModifier(iBuildingClass)`、`getNearbyCityRange()`、`getNearbyCityCommerce(i)`、`isNearbyCityDoubleInCapital()`、`CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`。
+- v1.0 の `CapitalYieldModifiers`・`CapitalCommerceModifiers` を持つ志向で始めた v1.0 のセーブは、その志向を `CityEffects` に書き直して続けると、首都の分が二重になる。新しいゲームで始める。
+- Python: `CvTraitInfo.getNumCityEffects()`、`CyCity.getCityEffectBuildingProductionModifier(eBuilding)`、`isFreshWaterCity(bAround)`、`getFreeCitizens()`、`getWorkingFreeCitizens()`、`isFreeCitizenPlot(pPlot)`、`getFormerCapitalOwner()`、`isFormerForeignCapital()`。v2 で次を削除した: `CvTraitInfo.getCapitalYieldModifier(i)`、`getCapitalCommerceModifier(i)`、`getCapitalTerrainYieldPercent(iTerrain, iYield)`、`getFormerCapitalBuildingProductionModifier(iBuildingClass)`、`getNearbyCityRange()`、`getNearbyCityCommerce(i)`、`isNearbyCityDoubleInCapital()`、`CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`。
 
 ```xml
 <CityEffects>
@@ -265,6 +332,7 @@
 		</CityCondition>
 		<iHappiness>2</iHappiness>
 		<iTradeRoutes>1</iTradeRoutes>
+		<bFreshWater>1</bFreshWater>
 		<YieldModifiers>
 			<iYield>0</iYield>
 			<iYield>25</iYield>
@@ -289,6 +357,15 @@
 			<iCommerce>0</iCommerce>
 			<iCommerce>50</iCommerce>
 		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<iFreeCitizen>1</iFreeCitizen>
+		<FreeCitizenPlots>
+			<bUnimproved>1</bUnimproved>
+			<Improvements>
+				<ImprovementType>IMPROVEMENT_FARM</ImprovementType>
+			</Improvements>
+		</FreeCitizenPlots>
 	</CityEffect>
 	<CityEffect>
 		<CityCondition>
@@ -316,4 +393,101 @@
 		</BuildingProductionModifiers>
 	</CityEffect>
 </CityEffects>
+```
+
+### TraitInfo/TimeZones（v3）
+
+地図を東西に同じ幅の「時間帯」に分け、自分の都市がある時間帯 1 つにつき、首都の産出を増やします。
+
+| 子要素 | 内容 |
+|---|---|
+| `iNumZones` | 時間帯の数。省略時は 12 |
+| `iSeaZoneLand` | 陸のタイル（山を除く）がこの数より少ない時間帯を「海の時間帯」にする。海の時間帯は、自分の船が一度入れば、都市がなくても、そのあとずっと数える。省略時は 0（海の時間帯なし）。使うときの `iNumZones` は 31 まで |
+| `YieldModifiers` | 時間帯 1 つにつき首都の産出に足す %。`<iYield>` を食料・生産・商業の順に並べる |
+| `CommerceModifiers` | 時間帯 1 つにつき首都の商業に足す %。`<iCommerce>` を金・研究・文化・諜報の順に並べる |
+
+- 同じ時間帯に都市がいくつあっても 1 つと数えます。都市を失うと減り、首都が移ると新しい首都に付きます。
+- 地図の幅で割るので、どの大きさの地図でも時間帯の数は同じです。標準の大きさの地図（幅 84）を 12 に分けると、1 つは 7 タイルです。
+- 志向を持つプレイヤーが開拓者（か、開拓者を乗せた船）を選ぶと、探索済みのタイルに時間帯が縞模様で出ます。自分の都市がない時間帯は黄、数えている時間帯は緑、まだ自分の船が入っていない海の時間帯は青です。タイルの説明にも時間帯の番号が出ます。
+- 決まった数の時間帯に都市を持ったときの効果は、[Actions](actions.md) の `OnTimeZones` と `iTimeZones` で書きます。
+- AI は、自分の都市がない時間帯の候補地を少し優先します。海の時間帯のために船を送ることはありません。
+- Python: `CvTraitInfo.getNumTimeZones()`・`getSeaZoneLand()`・`getTimeZoneYieldModifier(eYield)`・`getTimeZoneCommerceModifier(eCommerce)`、`CyPlayer.getNumTimeZones()`・`getTimeZone(iX)`・`isCityTimeZone(iZone)`・`isSeaTimeZone(iZone)`・`isTimeZoneHeld(iZone)`（その時間帯を数えているか）・`getNumCityTimeZones()`・`getTimeZoneRecord()`
+
+例: 時間帯 1 つにつき首都の生産と商業 +5%。12 の時間帯すべてに都市を持つと、黄金時代が 1 回始まる。
+
+```xml
+<TimeZones>
+	<iNumZones>12</iNumZones>
+	<YieldModifiers>
+		<iYield>0</iYield>
+		<iYield>5</iYield>
+		<iYield>5</iYield>
+	</YieldModifiers>
+</TimeZones>
+<Actions>
+	<Action>
+		<When>OnTimeZones</When>
+		<If>
+			<iTimeZones>12</iTimeZones>
+		</If>
+		<Do>
+			<iGoldenAgePercent>100</iGoldenAgePercent>
+		</Do>
+	</Action>
+</Actions>
+```
+
+### TraitInfo/FoodSharing（v3）
+
+交易網でつながった自分の都市どうしで、毎ターン、余った食料を分け合います。余った食料とは、都市が産出する食料から、市民が食べる分と不衛生の分を引いたもの（都市画面の毎ターンの「+N」）です。
+
+| タグ | 内容 |
+|---|---|
+| `iPercent` | 都市の余った食料のうち、集める割合（%） |
+| `iCappedPercent` | 人口が増えると怒る市民が出る都市の、余った食料のうち、集める割合（%）。省くと `iPercent` と同じ |
+| `iDeliveryBonus` | 届く食料が増える割合（%）。50 なら、10 を送ると 15 届く。省くと 0 |
+
+- まず、食料が足りない都市に、人口の少ない順に渡します。残りは、成長できる都市に、人口の少ない順に、そのターンに成長できる分まで渡します。
+- 食料は、余りの多い都市から取ります。合計は変わりません。端数は切り捨てます。どの都市も受け取れない分は、元の都市に残ります。
+- 「成長できる都市」には、人口が増えると怒る市民が出る都市、「成長を避ける」を選んだ都市、開拓者や労働者を作っている都市は入りません。
+- 反乱中と無政府状態の都市は、出しも受け取りもしません。
+- 都市画面の食料の行と、人口のバーの説明に、受け取る量か送る量が出ます。
+- AI の都市でも自動で働きます。元のゲームでは、AI と市民の自動配置は、人口が増えると怒る市民が出る都市で食料を作るのをやめます。この志向があると、食料を受け取れる都市がほかにある間は、食料を生産力と同じ価値で数えます。
+- Python: `CvTraitInfo.getFoodSharingPercent()`・`getFoodSharingCappedPercent()`・`getFoodSharingDeliveryBonus()`、`CyCity.getSharedFood()`（送るときはマイナス）
+
+```xml
+<FoodSharing>
+	<iPercent>30</iPercent>
+	<iCappedPercent>100</iCappedPercent>
+</FoodSharing>
+```
+
+
+### TraitInfo/SeaCities（v3）
+
+海の文明のための、都市を建てる場所のきまりです。
+
+| タグ | 内容 |
+|---|---|
+| `bFoundInOcean` | 真偽。船に乗った開拓者が、外洋で都市を建てられる。タイルは島になり、周りの外洋は近海に変わる |
+| `IslandTerrain` | 島の地形（`TERRAIN_PLAINS` など）。省くと草原 |
+| `bIslandHills` | 真偽。島を丘陵にする |
+| `bNoInlandCities` | 真偽。海に面していない陸に、都市を建てられない |
+
+- 船が外洋にいるときに、船ではなく開拓者を選ぶと、都市の建設のボタンが出ます。船とほかの積み荷は、できた都市の港に残ります。
+- できるのはふつうの沿岸の都市です。船・灯台・港を作れ、別の大陸の都市として交易路の利益も増えます。島の都市圏はほとんどが海なので、生産力は低くなります。
+- 建てられるのは、陸と隣り合っていない、氷のない外洋です。同じ大陸でなくても、ほかの都市から 2 タイル（`iMinCityRangeChange` で変わる）より離れている必要があります。タイルに資源があれば消えます。
+- `bNoInlandCities` があっても、征服や取引で得た内陸の都市は持てます。海のない地図では働きません。
+- AI は、外洋に出られる船を作れるようになると、自分の都市の近くの外洋にも都市を建てます。
+- 都市を建てたときに周りの海へ資源を湧かせるには、`PyOnCityFounded` で [`addCityBonuses`](trait-hooks.md) を使います。
+- Python: `CvTraitInfo.isFoundInOcean()`・`getIslandTerrain()`・`isIslandHills()`・`isNoInlandCities()`、`CyPlayer.isFoundInOcean()`・`isNoInlandCities()`
+
+```xml
+<SeaCities>
+	<bFoundInOcean>1</bFoundInOcean>
+	<IslandTerrain>TERRAIN_PLAINS</IslandTerrain>
+	<bIslandHills>1</bIslandHills>
+	<bNoInlandCities>1</bNoInlandCities>
+</SeaCities>
+<PyOnCityFounded>addCityBonuses(pCity, ['BONUS_FISH', 'BONUS_CRAB', 'BONUS_CLAM'], 2, 'IMPROVEMENT_FISHING_BOATS', 1)</PyOnCityFounded>
 ```

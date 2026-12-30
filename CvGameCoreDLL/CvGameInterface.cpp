@@ -11,53 +11,6 @@
 #include "CvGameTextMgr.h"
 #include "CvMessageControl.h"
 
-// bFromAdjacentPlot of the builds (added by this mod): the build waiting for the player to pick its plot. Interface only, not
-// synchronized: the picked plot is sent as the iData2 of MISSION_BUILD
-static BuildTypes s_ePickBuild = NO_BUILD;
-
-// Shows the long aqueduct of a city of ePlayer on pCityPlot (Water/LongAqueduct of the traits, added by this mod): the plots on
-// the way are filled, the source has a target. pCityPlot may have no city yet. Without a source in range the plot of the short
-// aqueduct, which has no effect, has a grey box
-static void addAqueductColoredPlots(const CvPlot* pCityPlot, PlayerTypes ePlayer)
-{
-	std::vector<CvPlot*> apPlots;
-	TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
-	CvPlot* pSource = NULL;
-	uint uiI;
-
-	if (GET_PLAYER(ePlayer).getLongAqueductRange() == 0)
-	{
-		return;
-	}
-
-	if (pCityPlot->isCity())
-	{
-		pSource = pCityPlot->getPlotCity()->getAqueductSource();
-	}
-	if (pSource == NULL)
-	{
-		pSource = pCityPlot->getLongAqueductSource(ePlayer, eTeam);
-	}
-
-	if (pSource != NULL)
-	{
-		pCityPlot->getAqueductPlots(pSource, apPlots);
-		for (uiI = 0; uiI < apPlots.size(); uiI++)
-		{
-			gDLL->getEngineIFace()->addColoredPlot(apPlots[uiI]->getX_INLINE(), apPlots[uiI]->getY_INLINE(), NiColorA(0.1f, 0.8f, 1.0f, 0.7f), PLOT_STYLE_BOX_FILL, PLOT_LANDSCAPE_LAYER_BASE);
-		}
-		gDLL->getEngineIFace()->addColoredPlot(pSource->getX_INLINE(), pSource->getY_INLINE(), NiColorA(0.1f, 0.8f, 1.0f, 1.0f), PLOT_STYLE_TARGET, PLOT_LANDSCAPE_LAYER_BASE);
-	}
-	else
-	{
-		pSource = pCityPlot->getShortAqueductPlot();
-		if (pSource != NULL && pSource->isRevealed(eTeam, false))
-		{
-			gDLL->getEngineIFace()->addColoredPlot(pSource->getX_INLINE(), pSource->getY_INLINE(), NiColorA(0.6f, 0.6f, 0.6f, 0.9f), PLOT_STYLE_BOX_OUTLINE, PLOT_LANDSCAPE_LAYER_BASE);
-		}
-	}
-}
-
 void CvGame::updateColoredPlots()
 {
 	PROFILE_FUNC();
@@ -96,33 +49,10 @@ void CvGame::updateColoredPlots()
 		return;
 	}
 
-	// The walls of the labyrinths that have no picture (added by this mod), always shown
+	// The walls of the labyrinths that have no picture (added by Trait Workshop), always shown
 	addLabyrinthColoredPlots();
 
-	// bFromAdjacentPlot of the builds (added by this mod): the plots that can be picked. The build is forgotten when the player
-	// leaves the mode
-	if (s_ePickBuild != NO_BUILD)
-	{
-		if (gDLL->getInterfaceIFace()->getInterfaceMode() != INTERFACEMODE_PYTHON_PICK_PLOT || gDLL->getInterfaceIFace()->getHeadSelectedUnit() == NULL)
-		{
-			s_ePickBuild = NO_BUILD;
-		}
-		else
-		{
-			CvPlot* pGroupPlot = gDLL->getInterfaceIFace()->getHeadSelectedUnit()->plot();
-			for (iDX = -1; iDX <= 1; iDX++)
-			{
-				for (iDY = -1; iDY <= 1; iDY++)
-				{
-					pLoopPlot = plotXY(pGroupPlot->getX_INLINE(), pGroupPlot->getY_INLINE(), iDX, iDY);
-					if (pLoopPlot != NULL && isBuildPickPlot(pLoopPlot))
-					{
-						gDLL->getEngineIFace()->addColoredPlot(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), NiColorA(0.1f, 1.0f, 0.2f, 0.6f), PLOT_STYLE_BOX_FILL, PLOT_LANDSCAPE_LAYER_BASE);
-					}
-				}
-			}
-		}
-	}
+	addBuildPickColoredPlots();	// bFromAdjacentPlot of the builds (added by Trait Workshop)
 
 	// City circles when in Advanced Start
 	if (gDLL->getInterfaceIFace()->isInAdvancedStart())
@@ -179,7 +109,7 @@ void CvGame::updateColoredPlots()
 			{
 				if (pHeadSelectedCity->isWorkingPlot(iI))
 				{
-					pLoopPlot = plotCity(pHeadSelectedCity->getX_INLINE(), pHeadSelectedCity->getY_INLINE(), iI);
+					pLoopPlot = pHeadSelectedCity->getCityIndexPlot(iI);	// changed by Trait Workshop: MapWrap/bUnitsWrapX
 
 					if (pLoopPlot != NULL)
 					{
@@ -190,7 +120,7 @@ void CvGame::updateColoredPlots()
 				}
 			}
 
-			// The destination of a move in production (added by this mod)
+			// The destination of a move in production (added by Trait Workshop)
 			if (pHeadSelectedCity->getOwnerINLINE() == getActivePlayer())
 			{
 				pHeadSelectedCity->showRelocateColoredPlots();
@@ -207,11 +137,11 @@ void CvGame::updateColoredPlots()
 
 				if (pSelectedCity != NULL)
 				{
-					// LongAqueduct of the traits (added by this mod)
+					// LongAqueduct of the traits (added by Trait Workshop)
 					if (pSelectedCity->getOwnerINLINE() == getActivePlayer())
 					{
 						addAqueductColoredPlots(pSelectedCity->plot(), getActivePlayer());
-						pSelectedCity->showRelocateColoredPlots();	// the destination of a move in production (added by this mod)
+						pSelectedCity->showRelocateColoredPlots();	// the destination of a move in production (added by Trait Workshop)
 					}
 
 					pRallyPlot = pSelectedCity->getRallyPlot();
@@ -226,21 +156,13 @@ void CvGame::updateColoredPlots()
 	}
 	else if (pHeadSelectedUnit != NULL)
 	{
-		// LongAqueduct of the traits (added by this mod): a settler shows the aqueduct of a city on the plot under the mouse
-		// (CvGameTextMgr::getPlotHelp asks for the update), or on its own plot
-		if (GET_PLAYER(pHeadSelectedUnit->getOwnerINLINE()).getLongAqueductRange() > 0 && gDLL->getInterfaceIFace()->canSelectionListFound())
-		{
-			pLoopPlot = gDLL->getInterfaceIFace()->getMouseOverPlot();
-			if (pLoopPlot == NULL)
-			{
-				pLoopPlot = pHeadSelectedUnit->plot();
-			}
-			if (pLoopPlot->isRevealed(getActiveTeam(), false) && GET_PLAYER(pHeadSelectedUnit->getOwnerINLINE()).canFound(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE()))
-			{
-				gDLL->getEngineIFace()->addColoredPlot(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), NiColorA(1.0f, 1.0f, 1.0f, 0.8f), PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
-				addAqueductColoredPlots(pLoopPlot, pHeadSelectedUnit->getOwnerINLINE());
-			}
-		}
+		// TimeZones of the traits (added by Trait Workshop): stripes for a settler
+		addTimeZoneColoredPlots(pHeadSelectedUnit);
+
+		// ConditionalCombat/Facing of the promotions (added by Trait Workshop; CvFacing.cpp): the front and the back of the unit
+		addFacingColoredPlots(pHeadSelectedUnit);
+
+		addSettlerAqueductColoredPlots(pHeadSelectedUnit);	// LongAqueduct of the traits (added by Trait Workshop)
 
 		if (gDLL->getGraphicOption(GRAPHICOPTION_CITY_RADIUS))
 		{
@@ -393,8 +315,6 @@ void CvGame::updateColoredPlots()
 
 		if (pHeadSelectedUnit->isBlockading())
 		{
-			int iBlockadeRange = GC.getDefineINT("SHIP_BLOCKADE_RANGE");
-
 			for (int iPlayer = 0; iPlayer < MAX_CIV_PLAYERS; ++iPlayer)
 			{
 				CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
@@ -406,6 +326,8 @@ void CvGame::updateColoredPlots()
 					{
 						if (pLoopUnit->isBlockading())
 						{
+							int iBlockadeRange = pLoopUnit->getRuleValue(TRAIT_RULE_SHIP_BLOCKADE_RANGE);	// RuleChanges of the traits (changed by Trait Workshop)
+
 							for (int i = -iBlockadeRange; i <= iBlockadeRange; ++i)
 							{
 								for (int j = -iBlockadeRange; j <= iBlockadeRange; ++j)
@@ -897,7 +819,7 @@ bool CvGame::selectCity(CvCity* pSelectCity, bool bCtrl, bool bAlt, bool bShift)
 		return false;
 	}
 
-	// Before the exe zooms into the city (added by this mod); CvCity::updateSelectedCity does it for other ways in
+	// Before the exe zooms into the city (added by Trait Workshop); CvCity::updateSelectedCity does it for other ways in
 	pSelectCity->updateCityScreenCamera();
 
 	if (!bShift)
@@ -1027,7 +949,7 @@ void CvGame::selectionListGameNetMessage(int eMessage, int iData2, int iData3, i
 
 	pHeadSelectedUnit = gDLL->getInterfaceIFace()->getHeadSelectedUnit();
 
-	if (pHeadSelectedUnit != NULL)
+	if (pHeadSelectedUnit != NULL && !pHeadSelectedUnit->isAIControl())	// changed by Trait Workshop: no orders to a unit that the AI moves (bAIControl of the promotions)
 	{
 		if (pHeadSelectedUnit->getOwnerINLINE() == getActivePlayer())
 		{
@@ -1180,7 +1102,7 @@ bool CvGame::canHandleAction(int iAction, CvPlot* pPlot, bool bTestVisible, bool
 
 	pHeadSelectedUnit = gDLL->getInterfaceIFace()->getHeadSelectedUnit();
 
-	if (pHeadSelectedUnit != NULL)
+	if (pHeadSelectedUnit != NULL && !pHeadSelectedUnit->isAIControl())	// changed by Trait Workshop: no orders to a unit that the AI moves
 	{
 		if (pHeadSelectedUnit->getOwnerINLINE() == getActivePlayer())
 		{
@@ -1287,11 +1209,13 @@ void CvGame::handleAction(int iAction)
 		gDLL->getInterfaceIFace()->setInterfaceMode((InterfaceModeTypes)GC.getActionInfo(iAction).getInterfaceModeType());
 	}
 
-	// A build with bFromAdjacentPlot (added by this mod): pick the plot first (handleBuildPlotPicked)
+	// A build with bFromAdjacentPlot (added by Trait Workshop): pick the plot first (handleBuildPlotPicked)
 	if (GC.getActionInfo(iAction).getMissionType() == MISSION_BUILD && GC.getBuildInfo((BuildTypes)GC.getActionInfo(iAction).getMissionData()).isFromAdjacentPlot())
 	{
 		s_ePickBuild = (BuildTypes)GC.getActionInfo(iAction).getMissionData();
+		setTurnPick(false);
 		gDLL->getInterfaceIFace()->setInterfaceMode(INTERFACEMODE_PYTHON_PICK_PLOT);
+		gDLL->getInterfaceIFace()->setDirty(ColoredPlots_DIRTY_BIT, true);	// the mode alone does not colour the plots
 	}
 	else if (GC.getActionInfo(iAction).getMissionType() != NO_MISSION)
 	{
@@ -1302,11 +1226,19 @@ void CvGame::handleAction(int iAction)
 	{
 		bSkip = false;
 
-		// LendLease of the traits (added by this mod): only a popup here, as COMMAND_LOAD. The choice is sent as
+		// LendLease of the traits (added by Trait Workshop): only a popup here, as COMMAND_LOAD. The choice is sent as
 		// MOD_NET_MESSAGE_LEND_LEASE (CvDLLButtonPopup)
 		if (GC.getActionInfo(iAction).getCommandType() == COMMAND_LEND_LEASE)
 		{
 			GET_PLAYER(getActivePlayer()).launchLendLeasePopup();
+			bSkip = true;
+		}
+
+		// COMMAND_TURN (added by Trait Workshop; CvFacing.cpp): the player picks a plot first (handleTurnPlotPicked)
+		if (GC.getActionInfo(iAction).getCommandType() == COMMAND_TURN)
+		{
+			s_ePickBuild = NO_BUILD;
+			setTurnPick(true);
 			bSkip = true;
 		}
 
@@ -1996,7 +1928,7 @@ void CvGame::getGlobeLayers(std::vector<CvGlobeLayerData>& aLayers) const
 	kReligion.m_bShouldCitiesZoom = true;
 	aLayers.push_back(kReligion);
 
-	// Regions (added by this mod). The button has the look of the strategy layer, which BtS does not show
+	// Regions (added by Trait Workshop). The button has the look of the strategy layer, which BtS does not show
 	CvGlobeLayerData kRegion(GLOBE_LAYER_REGION);
 	kRegion.m_strName = "REGIONS";
 	kRegion.m_strButtonHelpTag = "TXT_KEY_GLOBELAYER_REGIONS";
@@ -2046,9 +1978,9 @@ void CvGame::startFlyoutMenu(const CvPlot* pPlot, std::vector<CvFlyoutMenuData>&
 		{
 			szBuffer = gDLL->getText("TXT_KEY_CHANGE_PRODUCTION");
 			aFlyoutItems.push_back(CvFlyoutMenuData(NO_FLYOUT, -1, -1, -1, szBuffer));
-			for (int iI = 0; iI < GC.getNumUnitClassInfos(); iI++)
+			for (int iI = 0; iI < GET_PLAYER(pCity->getOwnerINLINE()).getNumTrainableUnits(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 			{
-				UnitTypes eLoopUnit = (UnitTypes) GET_PLAYER(pCity->getOwnerINLINE()).getCivilizationUnit(iI);
+				UnitTypes eLoopUnit = (UnitTypes) GET_PLAYER(pCity->getOwnerINLINE()).getTrainableUnit(iI);
 				if (eLoopUnit != NO_UNIT)
 				{
 					if (pCity->canTrain(eLoopUnit))
@@ -2059,9 +1991,9 @@ void CvGame::startFlyoutMenu(const CvPlot* pPlot, std::vector<CvFlyoutMenuData>&
 				}
 			}
 
-			for (int iI = 0; iI < GC.getNumBuildingClassInfos(); iI++)
+			for (int iI = 0; iI < GET_PLAYER(pCity->getOwnerINLINE()).getNumConstructableBuildings(); iI++)	// changed by Trait Workshop: bStackUniques of the traits
 			{
-				BuildingTypes eLoopBuilding = (BuildingTypes)GET_PLAYER(pCity->getOwnerINLINE()).getCivilizationBuilding(iI);
+				BuildingTypes eLoopBuilding = (BuildingTypes)GET_PLAYER(pCity->getOwnerINLINE()).getConstructableBuilding(iI);
 				if (eLoopBuilding != NO_BUILDING)
 				{
 					if (pCity->canConstruct(eLoopBuilding))
@@ -2327,40 +2259,6 @@ void CvGame::applyFlyoutMenu(const CvFlyoutMenuData& kItem)
 	}
 }
 
-// bFromAdjacentPlot of the builds (added by this mod): pPlot can be picked for the waiting build of the selected group
-bool CvGame::isBuildPickPlot(const CvPlot* pPlot) const
-{
-	CvSelectionGroup* pSelectionList = gDLL->getInterfaceIFace()->getSelectionList();
-
-	if (s_ePickBuild == NO_BUILD || pSelectionList == NULL || pSelectionList->getNumUnits() == 0)
-	{
-		return false;
-	}
-
-	return pSelectionList->canStartMission(MISSION_BUILD, s_ePickBuild, GC.getMapINLINE().plotNumINLINE(pPlot->getX_INLINE(), pPlot->getY_INLINE()), pSelectionList->plot());
-}
-
-// The plot picked in INTERFACEMODE_PYTHON_PICK_PLOT (CvEventReporter::plotPicked): the build waiting for it starts there.
-// False when no build waits (the pick is for Python)
-bool CvGame::handleBuildPlotPicked(CvPlot* pPlot)
-{
-	BuildTypes eBuild = s_ePickBuild;
-
-	if (eBuild == NO_BUILD)
-	{
-		return false;
-	}
-
-	if (pPlot != NULL && isBuildPickPlot(pPlot))
-	{
-		selectionListGameNetMessage(GAMEMESSAGE_PUSH_MISSION, MISSION_BUILD, eBuild, GC.getMapINLINE().plotNumINLINE(pPlot->getX_INLINE(), pPlot->getY_INLINE()), 0, false, gDLL->shiftKey());
-		s_ePickBuild = NO_BUILD;
-		gDLL->getInterfaceIFace()->setInterfaceMode(INTERFACEMODE_SELECTION);
-	}
-
-	return true;
-}
-
 CvPlot* CvGame::getNewHighlightPlot() const
 {
 	CvPlot* pNewPlot = NULL;
@@ -2412,7 +2310,7 @@ ColorTypes CvGame::getPlotHighlightColor(CvPlot* pPlot) const
 				}
 				else if (s_ePickBuild != NO_BUILD)
 				{
-					// bFromAdjacentPlot of the builds (added by this mod)
+					// bFromAdjacentPlot of the builds (added by Trait Workshop)
 					if (!isBuildPickPlot(pPlot))
 					{
 						eColor = NO_COLOR;

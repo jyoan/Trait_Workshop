@@ -42,12 +42,13 @@ class CvCivicsScreen:
 		self.BOTTOM_LINE_WIDTH = 1014
 		self.BOTTOM_LINE_HEIGHT = 60
 
-		# Added by this mod: HEADINGS_BOTTOM and HELP_TOP above are recalculated in updateLayout(),
+		# Added by Trait Workshop: HEADINGS_BOTTOM and HELP_TOP above are recalculated in updateLayout(),
 		# so that the headings have room for the civic option with the most civics
 		self.MIN_ROWS = 5
-		self.MAX_ROWS_HEIGHT = 240		# with more rows than fit here, the rows get closer so that the help text keeps its room
+		self.MAX_ROWS = 8		# a civic option with more civics scrolls, so that the help text keeps its room
 		self.HEADINGS_BOTTOM_MARGIN = 45
-		self.iRowHeight = 2 * self.TEXT_MARGIN
+		self.SCROLL_NAME = "CivicsScreenScroll"
+		self.SCROLL_ROW_HEIGHT = 28
 
 		self.X_EXIT = 994
 		self.Y_EXIT = 726
@@ -72,13 +73,13 @@ class CvCivicsScreen:
 
 		self.iActivePlayer = -1
 
-		# Changed by this mod (civic slots): the civic lists have an entry for each slot of each civic option,
+		# Changed by Trait Workshop (civic slots): the civic lists have an entry for each slot of each civic option,
 		# entry iSlot * NumCivicOptionInfos + iCivicOption (see entry()); slot 0 is the civic of BtS, an empty slot is -1
 		self.m_paeCurrentCivics = []
 		self.m_paeDisplayCivics = []
 		self.m_paeOriginalCivics = []
-		self.m_paeHelpCivics = []		# added by this mod: the civic of the help text of each civic option
-		self.iHoverCivic = -1			# added by this mod: the civic under the cursor, -1 if none
+		self.m_paeHelpCivics = []		# added by Trait Workshop: the civic of the help text of each civic option
+		self.iHoverCivic = -1			# added by Trait Workshop: the civic under the cursor, -1 if none
 
 	def getScreen(self):
 		return CyGInterfaceScreen(self.SCREEN_NAME, CvScreenEnums.CIVICS_SCREEN)
@@ -101,17 +102,17 @@ class CvCivicsScreen:
 		for i in range (gc.getNumCivicOptionInfos()):
 			self.m_paeHelpCivics.append(activePlayer.getCivics(i))
 
-	# Added by this mod (civic slots): the entry of the slot in the civic lists
+	# Added by Trait Workshop (civic slots): the entry of the slot in the civic lists
 	def entry(self, iCivicOption, iSlot):
 		return iSlot * gc.getNumCivicOptionInfos() + iCivicOption
 
-	# Added by this mod (civic slots): how many civics of the civic option the player can adopt (1 while a resolution forces the option)
+	# Added by Trait Workshop (civic slots): how many civics of the civic option the player can adopt (1 while a resolution forces the option)
 	def getNumSlots(self, iCivicOption):
 		if gc.getGame().isForceCivicOption(iCivicOption):
 			return 1
 		return gc.getPlayer(self.iActivePlayer).getNumCivicSlots(iCivicOption)
 
-	# Added by this mod (civic slots): the civics of the civic option in the list
+	# Added by Trait Workshop (civic slots): the civics of the civic option in the list
 	def getOptionCivics(self, paeCivics, iCivicOption):
 		aeCivics = []
 		for iSlot in range(gc.getPlayer(self.iActivePlayer).getMaxCivicSlots()):
@@ -123,7 +124,7 @@ class CvCivicsScreen:
 	def isSelected(self, paeCivics, iCivic):
 		return iCivic in self.getOptionCivics(paeCivics, gc.getCivicInfo(iCivic).getCivicOptionType())
 
-	# Added by this mod (civic slots): a copy of the list after a click on the civic. With one slot the civic replaces
+	# Added by Trait Workshop (civic slots): a copy of the list after a click on the civic. With one slot the civic replaces
 	# the old one. With more slots a click adds the civic to the empty slot, or to the last slot when every slot is
 	# used, and a click on a selected civic takes it away (not the last one)
 	def getClickedCivics(self, paeCivics, iCivic):
@@ -147,7 +148,7 @@ class CvCivicsScreen:
 				paeNew[self.entry(iCivicOption, iSlot)] = -1
 		return paeNew
 
-	# Added by this mod (civic slots): whether a civic option has other civics than in the original list (slot order does not count)
+	# Added by Trait Workshop (civic slots): whether a civic option has other civics than in the original list (slot order does not count)
 	def isOptionChanged(self, paeCivics, iCivicOption):
 		aeNew = self.getOptionCivics(paeCivics, iCivicOption)
 		aeOld = self.getOptionCivics(self.m_paeOriginalCivics, iCivicOption)
@@ -212,7 +213,7 @@ class CvCivicsScreen:
 		for j in range(gc.getNumCivicInfos()):
 
 			if (gc.getCivicInfo(j).getCivicOptionType() == iCivicOption and self.isCivicShown(j)):										
-				screen.setState(self.getCivicsButtonName(j), self.isSelected(self.m_paeCurrentCivics, j))	# civic slots (changed by this mod)
+				screen.setState(self.getCivicsButtonName(j), self.isSelected(self.m_paeCurrentCivics, j))	# civic slots (changed by Trait Workshop)
 							
 				if (self.isSelected(self.m_paeDisplayCivics, j) or self.m_paeHelpCivics[iCivicOption] == j):
 					#screen.setState(self.getCivicsButtonName(j), True)
@@ -233,7 +234,7 @@ class CvCivicsScreen:
 			szAreaID = self.AREA_NAME + str(i)
 			screen = self.getScreen()
 			screen.addPanel(szAreaID, "", "", True, True, fX, fY, self.HEADINGS_WIDTH, self.HEADINGS_BOTTOM - self.HEADINGS_TOP, PanelStyles.PANEL_STYLE_MAIN)
-			# Added by this mod (civic slots): the number of civics the player can adopt after the name, when more than one
+			# Added by Trait Workshop (civic slots): the number of civics the player can adopt after the name, when more than one
 			szHeading = gc.getCivicOptionInfo(i).getDescription().upper()
 			if self.getNumSlots(i) > 1:
 				szHeading += u" (%d)" % self.getNumSlots(i)
@@ -241,24 +242,44 @@ class CvCivicsScreen:
 
 			fY += self.TEXT_MARGIN
 			
+			# Added by Trait Workshop: the civics of a civic option with too many of them are in a panel that scrolls
+			szScrollID = self.SCROLL_NAME + str(i)
+			screen.deleteWidget(szScrollID)
+			bScroll = (self.getNumShownCivics(i) > self.MAX_ROWS)
+			if bScroll:
+				iScrollTop = self.HEADINGS_TOP + 2 * self.TEXT_MARGIN + 6
+				screen.addScrollPanel(szScrollID, u"", fX + 3, iScrollTop, self.HEADINGS_WIDTH - 6, self.HEADINGS_BOTTOM - iScrollTop - 8, PanelStyles.PANEL_STYLE_EXTERNAL)
+				screen.setActivation(szScrollID, ActivationTypes.ACTIVATE_NORMAL)
+			iRow = 0
+
 			for j in range(gc.getNumCivicInfos()):
 				if (gc.getCivicInfo(j).getCivicOptionType() == i):										
+					screen.deleteWidget(self.getCivicsButtonName(j))
+					screen.deleteWidget(self.getCivicsTextName(j))
 					if not self.isCivicShown(j):
-						screen.deleteWidget(self.getCivicsButtonName(j))
-						screen.deleteWidget(self.getCivicsTextName(j))
 						continue
-					fY += self.iRowHeight
-					screen.addCheckBoxGFC(self.getCivicsButtonName(j), gc.getCivicInfo(j).getButton(), ArtFileMgr.getInterfaceArtInfo("BUTTON_HILITE_SQUARE").getPath(), fX + self.BUTTON_SIZE/2, fY, self.BUTTON_SIZE, self.BUTTON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-					# Added by this mod: the name is yellow if the civic gives the player traits (bFavoriteCivic)
+					# Added by Trait Workshop: the name is yellow if the civic gives the player traits (bFavoriteCivic)
 					szCivicName = gc.getCivicInfo(j).getDescription()
+					if bScroll:
+						szCivicName = self.getShortName(szCivicName, self.HEADINGS_WIDTH - 60)
 					if gc.getPlayer(self.iActivePlayer).isFavoriteCivicWithTraits(j):
 						szCivicName = localText.changeTextColor(szCivicName, gc.getInfoTypeForString("COLOR_YELLOW"))
-					screen.setText(self.getCivicsTextName(j), "", szCivicName, CvUtil.FONT_LEFT_JUSTIFY, fX + self.BUTTON_SIZE + self.TEXT_MARGIN, fY, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					szButton = gc.getCivicInfo(j).getButton()
+					szHilite = ArtFileMgr.getInterfaceArtInfo("BUTTON_HILITE_SQUARE").getPath()
+					if bScroll:
+						iY = 2 + iRow * self.SCROLL_ROW_HEIGHT
+						screen.addCheckBoxGFCAt(szScrollID, self.getCivicsButtonName(j), szButton, szHilite, 4, iY, self.BUTTON_SIZE, self.BUTTON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL, False)
+						screen.setTextAt(self.getCivicsTextName(j), szScrollID, szCivicName, CvUtil.FONT_LEFT_JUSTIFY, self.BUTTON_SIZE + 9, iY + 2, -0.1, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+						iRow += 1
+					else:
+						fY += 2 * self.TEXT_MARGIN
+						screen.addCheckBoxGFC(self.getCivicsButtonName(j), szButton, szHilite, fX + self.BUTTON_SIZE/2, fY, self.BUTTON_SIZE, self.BUTTON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
+						screen.setText(self.getCivicsTextName(j), "", szCivicName, CvUtil.FONT_LEFT_JUSTIFY, fX + self.BUTTON_SIZE + self.TEXT_MARGIN, fY, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 			self.drawCivicOptionButtons(i)
 					
 							
-	# Added by this mod: civics that need a trait (PrereqOrTraits) the player does not have, or that another civic
+	# Added by Trait Workshop: civics that need a trait (PrereqOrTraits) the player does not have, or that another civic
 	# replaces for the player (ReplacedCivic), are not listed. Nor is a civic that replaces another one while a trait
 	# forbids it (DisableTraits): the player has the replaced civic in its place.
 	# The civic the player has now is always listed.
@@ -280,21 +301,42 @@ class CvCivicsScreen:
 				return True
 		return False
 
-	# Added by this mod: sets the row height, HEADINGS_BOTTOM and HELP_TOP from the civic option with the most listed civics
+	# Added by Trait Workshop: the number of civics listed for the civic option
+	def getNumShownCivics(self, iCivicOption):
+		iRows = 0
+		for j in range(gc.getNumCivicInfos()):
+			if (gc.getCivicInfo(j).getCivicOptionType() == iCivicOption and self.isCivicShown(j)):
+				iRows += 1
+		return iRows
+
+	# Added by Trait Workshop: the name of a civic in a scrolled list. A name too wide for it is shown as the part in its
+	# parentheses, if it has one, and cut if that is still too wide (the help text has the whole name)
+	def getShortName(self, szName, iWidth):
+		if CyInterface().determineWidth(szName) <= iWidth:
+			return szName
+		for (szOpen, szClose) in ((u"\uff08", u"\uff09"), (u"(", u")")):
+			iOpen = szName.find(szOpen)
+			if iOpen != -1 and szName.endswith(szClose):
+				szName = szName[iOpen + 1:-1]
+				break
+		if CyInterface().determineWidth(szName) > iWidth:
+			while len(szName) > 1 and CyInterface().determineWidth(szName + u"...") > iWidth:
+				szName = szName[:-1]
+			szName += u"..."
+		return szName
+
+	# Added by Trait Workshop: sets HEADINGS_BOTTOM and HELP_TOP from the civic option with the most listed civics, up to
+	# MAX_ROWS (a longer list scrolls)
 	def updateLayout(self):
 		iMaxRows = self.MIN_ROWS
 		for i in range(gc.getNumCivicOptionInfos()):
-			iRows = 0
-			for j in range(gc.getNumCivicInfos()):
-				if (gc.getCivicInfo(j).getCivicOptionType() == i and self.isCivicShown(j)):
-					iRows += 1
-			iMaxRows = max(iMaxRows, iRows)
+			iMaxRows = max(iMaxRows, self.getNumShownCivics(i))
+		iMaxRows = min(iMaxRows, self.MAX_ROWS)
 
-		self.iRowHeight = min(2 * self.TEXT_MARGIN, self.MAX_ROWS_HEIGHT // iMaxRows)
-		self.HEADINGS_BOTTOM = self.HEADINGS_TOP + self.TEXT_MARGIN + self.iRowHeight * iMaxRows + self.HEADINGS_BOTTOM_MARGIN
+		self.HEADINGS_BOTTOM = self.HEADINGS_TOP + self.TEXT_MARGIN + 2 * self.TEXT_MARGIN * iMaxRows + self.HEADINGS_BOTTOM_MARGIN
 		self.HELP_TOP = self.HEADINGS_BOTTOM + self.BIG_BUTTON_SIZE + 6
 
-	# Changed by this mod (civic slots): the display list is what a click on the civic would make (the help text and
+	# Changed by Trait Workshop (civic slots): the display list is what a click on the civic would make (the help text and
 	# the anarchy and upkeep show it); nothing changes for a civic that is selected already
 	def highlight(self, iCivic):
 		iCivicOption = gc.getCivicInfo(iCivic).getCivicOptionType()
@@ -326,7 +368,7 @@ class CvCivicsScreen:
 			
 		iCivicOption = gc.getCivicInfo(iCivic).getCivicOptionType()
 		
-		# Changed by this mod (civic slots): the civic is added, replaces one, or is taken away
+		# Changed by Trait Workshop (civic slots): the civic is added, replaces one, or is taken away
 		self.m_paeCurrentCivics = self.getClickedCivics(self.m_paeCurrentCivics, iCivic)
 		self.m_paeDisplayCivics = self.m_paeCurrentCivics[:]
 		if self.isSelected(self.m_paeCurrentCivics, iCivic):
@@ -349,7 +391,7 @@ class CvCivicsScreen:
 				self.updateAnarchy()
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CURSOR_MOVE_ON) :
 			# Highlight this button
-			# Changed by this mod (civic slots): with more slots the help text depends on the civic under the cursor
+			# Changed by Trait Workshop (civic slots): with more slots the help text depends on the civic under the cursor
 			self.iHoverCivic = inputClass.getID()
 			iCivicOption = gc.getCivicInfo(inputClass.getID()).getCivicOptionType()
 			if self.highlight(inputClass.getID()):
@@ -370,7 +412,7 @@ class CvCivicsScreen:
 		return 0
 
 		
-	# Added by this mod (civic slots): the civics of the help text of the civic option and the line before them.
+	# Added by Trait Workshop (civic slots): the civics of the help text of the civic option and the line before them.
 	# With one slot: the civic of m_paeHelpCivics, as in BtS. With more slots: every selected civic, or only the
 	# civic under the cursor if it is not selected, with a line that says what a click does
 	def getHelpCivics(self, iCivicOption):
@@ -393,13 +435,13 @@ class CvCivicsScreen:
 				szLine = localText.getText("TXT_KEY_CIVICS_SCREEN_CLICK_REPLACE", (gc.getCivicInfo(aeSelected[iNumSlots - 1]).getDescription(), ))
 		return [iHover], szLine
 
-	# Added by this mod (civic slots): the upkeep line of the help text (the first line in BtS)
+	# Added by Trait Workshop (civic slots): the upkeep line of the help text (the first line in BtS)
 	def getUpkeepText(self, iCivic, iCivicOption):
 		if ((gc.getCivicInfo(iCivic).getUpkeep() != -1) and not gc.getPlayer(self.iActivePlayer).isNoCivicUpkeep(iCivicOption)):
 			return gc.getUpkeepInfo(gc.getCivicInfo(iCivic).getUpkeep()).getDescription()
 		return localText.getText("TXT_KEY_CIVICS_SCREEN_NO_UPKEEP", ())
 
-	# Changed by this mod (civic slots): several civics side by side, each with its name, upkeep and effects
+	# Changed by Trait Workshop (civic slots): several civics side by side, each with its name, upkeep and effects
 	def drawHelpText(self, iCivicOption):
 		
 		szPaneID = "CivicsHelpTextBackground" + str(iCivicOption)
@@ -470,7 +512,7 @@ class CvCivicsScreen:
 		bChange = False
 		i = 0
 		while (i  < gc.getNumCivicOptionInfos() and not bChange):
-			if (self.isOptionChanged(self.m_paeCurrentCivics, i)):	# civic slots (changed by this mod)
+			if (self.isOptionChanged(self.m_paeCurrentCivics, i)):	# civic slots (changed by Trait Workshop)
 				bChange = True
 			i += 1		
 		
@@ -505,7 +547,7 @@ class CvCivicsScreen:
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED) :
 			if (activePlayer.canRevolution(0)):
 				messageControl = CyMessageControl()
-				messageControl.sendUpdateCivics(self.m_paeCurrentCivics)	# every civic slot (changed by this mod)
+				messageControl.sendUpdateCivics(self.m_paeCurrentCivics)	# every civic slot (changed by Trait Workshop)
 			screen = self.getScreen()
 			screen.hideScreen()
 
@@ -513,7 +555,7 @@ class CvCivicsScreen:
 	def Cancel(self, inputClass):
 		screen = self.getScreen()
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED) :
-			# Changed by this mod (civic slots): every slot
+			# Changed by Trait Workshop (civic slots): every slot
 			self.m_paeCurrentCivics = self.m_paeOriginalCivics[:]
 			self.m_paeDisplayCivics = self.m_paeOriginalCivics[:]
 			for i in range (gc.getNumCivicOptionInfos()):

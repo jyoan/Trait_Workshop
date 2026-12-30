@@ -64,6 +64,8 @@ A node with four tags.
 - The text shows a line for each reward, for example "+1 gold for each 10 water tiles (sea, lake) revealed in a turn" (if `iPercent` divides 100, "for each N tiles"; otherwise "for each tile +2.5"), and a note about what is not counted, the carry-over, and a link to the concept "Regions".
 - Python: `CvTraitInfo.getNumExplorationRewards()`, `getExplorationRewardPlotType(i)`, `getExplorationRewardCommerceType(i)`, `getExplorationRewardPercent(i)`, `getExplorationRewardPercentFor(ePlotType, eCommerce)`, `CyPlayer.getExploredPlotCount(ePlotType)`.
 
+With `bOverseasByLandmass` (boolean, directly under `TraitInfo`, after `ExplorationRewards`; v3) set to 1, land that is not joined to the capital by land also counts as overseas (Old World) for the exploration rewards. It is meant for maps such as archipelagos, where shallow water joins the islands. Python: `CvTraitInfo.isOverseasByLandmass()`.
+
 ```xml
 <ExplorationRewards>
 	<ExplorationReward>
@@ -179,10 +181,25 @@ A node with tags about your territory. `iEnemyMoveCost` and `EnemyAttrition` are
 | `iRouteMovementModifier` | int (%) | The movement cost (%) of a road or a railroad between two tiles in the territory of your team. -50 makes it twice as fast: in the base game a road lets a unit with 1 move go 2 tiles, with -50 it is 4 tiles. A railroad with 0 cost is not changed. The path finding too. |
 | `PassableTerrains` | list of `<TerrainType>` | Units can enter these impassable tiles in the territory of your team. `TERRAIN_PEAK` is a peak tile. |
 | `PassableFeatures` | list of `<FeatureType>` | The same, for features. |
+| `Wall` (v3) | node | A wall on the land border (see below). It has `iGateEdges` (int): one edge in so many stays open as a gate. 4 when left out, 0 for no gates. |
+| `Occupation` (v3) | node | At war, your units occupy enemy land, which becomes your territory (see below). It has `iKeepTurns` (int): the turns from the peace until the land goes back. When left out it is as long as a peace treaty, 10 (`PEACE_TREATY_LENGTH` of `GlobalDefines.xml`). 0 gives it back at once, -1 never. With `iUnheldTurns` (int) a tile goes back after that many turn ends in a row without a unit of yours on it (never when left out or 0). With `bRetakeOnEnter` (boolean) a tile is retaken as soon as an enemy unit enters it. |
 
 - `PassableTerrains` and `PassableFeatures`: checked in the same order as the base game (peak, feature, terrain). Only for the tiles of the territory of the team, and there is **no damage and no extra movement cost** (the same as `iDamagePercent` 0 of `Movement/ImpassablePlotPassages` of a promotion). All land units can use it (also workers without a unit combat type). The promotion `Movement/ImpassablePlotPassages` lets a unit enter outside the territory too, but with damage.
+- `Wall`: a wall stands on each edge between a land tile of yours and a land tile of another civilization or of nobody, but not next to water or peaks. Units at war with you (barbarians too) can neither move nor attack across it and have to use the gates. Air units fly over it, and all other units pass freely. Each part of your land has at least one gate.
+  - The wall is built anew on the border of the moment each turn. The place of an edge decides whether it is a gate, so the gates stay when the border moves elsewhere.
+  - The wall is drawn as the Great Wall or as lines ([labyrinth-walls.md](labyrinth-walls.md)).
+  - When the player loses the trait, the wall of that moment stays and moves no more. The walls of a tile go when the tile changes its owner.
+  - With several traits, the smallest `iGateEdges` is used.
+- `Occupation`: when a land combat unit ends the turn in the territory of a civilization you are at war with, it occupies the tile. The tile becomes your territory, whatever the culture says, and stays yours when the unit leaves (unless `iUnheldTurns` gives it back).
+  - It is like any other land of yours: your cities can work it, its resource and its road join your trade network, your units heal as in your own territory, and it counts for the domination victory. The cities of the enemy cannot use it.
+  - Tiles that cannot be occupied: cities, water, land of nobody, and tiles with the walls of a labyrinth (`raiseLabyrinth` in `trait-hooks.md`).
+  - The tile goes back to its owner when only enemy combat units of the occupier stand on it at the end of the turn. They do not need the trait.
+  - After a peace the land goes back in `iKeepTurns` turns. If there is war again before that, the count starts anew. An enemy that capitulates and becomes a vassal counts as at peace.
+  - A city you found on occupied land stays yours. If you lose the trait, all the occupied land goes back.
+  - With several traits, the longest `iKeepTurns` is used.
+  - **AI:** an AI with the trait spreads its units over the land of the enemy. An AI without it also takes its own land back.
 - The texts show a line for each, for example "Units of other nations cannot pillage in your territory".
-- Python: `CyPlayer.isNoGlobalWarmingInBorders()`, `CvTraitInfo.isNoGlobalWarmingInBorders()`, `CvTraitInfo.isPassableTerrainInBorders(i)`, `isPassableFeatureInBorders(i)`.
+- Python: `CyPlayer.isNoGlobalWarmingInBorders()`, `CvTraitInfo.isNoGlobalWarmingInBorders()`, `CvTraitInfo.isPassableTerrainInBorders(i)`, `isPassableFeatureInBorders(i)`, `CvTraitInfo.isBorderWall()`, `getBorderWallGateEdges()`, `CyPlayer.getBorderWallGateEdges()` (-1 without such a trait), `CyPlayer.hasBorderWalls()`, `CvTraitInfo.isOccupation()`, `getOccupationKeepTurns()`, `getOccupationUnheldTurns()`, `isOccupationRetakeOnEnter()`, `CyPlot.getOccupier()` (the player that occupies the tile, -1 for none), `CyPlot.getOccupationTurns()`.
 
 ```xml
 <Borders>
@@ -224,11 +241,6 @@ A node with tags about your territory. `iEnemyMoveCost` and `EnemyAttrition` are
 - It is added to the team count of the technology, so the network is computed again at once. Existing saves: start. When teams join by a permanent alliance, the traits of the side that joins are not counted again.
 - The text shows "Terrains that join the trade network: Desert".
 
-### TraitInfo/CapitalTerrainYieldPercents (deprecated in v2)
-
-- Yield of the capital (in 1/100) for each tile of a terrain in its area. In v2, write `TerrainYieldPercents` in a `bCapital` item of [CityEffects](trait-cities.md#traitinfocityeffects) (the same format, with `<TerrainYieldPercent>` for `<CapitalTerrainYieldPercent>`).
-- The old form is still read, with a line in xml.log, and it will be removed in the next release.
-
 ### TraitInfo/TerritoryRoutes
 
 - Value: a list of `<TerritoryRoute>` with `<TerrainType>` and `<RouteType>`.
@@ -244,6 +256,35 @@ A node with tags about your territory. `iEnemyMoveCost` and `EnemyAttrition` are
 		<RouteType>ROUTE_ROAD</RouteType>
 	</TerritoryRoute>
 </TerritoryRoutes>
+```
+
+### TraitInfo/MapWrap
+
+- Value: a node with seven flags, all optional.
+- The edges of the map. On a normal map (a cylinder) the east and west edges are connected for everyone from the start, and the north and south edges are not. On a flat map neither is.
+- `bWrapX`, `bWrapY`: connect the east and west edges, or the north and south edges, **for everyone in the game**. When a new map is made, the traits of the leaders and civilizations that take part decide it. A trait gained during the game connects them while a player who has it is alive. Movement, sight, city tiles, borders, trade routes and distances all cross the edge.
+- `bMeltIce`: while `bWrapX` or `bWrapY` connects an edge during the game, all the ice of the map melts. When the edge is disconnected the ice comes back, and ships that it would shut in move to the open sea.
+- `bUnitsWrapX`, `bUnitsWrapY`: **only the units, borders, city tiles and trade network of this player** cross the east and west edges, or the north and south edges.
+  - What crosses: the movement of the units, attacks and landings across the edge, and the sight of the units. The city tiles and the culture (borders) of the cities of this player. The trade network of this player (roads, railways, coast and sea). The edges look connected on the screen of this player.
+  - The maintenance for the distance to the capital takes the shorter way across the edge.
+  - What does not: trade connections by rivers, the sight of cities, the distance for the profit of trade routes, the continents (colony maintenance), and the range of aircraft.
+  - The units, city tiles, borders and trade network of the other players cannot cross. Their units cannot strike back across the edge.
+  - On a normal map the sea at the north and south edges is all ice. To let ships cross it, give them a promotion that can enter ice (`ImpassablePlotPassages`, [promotion.md](promotion.md)) with `FreePromotionSets` ([trait-military.md](trait-military.md)).
+  - The AI crosses with its ships. Apart from its own city tiles (improvements by workers), its land units usually do not choose targets beyond the edge.
+- `bNoWrapX`, `bNoWrapY`: disconnect the east and west edges, or the north and south edges, **for everyone in the game**. Together with `bUnitsWrapX` and `bUnitsWrapY` they make a world where only the holder can cross the edges.
+  - When a new map is made and a leader who has the trait takes part, the map is made without the connection from the start. For slots with a random leader and for scenarios, the edges are cut when the game starts (a continent that lies across the edge is split). An edge that was cut stays cut, also after the holder dies.
+  - On the first turn a human player who cannot cross is told that the edges of the map are not connected, and by which leader and trait (a message in the event log and a popup with "OK").
+  - A trait with `bWrapX` or `bWrapY` in the same game connects the edges again.
+  - The map does not wrap, so there is no circumnavigation bonus.
+- To change `bWrapX` and `bWrapY` from Python, use `CyMap.setExtraWrap` ([python-api.md](python-api.md)).
+
+```xml
+<MapWrap>
+	<bUnitsWrapX>1</bUnitsWrapX>
+	<bUnitsWrapY>1</bUnitsWrapY>
+	<bNoWrapX>1</bNoWrapX>
+	<bNoWrapY>1</bNoWrapY>
+</MapWrap>
 ```
 
 ## Barbarians
@@ -337,9 +378,9 @@ A node with fourteen tags. `bNoAIBonus` and `bNoCityFlip` work for the whole wor
 
 ### TraitInfo/StartBias/SeaStart
 
-- Value: a node with `ShipUnitClass` (needed; `NONE` is no ship). If it is written, it is on. It is inside the node `StartBias`, which has the other start bias tags (in `building-civ.md`).
+- Value: a node with `ShipUnitClass` (needed; `NONE` is no ship) and the distance of the start from land, `iMinLandDistance` and `iMaxLandDistance` (tiles, 2 and 5 when left out, v3). If it is written, it is on. It is inside the node `StartBias`, which has the other start bias tags (in `building-civ.md`).
 - The player **starts at sea**, and the starting units (including the extra units of the AI by the difficulty) are on a ship of the class `ShipUnitClass`. The ship is the civilization's unit (a unique unit replaces it). A class that is not a ship, or a class that the civilization does not have, is the same as no ship.
-- **Starting position:** after the land starting positions are assigned and adjusted as in the base game, the position is moved to a sea tile. The candidates are tiles that are not a lake, can be passed (no ice), that ships can enter, with no unit, and that are not another starting position. The open ocean is tried first, then the coast, chosen at random. The conditions are loosened in this order: 2 to 5 tiles from land (1 to 5 for coast) and at least `startingPlotRange()` from other starting positions; then 1 to 8 tiles and at least half of that distance; then anywhere. If no ocean or coast tile can be chosen, the player starts on land as usual.
+- **Starting position:** after the land starting positions are assigned and adjusted as in the base game, the position is moved to a sea tile. The candidates are tiles that are not a lake, can be passed (no ice), that ships can enter, with no unit, and that are not another starting position. The open ocean is tried first, then the coast, chosen at random. The conditions are loosened in this order: `iMinLandDistance` to `iMaxLandDistance` tiles from land (from 1 for coast) and at least `startingPlotRange()` from other starting positions; then 1 to `iMaxLandDistance` + 3 tiles and at least half of that distance; then anywhere. If no ocean or coast tile can be chosen, the player starts on land as usual.
 - The land starting position that was assigned first becomes empty, and in the regions it can be a New World where nobody started. The sea starting position belongs to no region. The camera at the start shows the sea position.
 - **Bias:** this player does not use the biases of the civilization and traits, unless the map has no sea (water that is not a lake), in which case the player starts on land and the biases work.
 - **The ship:** all land units are put on the start tile, and as many ships as are needed for the units that can board (`iCargo`, `SpecialCargo`, `DomainCargo`) are made, and the units board. Units that cannot board (a settler on a caravel) stay at sea without a ship (like a unit put in the World Builder; if next to land it can land, and if a declaration of war or a change of borders makes the game check the tile, it is moved to the nearest land). If no unit can board, one ship is still made. The ship's UnitAI is `UNITAI_SETTLER_SEA` if it can carry land units.
@@ -347,7 +388,7 @@ A node with fourteen tags. `bNoAIBonus` and `bNoCityFlip` work for the whole wor
 - **Domination victory:** a player who started at sea and has not yet founded the first city blocks a domination victory like a team that has cities (in the base game it was enough that no other team had a city, so if a human founded a city before the AI landed, he won).
 - The units that boarded have movement points left, so they can land in the first turn.
 - **Does not work:** with Advanced Start (`GAMEOPTION_ADVANCED_START`), and in a scenario where the starting positions are decided (a World Builder map that includes the players). Only the traits of the leader and the civilization count (traits that are gained by `TraitGain/RandomBasic` or `ConditionalFreeTraits` come after the starting units). With several traits, the ship of the trait with the lowest number is used.
-- Python: `CvTraitInfo.isSeaStart()`, `getSeaStartUnitClass()`.
+- Python: `CvTraitInfo.isSeaStart()`, `getSeaStartUnitClass()`, `getSeaStartMinLandDistance()`, `getSeaStartMaxLandDistance()`.
 
 ```xml
 <StartBias>

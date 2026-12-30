@@ -37,6 +37,22 @@ The experience is not from a combat, so it is not changed by modifiers and does 
 </FreeXP>
 ```
 
+### PromotionInfo/BarbarianExperience
+
+Experience from the fights with barbarians and animals. It depends on the promotions of the unit that gets the experience.
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `bNoCap` (v3) | bool | The experience from fights with barbarians and animals has no limit. In the base game it stops growing when the unit has 10 experience points against barbarians, or 5 against animals. |
+| `bGreatGeneral` (v3) | bool | The experience from fights with barbarians and animals also counts for great general points. In the base game it does not. It works without `bNoCap` too. |
+
+```xml
+<BarbarianExperience>
+	<bNoCap>1</bNoCap>
+	<bGreatGeneral>1</bGreatGeneral>
+</BarbarianExperience>
+```
+
 ## Results of a combat
 
 A combat here is a normal attack or defense. Air combat, interception, bombardment, collateral damage and nuclear weapons are not included. A **victory** is when the opponent is killed and the unit survives (a unit that destroys itself is not a winner; a withdrawal has no winner). The tags are checked with the promotions that the unit had **during** the combat.
@@ -52,6 +68,7 @@ The results happen in this order: promotions of victory, gold, treasury, healing
 | `Apply` | `<PromotionType>` | After a combat, the opponent that survived gets this promotion (even if the unit with this promotion was killed). |
 | `iApplyChance` | int (%) | The chance of `Apply`. Default 100. |
 | `iStealChance` | int (%) | When the unit wins, with this chance (summed over promotions) it gets one promotion that the opponent had in the combat and the unit does not have, chosen at random. |
+| `iStealCount` | int | When the unit wins, it takes up to this many promotions that the opponent had in the combat and the unit does not have (summed over promotions; -1 in any of them takes all). Promotions that its unit combat type cannot choose are given too. Each line is taken in its order (Combat I before Combat II). Not the promotions of great generals or status promotions, and nothing from animals. |
 
 - Promotions that are removed by combat (`Expire/bByCombat`) are removed before the effects of victory are given, and a promotion that is given by a victory does not disappear in the same combat.
 - It is not checked whether the unit can have the promotion.
@@ -78,6 +95,11 @@ All the values are summed over the promotions of the winner, and they work for b
 | `iGoldStealMax` | int | The most gold that `iGoldStealPercent` takes. 0 is no limit. |
 | `iHealPercent` | int (%) | The damage that the winner heals after a victory. |
 | `iCapturePercent` | int (%) | The chance that a new unit of the same kind as the killed unit appears on the tile of the winner. |
+| `iBarbarianCapturePercent` (v3) | int (%) | Added to `iCapturePercent` when the killed unit is a barbarian. Animals are not captured. |
+| `CapturePrereqTech` (v3) | technology | The `iCapturePercent` of this promotion only works once the owner's team has this technology. `iBarbarianCapturePercent` does not depend on it. |
+| `CostCommercePercents` | `<iCommerce>` for gold, research, culture and espionage, in this order | The winner gets this percent of the production cost of the killed unit's type (multiplied by the `iTrainPercent` of the game speed) as that commerce. Gold goes to the treasury, research to the current research, culture to the capital, and espionage to the points against the killed unit's civilization (lost against barbarians). Units that cannot be built (animals) give nothing. |
+| `iExperiencePercent` | int (%) | The winner gets this percent of the experience of the killed unit. |
+| `bUpgradeToLoser` | 0/1 | If the unit class of the killed unit is anywhere further along the upgrade line of the winner, the winner becomes the unit of its own civilization for that class. No gold, techs or resources are needed, and the turn does not end. Promotions, experience, damage and moves are kept. |
 
 - A captured unit does not take the promotions or the experience of the killed unit, but gets the promotions that any new unit gets. It cannot move in that turn.
 - Nothing is captured when the killed unit is an animal, when the domains are different (land and sea), when a land unit won from the water (an attack from a ship), or when the winner is a barbarian.
@@ -278,6 +300,25 @@ When a ship with this promotion is lost, the units aboard do not die: they wash 
 - The AI chooses at random as in the base game. If the Python function `doGoody` handles the village, the base game rule applies.
 - If the game is saved with the window open and loaded again, the reward is lost.
 
+### PromotionInfo/bAIControl (v3)
+
+- Value: boolean. Default false.
+- The AI moves a unit with this promotion, also for a human player. You can select it and look at it, but not give it orders or group it with other units. The end of the turn does not wait for it.
+- It attacks enemies near it (with a chance of 20% or more), or patrols when there are none.
+- **Storms**: give a `bOnlyDefensive` unit a [spell](spell.md) that damages the units around it (`iDamage`, `iRange`, `bAllowAI`; the prerequisite is the unit, its unit class or its promotion). It then follows the enemies instead of attacking them, and casts the spell at the end of each turn. Ships with a cargo come first. With a high strength it cannot be beaten and blocks its tile.
+- Your own units on the tile of the storm are defended by the storm.
+- Give the promotion with `FreePromotions` of the unit. To make the storm appear beside an enemy fleet, use [`summonAtEnemyFleet`](trait-hooks.md) in `PyOnTurnStart` of a trait.
+- Python: `CvPromotionInfo.isAIControl()`, `CyUnit.isAIControl()`
+
+```xml
+<PromotionInfo>
+	<Type>PROMOTION_STORM</Type>
+	<Description>TXT_KEY_PROMOTION_STORM</Description>
+	<bAIControl>1</bAIControl>
+	<Button>...</Button>
+</PromotionInfo>
+```
+
 ### PromotionInfo/bForcedLabor
 
 - Value: boolean. Default false.
@@ -368,22 +409,21 @@ The same node and the same tags exist in `UnitInfo` (`CIV4UnitInfos.xml`). The n
 </Construction>
 ```
 
-## Python hooks
+## Actions and Python hooks (v3)
 
-A promotion can run a Python expression at these times. The expression is evaluated by `EntryPoints\CvHookInterface.py`; the top of that file lists, for each hook, when it is called, the names that can be used, samples and rules. The common functions are in `CvHookUtils.py` (`gainGold`, `createUnits`, `addPromotion`, `healUnit`, `addCulture`, `isOnFeature` and others; the trait and spell hooks use them too).
+A promotion can do something when an event happens to its unit (a combat is won, the unit moves one tile, finishes an improvement, pillages, gains a promotion and so on: 11 events). Most effects need no Python: write them as `PromotionInfo/Actions` in the XML. The tables of the events, the conditions and the effects, and examples, are in [actions.md](actions.md).
 
-| Tag | Called |
-|---|---|
-| `PyOnCombatWin` | When the unit wins a normal combat (not an air strike, bombardment or interception). |
-| `PyOnCombatLoss` | When the unit loses a normal combat (just before it disappears). |
-| `PyOnBeginTurn` | At the start of each turn of the owner, after healing (before `FreeXP`). |
+When an Action is not enough, use the Python hook of the same event. The expression is evaluated by `EntryPoints\CvHookInterface.py`; the top of that file lists, for each hook, when it is called, the names that can be used, samples and rules. The common functions are in `CvHookUtils.py` (`gainGold`, `createUnits`, `addPromotion`, `healUnit`, `addCulture`, `isOnFeature` and others; the trait and spell hooks use them too).
 
-- A withdrawal is neither a win nor a loss.
+The tags are `PyOnCreated`, `PyOnDeath`, `PyOnCombatWin`, `PyOnCombatLoss`, `PyOnWithdraw`, `PyOnBeginTurn`, `PyOnMove`, `PyOnImprovementBuilt`, `PyOnPillage`, `PyOnCityCaptured`, `PyOnPromoted`, `PyOnSpreadReligion` and `PyOnSpreadCorporation`. When each one is called and the names it can use are in [the table of actions.md](actions.md#the-events-of-units-and-promotions).
+
+- A withdrawal is neither a win nor a loss (`PyOnWithdraw`).
+- `PyOnMove` is called at every step, so keep it light.
 - The promotions that the unit had **during** the combat are used, so a promotion that is removed by the combat is called too.
-- Names: `pUnit`, `pPlayer` (the owner), `ePromotion`; in a combat also `pOpponent`.
+- Names in every hook: `pUnit`, `pPlayer` (the owner), `ePromotion`.
 - In a combat hook, do not remove or heal `pUnit` or `pOpponent`. To remove a unit, use the delayed `pUnit.kill(True, -1)`.
 - The hooks are not called in the World Builder.
-- The text of a hook is not shown automatically; write it in the `Help` of the promotion.
+- The text of a hook is not shown automatically; write it in the `Help` of the promotion (the text of `Actions` is automatic).
 
 ```xml
 <PyOnCombatWin>gainGold(pPlayer, 5)</PyOnCombatWin>

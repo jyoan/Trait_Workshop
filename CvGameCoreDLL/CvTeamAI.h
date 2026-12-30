@@ -63,9 +63,14 @@ public:
 	int AI_getMemoryCount(TeamTypes eTeam, MemoryTypes eMemory) const;
 
 	int AI_chooseElection(const VoteSelectionData& kVoteSelectionData) const;
+	int AI_lawProposalValue(const VoteSelectionSubData& kData, VoteSourceTypes eVoteSource) const;	// added by Trait Workshop (CvLaws.cpp)
 
 	int AI_startWarVal(TeamTypes eTeam, bool bIgnoreCloseness = false) const;
-	void AI_announceWarPlan(TeamTypes eTarget);	// added by this mod
+	// JustWar of the traits (added by Trait Workshop, CvJustWar.cpp)
+	int AI_countJustWarCauses(TeamTypes eTeam) const;
+	int AI_justWarValue(TeamTypes eTeam, int iValue) const;
+	int AI_justWarPrice(TeamTypes eTeam, int iValue) const;
+	void AI_announceWarPlan(TeamTypes eTarget);	// added by Trait Workshop
 	int AI_endWarVal(TeamTypes eTeam) const;
 
 	int AI_techTradeVal(TechTypes eTech, TeamTypes eTeam) const;
@@ -75,10 +80,11 @@ public:
 	DenialTypes AI_mapTrade(TeamTypes eTeam) const;
 
 	int AI_vassalTradeVal(TeamTypes eTeam) const;
-	DenialTypes AI_vassalTrade(TeamTypes eTeam) const;
+	DenialTypes AI_vassalTrade(TeamTypes eTeam, int iPowerMultiplier = 100, bool bSubmission = false) const;	// iPowerMultiplier and bSubmission: Submission of the traits (added by Trait Workshop)
 
 	int AI_surrenderTradeVal(TeamTypes eTeam) const;
-	DenialTypes AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier = 100) const;
+	DenialTypes AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier = 100, bool bSubmission = false) const;	// bSubmission: in peace, Submission of the traits (added by Trait Workshop)
+	DenialTypes AI_multipleMastersTrade(TeamTypes eMaster) const;	// added by Trait Workshop: MultipleMasters of the traits (CvMultipleMasters.cpp)
 
 	int AI_makePeaceTradeVal(TeamTypes ePeaceTeam, TeamTypes eTeam) const;
 	DenialTypes AI_makePeaceTrade(TeamTypes ePeaceTeam, TeamTypes eTeam) const;
@@ -91,6 +97,12 @@ public:
 
 	int AI_defensivePactTradeVal(TeamTypes eTeam) const;
 	DenialTypes AI_defensivePactTrade(TeamTypes eTeam) const;
+
+	// iNonAggressionTurns and ProvokeWar of the traits (added by Trait Workshop, CvWarDiplomacy.cpp)
+	int AI_nonAggressionTradeVal(TeamTypes eTeam) const;
+	DenialTypes AI_nonAggressionTrade(TeamTypes eTeam) const;
+	bool AI_isNonAggressionWanted(TeamTypes eTeam) const;
+	bool AI_provokeWar(TeamTypes eTeam);
 
 	DenialTypes AI_permanentAllianceTrade(TeamTypes eTeam) const;
 
@@ -191,7 +203,8 @@ protected:
 
 	void AI_doCounter();
 	void AI_doWar();
-	void AI_doIndependenceWar();	// added by this mod
+	void AI_doIndependenceWar();	// added by Trait Workshop
+	void AI_doSubmission();	// added by Trait Workshop: Submission of the traits (CvWarDiplomacy.cpp)
 
 
 	// added so under cheat mode we can call protected functions for testing

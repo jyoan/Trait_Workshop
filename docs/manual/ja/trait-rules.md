@@ -4,19 +4,7 @@
 
 ## 社会制度
 
-### TraitInfo/ForbiddenCivics（v2 で非推奨）
-
-- 値: `<CivicType>` のリスト。省略可。
-- **v2 では、禁止される社会制度の側に志向を書きます**（社会制度の [DisableTraits](improvement-civic.md#civicinfodisabletraits)）。この旧タグも v2 では読めて、書かれた社会制度の `DisableTraits` にこの志向を書いたのと同じになります。志向ごとに xml.log に `Deprecated tag: ForbiddenCivics of ...` の行が出ます。次の版で削除します。
-- この志向を持つプレイヤーは、書かれた社会制度を採用できません。社会制度の分野を 1 つに固定したいときは、その分野の残りの社会制度をすべて書きます。
-- 効果と説明文は `DisableTraits` と同じです。
-
-```xml
-<!-- v1.0 -->
-<ForbiddenCivics>
-	<CivicType>CIVIC_SLAVERY</CivicType>
-</ForbiddenCivics>
-```
+社会制度を禁止する志向は、禁止される社会制度の側に書きます（社会制度の [DisableTraits](improvement-civic.md#civicinfodisabletraits)）。v1.0 の、志向の側に書く `ForbiddenCivics` は v3 で削除しました。
 
 ### TraitInfo/NoAnarchyCivics
 
@@ -68,6 +56,70 @@
 </CivicRules>
 ```
 
+### TraitInfo/RuleChanges（v3）
+
+- 値: `RuleChange` のリスト。それぞれ、定数の名前 `DefineName` と、足す数 `iChange`（マイナスも可）を持つ。
+- `GlobalDefines.xml` の定数は、元のゲームでは全文明に共通です。このノードは、志向を持つプレイヤーの値だけを変えます。ほかの文明の値は変わりません。
+- 全文明の値を変えたいときは、`GlobalDefines.xml` を書き換えます。志向はその値に足し引きします。
+- 複数の志向が同じ定数を変えるときは、合計します。結果は、下の表の範囲に収まります。
+- 変えられるのは、次の 30 個です。
+
+| 定数 | 元の値 | 範囲 | 意味 |
+|---|---|---|---|
+| `CITY_HEAL_RATE` | 20 | 0〜100 | 都市でのユニットの回復（%）。 |
+| `FRIENDLY_HEAL_RATE` | 15 | 0〜100 | 自国・同じチーム・属国などの領土での回復（%）。 |
+| `NEUTRAL_HEAL_RATE` | 10 | 0〜100 | 中立の土地での回復（%）。 |
+| `ENEMY_HEAL_RATE` | 5 | 0〜100 | 敵の領土での回復（%）。 |
+| `MAX_FORTIFY_TURNS` | 5 | 0〜100 | 守りを固めたボーナスが増え続けるターン数。スパイが都市で待つ割引のターン数も同じ。 |
+| `FORTIFY_MODIFIER_PER_TURN` | 5 | 0〜100 | 守りを固めたボーナスの、1 ターンごとの増え方（%）。 |
+| `RIVER_ATTACK_MODIFIER` | -25 | -100〜100 | 川を渡って攻撃するときの修正（%）。プラスにすると、川越しの攻撃が有利になる。 |
+| `AMPHIB_ATTACK_MODIFIER` | -50 | -100〜100 | 船の上から陸を攻撃するときの修正（%）。 |
+| `MAX_WITHDRAWAL_PROBABILITY` | 90 | 0〜100 | 昇進で上げられる退却のチャンスの上限（%）。 |
+| `MAX_EXPERIENCE_PER_COMBAT` | 10 | 1〜1000 | 1 回の戦闘で得られる経験値の上限。 |
+| `WARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT` | 0 | 0〜50 | 大将軍が同じマスのユニットに与える経験値の、2 体目からの 1 体ごとの増え方（%）。合計で +50% まで。元のゲームは 0。 |
+| `SHIP_BLOCKADE_RANGE` | 3 | 1〜10 | 船の海上封鎖が届くマス数。 |
+| `MAX_CITY_DEFENSE_DAMAGE` | 100 | 0〜100 | 自国の都市の防御が、砲撃で失われる割合の上限（%）。0 なら砲撃されない。 |
+| `CITY_DEFENSE_DAMAGE_HEAL_RATE` | 5 | 0〜100 | 砲撃された自国の都市の防御の、1 ターンごとの回復（%）。 |
+| `GREAT_PEOPLE_THRESHOLD_INCREASE` | 50 | 0〜1000 | 偉人が 1 人生まれるごとに、次に必要なポイントが増える割合（%）のうち、自分の分。チームの分（+50%）は別に足され、この定数では変わらない。志向を持つ前に増えた分は変わらない。 |
+| `GREAT_GENERALS_THRESHOLD` | 30 | 1〜10000 | 大将軍の誕生に必要な経験ポイントの基本値（ゲーム速度などの補正の前）。 |
+| `GREAT_GENERALS_THRESHOLD_INCREASE` | 50 | 0〜1000 | 大将軍が 1 人生まれるごとに、次に必要な経験ポイントが増える割合（%）のうち、自分の分。チームの分（+50%）は別に足され、この定数では変わらない。すでに増えた分は変わらない。 |
+| `GOLDEN_AGE_UNITS_MULTIPLIER` | 1 | 0〜100 | 偉人で黄金時代を起こすたびに、次に必要な偉人が増える人数。0 ならいつも 1 人で起こせる。 |
+| `FOOD_CONSUMPTION_PER_POPULATION` | 2 | 1〜10 | 市民 1 人が食べる食料。 |
+| `CITY_GROWTH_MULTIPLIER` | 2 | 0〜100 | 都市の成長に必要な食料が、人口 1 ごとに増える量（ゲーム速度の補正の前）。元のゲームの必要量は 20 + 人口 × 2。 |
+| `HURRY_POP_ANGER` | 1 | 0〜10 | 人口を使う緊急生産 1 回で不満になる人数。 |
+| `HURRY_ANGER_DIVISOR` | 10 | 1〜1000 | その不満が続くターン数（標準の速度）。 |
+| `MAXED_BUILDING_GOLD_PERCENT` | 100 | 0〜1000 | ほかの文明に先に建てられた遺産の生産を、ゴールドに換える割合（%）。あふれて失われる建造物の生産も同じ。 |
+| `UNIT_UPGRADE_COST_PER_PRODUCTION` | 3 | 0〜100 | アップグレードの費用の、生産コストの差 1 ごとのゴールド。 |
+| `OVERSEAS_TRADE_MODIFIER` | 100 | 0〜10000 | 別の大陸の都市との交易路の割り増し（%）。相手の都市の収入は変わらない。 |
+| `TECH_COST_KNOWN_PREREQ_MODIFIER` | 20 | 0〜1000 | 「どれか 1 つでよい」前提技術を 1 つ知るごとの、研究の割り増し（%）。 |
+| `MIN_REVOLUTION_TURNS` | 5 | 0〜100 | 社会制度を変えてから、次に変えられるまでのターン数（無政府状態は別）。0 でも 1 ターンは待つ。 |
+| `MIN_CONVERSION_TURNS` | 5 | 0〜100 | 国教を変えてから、次に変えられるまでのターン数。0 でも 1 ターンは待つ。 |
+| `VASSAL_HAPPINESS` | 1 | 0〜10 | 属国 1 つごとに、自国の都市で増える幸福。自国が属国のときは、同じ数の不満になる。 |
+| `ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE` | 10 | 0〜100 | スパイが都市で 1 ターン待つごとの、諜報任務の費用の割引（%）。待つターン数の上限は `MAX_FORTIFY_TURNS`。合計で 100% を超えると 0 になる。 |
+
+- 戦闘の定数は、志向を持つプレイヤーのユニットに、どこにいても効きます。`RIVER_ATTACK_MODIFIER` と `AMPHIB_ATTACK_MODIFIER` は、そのユニットが攻めるときだけです。
+- 都市の定数は、志向を持つプレイヤーの都市に効きます。都市の防御の 2 つは、だれが攻めても同じです。
+- 偉人が 1 人生まれると、次に必要なポイントは、元のゲームでは合計 +100% 増えます。自分の分（`GREAT_PEOPLE_THRESHOLD_INCREASE`）の +50% と、チームの分の +50% です。このノードで変わるのは自分の分だけなので、`iChange` を −50 にしても、増え方は +50% までしか減りません。どちらも、10 人目からは 2 倍、20 人目からは 3 倍になります。大将軍（`GREAT_GENERALS_THRESHOLD_INCREASE`）も同じです。
+- 表に無い名前を書くと、ゲームの起動時に「XML Error」が出て、その行は無視されます。
+- **AI:** AI にも同じ値が効きます。市民の配置・都市の建設地・緊急生産・砲撃などの判断も、その値で計算します。
+- 説明文に、定数ごとの行が出ます。例: 「都市にいるユニットの回復: 毎ターン50%（通常20%）」。
+- Python: `CvTraitInfo.getRuleChangeByName('CITY_HEAL_RATE')`、`CyPlayer.getRuleValue('CITY_HEAL_RATE')`。`getRuleValue` は、表に無い定数ではファイルの値を返します。
+
+次の例では、川を渡る攻撃のペナルティ（−25%）がなくなり、都市での回復が 20% から 50% になります。
+
+```xml
+<RuleChanges>
+	<RuleChange>
+		<DefineName>RIVER_ATTACK_MODIFIER</DefineName>
+		<iChange>25</iChange>
+	</RuleChange>
+	<RuleChange>
+		<DefineName>CITY_HEAL_RATE</DefineName>
+		<iChange>30</iChange>
+	</RuleChange>
+</RuleChanges>
+```
+
 ### TraitInfo/PeaceAnger
 
 - 値: `iPerTurn`（必須）・`iDecayPerTurn`（省略可）・`iMax`（必須）を持つノード。
@@ -103,14 +155,24 @@
 | `iHurryAngerModifier` | int（%） | 急使による不満の長さ。 |
 | `iAirUnitCapacity` | int | 都市が収容できる航空ユニットの数。 |
 | `iAirlift` | int | 空輸の回数。全都市が空輸の出発地・到着地になれる。 |
+| `Airlift` | ノード | `iAirlift` の空輸の制限と名前（下の表。v3）。 |
 | `bAllowsNukes` | boolean | 核兵器を使えるようになる。建物やプロジェクトと同じく全プレイヤーに効き、あとで志向を失っても戻らない。核ユニットの技術は別に必要。 |
 | `bNukeImmuneBuildings` | boolean | このプレイヤーの都市が核攻撃を受けても建物が壊れない（建物のタグ `bNukeImmune` を都市全体に与える）。ユニットと人口は影響を受ける。 |
 | `GlobalSeaPlotYieldChanges` | `<iYield>` のリスト | 全都市の海タイルの産出（食料・生産・商業）。 |
 | `iGlobalSpaceProductionModifier` | int（%） | 全都市で、宇宙船の部品（`bSpaceship` のプロジェクト）の生産に足す補正。都市の生産の説明にも出る。 |
 
+| `Airlift` のタグ | 値 | 意味 |
+|---|---|---|
+| `iRange` | int | 空輸が届くマス数。0 か省略で無制限。 |
+| `CityCondition` | ノード | 出発地と到着地の両方が満たす条件。[CityEffects](trait-cities.md) の `CityCondition` と同じ。`bCoastal` なら、海に面した都市どうしに限る。 |
+| `bNoOcean` | boolean | 外洋を越えられない。浅い海でつながった島へは飛べる。 |
+| `OceanTech` | 技術 | この技術があれば、`bNoOcean` があっても外洋を越えられる。 |
+| `Text`・`Help`・`Button` | テキストキー・テキストキー・画像 | 空輸のボタンの名前・説明・アイコン（[trait-cities.md](trait-cities.md)）。 |
+
 - 都市ごとの値（急使による不満・航空ユニット・空輸）はそのつど合計するので、志向を得たあとに建てた都市にも、失ったときにも効きます。
+- 空輸の制限は、志向の空輸にだけかかります。出発する都市に空港（`iAirlift` のある建物）があれば、制限はありません。
 - 航空ユニットの上限が下がっても、超えた分は追い出されません。急使による不満の残りターンは、志向を得たとき・失ったときに調整されません。
-- Python: `CvTraitInfo.getAnarchyModifier()`・`getHurryAngerModifier()`・`getAirUnitCapacity()`・`getAirlift()`・`isAllowsNukes()`・`isNukeImmuneBuildings()`・`getGlobalSeaPlotYieldChange(i)`・`getGlobalSpaceProductionModifier()`。
+- Python: `CvTraitInfo.getAnarchyModifier()`・`getHurryAngerModifier()`・`getAirUnitCapacity()`・`getAirlift()`・`getAirliftRange()`・`isAirliftNoOcean()`・`getAirliftOceanTech()`・`isAllowsNukes()`・`isNukeImmuneBuildings()`・`getGlobalSeaPlotYieldChange(i)`・`getGlobalSpaceProductionModifier()`。
 
 ```xml
 <BuildingEffects>
@@ -164,19 +226,68 @@
 </KnownTechCost>
 ```
 
+### TraitInfo/TechShare（v3）
+
+ほかの文明が持つ技術を、自動で得るノードです。`iTeams` だけなら、元のゲームのプロジェクト「インターネット」と同じ働きです。
+
+| タグ | 意味 |
+|---|---|
+| `iTeams` | 出会った文明のうち、この数の文明が持つ技術を得る。省略すると 1。 |
+| `AttitudeThreshold` | 自分への態度がこれ以上の AI の指導者だけを数える（`ATTITUDE_PLEASED`・`ATTITUDE_FRIENDLY` など）。人間は数えない。省略すると、だれでも数える。 |
+| `iMaxPerTurn` | 1 ターンに得る技術の数の上限。省略と 0 は制限なし。 |
+
+- 前提技術がなくても得ます。同じチームの文明は 1 つに数えます。
+- `iTeams` だけのときは、だれかが技術を得たとき、新しい文明に出会ったとき、この志向を得たときに、その場で得ます。複数の志向・同じチームのプレイヤー・インターネットの間では、いちばん小さい数を使います。
+- `AttitudeThreshold` か `iMaxPerTurn` を書くと、ターンの始めに調べ、研究費の安い技術から得ます。
+- 自発的な属国の AI は、いつも `ATTITUDE_FRIENDLY` です。
+- **AI:** そのまま効きます。
+- 説明文に、条件と上限の行が出ます。
+- Python: `CvTraitInfo.getTechShare()`・`getTechShareAttitude()`・`getTechShareMaxPerTurn()`。
+
+```xml
+<TechShare>
+	<iTeams>2</iTeams>
+	<AttitudeThreshold>ATTITUDE_FRIENDLY</AttitudeThreshold>
+	<iMaxPerTurn>1</iMaxPerTurn>
+</TechShare>
+```
+
 ### TraitInfo/IgnoreTechPrereqs
 
-- 値: `iEras`（v2）を持つノード。省略か 0 なら効きません。
+- 値: `iEras`（v2）と、`<TechType>` のリスト `<Techs>`（v3）を持つノード。どちらも省略できます。
+- `Techs` の技術は、時代に関係なく、前提技術を持っていなくても研究できます。技術の取引や譲渡でも受け取れます。以下は `iEras` の説明です。
 - 技術の時代が、今の時代（持っている技術のいちばん新しい時代）から `iEras` 先の時代まででなら、前提技術を持っていなくても研究できます。1 なら、今の時代と次の時代の技術です。次の時代の技術を得ると今の時代が上がるので、さらに先まで届きます。研究コストは変わりません。
 - 無料の技術（オラクルなど）の選択と、偉人の技術発見にも効きます。技術の取引と部族集落の技術には効きません。
 - 研究の予約は、前提を飛ばせる技術の前提を入れません。AI もそのまま使います。
 - 説明文に 1 行出ます。
-- Python: `CyPlayer.getIgnoreTechPrereqEras()`・`canIgnoreTechPrereqs(eTech)`・`isTechPrereqsKnown(eTech, bTrade)`。
+- Python: `CyPlayer.getIgnoreTechPrereqEras()`・`canIgnoreTechPrereqs(eTech)`・`isTechPrereqsKnown(eTech, bTrade)`、`CvTraitInfo.isIgnoreTechPrereq(eTech)`（`Techs`）。
 
 ```xml
 <IgnoreTechPrereqs>
 	<iEras>1</iEras>
+	<Techs>
+		<TechType>TECH_IRON_WORKING</TechType>
+	</Techs>
 </IgnoreTechPrereqs>
+```
+
+### TraitInfo/RivalTechCosts
+
+- 値: `<RivalTechCost>`（`<TechType>` と `<iModifier>`、%）のリスト（v3）。
+- 技術の秘密です。この志向を持つ文明がその技術を得るまで、ほかの文明の、その技術の研究コストが `iModifier`% 変わります。
+- まだ出会っていない文明にも効きます。同じチームには効きません。
+- この志向を持つ文明がその技術を得るか、滅びると、元の研究コストに戻ります。持つ文明がいくつかあれば、いちばん大きい値だけが効きます。
+- 志向の説明文のほかに、技術の説明にも「研究費 +100%（ローマがこの技術を得るまで）」のように出ます。出会っていない文明の名前は出ません。
+- AI は、研究コストが高い技術を後回しにします。
+- Python: `CvTraitInfo.getRivalTechCostModifier(eTech)`。
+
+```xml
+<RivalTechCosts>
+	<RivalTechCost>
+		<TechType>TECH_IRON_WORKING</TechType>
+		<iModifier>100</iModifier>
+	</RivalTechCost>
+</RivalTechCosts>
 ```
 
 ### TraitInfo/iTechCostModifier
@@ -251,6 +362,19 @@
 - 宣教師が宗教を広める確率と、幹部が企業を広める確率に足します。元のゲームの確率（ユニットの `ReligionSpreads`・`CorporationSpreads`、他チームの都市では半分、宗教や企業が少ない都市ほど高い）を先に計算し、そこに足すので、100 なら必ず成功します。
 - 企業を広げる費用は元のゲームのままです。都市から都市への宗教の自然な伝播には影響しません。確率は画面に出ません（元のゲームと同じ）。
 - 説明文は、100 以上なら「必ず成功する」、それ以外は変化量を表示します。
+
+### TraitInfo/bNoCorporationCompetition（v3）
+
+- 値: boolean。既定は偽。
+- 元のゲームでは、前提の資源を 1 つでも共有する企業は競合し、同じ都市に共存できません。このタグがあると、そのプレイヤーの都市では競合しません。同じ都市に何社でも置け、本社も同じ都市に集められます。それぞれの企業が、同じ資源を満額で数えます。
+- 効くのは、志向を持つプレイヤーの**都市**です。ほかの文明の重役が進出してくるときにも効きます。志向を持つプレイヤーが他国の都市に進出するときは、元のとおり競合します。
+- 維持費は 1 社ごとに掛かります。競合する企業がある都市への進出費用の割り増しはなくなります。
+- 都市の持ち主が変わっても、志向を失っても、共存している企業はそのまま残ります。そのあと競合する企業が新しく入ると、元のとおり追い出されます。
+- Python: `CvTraitInfo.isNoCorporationCompetition()`。
+
+```xml
+<bNoCorporationCompetition>1</bNoCorporationCompetition>
+```
 
 ### TraitInfo/bClaimLastReligion, PyOnLastReligionClaimed
 
@@ -361,6 +485,34 @@
 		<iExperience>3</iExperience>
 	</Hurry>
 </Hurrys>
+```
+
+### TraitInfo/FoodProduction（`CivicInfo` にも同名タグ、v3）
+
+- 値: 次のフラグを中に書くノード。省略可。いくつ書いてもよく、どれかに当てはまればよい扱いです。`Hurry` の `bUnitsOnly` などは対象を絞りますが、こちらのフラグは対象を足します（何も書かなければ効果はありません）。
+
+| タグ | 余った食料を使って作るもの |
+|---|---|
+| `bUnits` | すべてのユニット。 |
+| `bBuildings` | すべての建物（遺産も入る）。 |
+| `bWorldWonders` | 世界遺産。 |
+| `bNationalWonders` | 国家遺産。 |
+| `bProjects` | プロジェクト。 |
+
+- 都市が対象のものを作っている間、余った食料も生産に加わります。元のゲームの開拓者や労働者と同じ仕組みです。食料 1 つが生産力 1 になり、生産の % は食料の分には掛かりません。その間、都市は成長しません（貯めた食料は減りません）。
+- 軍事ユニットだけでよければ、元のゲームの `bMilitaryFoodProduction` を使います。
+- 完成までのターン数の表示、市民の自動の割り当て、AI の見積もりにも、食料が入ります。
+- `bUnits` や `bBuildings` を付けると、都市は何かを作っている間ずっと成長しません。世界遺産などに絞ると、「どこで、いつ建てるか」を選ぶ能力になります。
+- そのつど判定します。志向を得る・失う、社会制度を変えると、すぐに切り替わります。
+- AI の都市は、人口 4 未満でまだ育つうちは、食料を使う建物やプロジェクトを始めません。軍事ユニットなどは、平和で、守備のユニットがいて、ほかに建てるものがあるときだけ後回しにします。AI は、社会制度のこのタグを価値に数えません（`iAIWeight` で足せます）。
+- 説明文に、たとえば「余った食料も世界遺産の生産力になる（その間、都市は成長しない）」と出ます。
+- Python: `CvTraitInfo`・`CvCivicInfo` の `isFoodProductionUnits()`・`isFoodProductionBuildings()`・`isFoodProductionWorldWonders()`・`isFoodProductionNationalWonders()`・`isFoodProductionProjects()`、`CyCity.isBuildingFoodProduction(iBuilding)`・`isProjectFoodProduction(iProject)`。
+
+```xml
+<FoodProduction>
+	<bWorldWonders>1</bWorldWonders>
+	<bProjects>1</bProjects>
+</FoodProduction>
 ```
 
 ### TraitInfo/LockedImprovements

@@ -99,10 +99,11 @@ public:
 	void groupMove(CvPlot* pPlot, bool bCombat, CvUnit* pCombatUnit = NULL, bool bEndMove = false);
 	bool groupPathTo(int iX, int iY, int iFlags);
 	bool groupRoadTo(int iX, int iY, int iFlags);
-	bool groupBuild(BuildTypes eBuild, int iPlotIndex = -1);	// iPlotIndex (added by this mod): the plot of a build with bFromAdjacentPlot
+	bool groupBuild(BuildTypes eBuild, int iPlotIndex = -1);	// iPlotIndex (added by Trait Workshop): the plot of a build with bFromAdjacentPlot
 	void setTransportUnit(CvUnit* pTransportUnit);
 
 	bool isAmphibPlot(const CvPlot* pPlot) const;																																		// Exposed to Python
+	bool canAllSailInto(const CvPlot* pPlot) const;	// added by Trait Workshop
 	bool groupAmphibMove(CvPlot* pPlot, int iFlags);
 
 	DllExport bool readyToSelect(bool bAny = false);																										// Exposed to Python
@@ -134,6 +135,7 @@ public:
 
 	AutomateTypes getAutomateType() const;																																		// Exposed to Python
 	bool isAutomated();																																									// Exposed to Python
+	bool isAIControl() const;	// added by Trait Workshop: a unit with bAIControl of the promotions (CvAIControl.cpp)
 	void setAutomateType(AutomateTypes eNewValue);																											// Exposed to Python
 
 	FAStarNode* getPathLastNode() const;

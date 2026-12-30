@@ -6,19 +6,29 @@ Each chapter is about one field. Open the chapter that fits what you want to mak
 
 ## Chapters
 
+### If this is your first time
+
+You do not need to know XML yet. Start with these two.
+
+| Chapter | Contents |
+|---|---|
+| [first-trait.md](first-trait.md) | Make your first trait, step by step: copy the mod, add a trait, give it to a leader and play. Also a table for when it does not work. |
+| [samples.md](samples.md) | Ten samples to copy (traits, units, promotions, a building, a civic, a religion), and a table that tells you when to use a tag and when to use `Actions`. |
+
 ### Traits
 
 A trait (`TraitInfo` in `CIV4TraitInfos.xml`) is the main place for new effects. The values of all the traits that a player has are added up.
 
 | Chapter | Contents |
 |---|---|
-| [trait-economy.md](trait-economy.md) | Yields, commerce, happiness, health, specialists, great people, golden ages, trade routes. Start here: it also has the common rules of the trait chapters. |
+| [trait-economy.md](trait-economy.md) | Yields, commerce, happiness, health, specialists, great people, golden ages, trade routes, the treasury (interest and debt). Start here: it also has the common rules of the trait chapters. |
 | [trait-military.md](trait-military.md) | Units, combat, conquest, promotions, experience, upkeep, and gaining the basic traits of others (`TraitGain`). |
 | [trait-cities.md](trait-cities.md) | Founding cities (including One City Challenge), the area of a city, borders and culture, conquered cities, buildings in cities. |
 | [trait-territory.md](trait-territory.md) | Regions (New World, overseas, distant), terrain and features, movement, barbarians, discovering resources, starting positions. |
 | [trait-religion.md](trait-religion.md) | Religions of a city, missionaries, the spread of religions, unhappiness from foreign culture. |
-| [trait-diplomacy.md](trait-diplomacy.md) | Information about other civilizations, espionage before the first contact, attitude of the AI, trade (including deals), vassals, lending units, resolutions of the Apostolic Palace and the United Nations (excommunication and crusades). |
-| [trait-rules.md](trait-rules.md) | Civics, technology, obsolescence, unique units, hurrying, random events, other rules of the game. |
+| [trait-diplomacy.md](trait-diplomacy.md) | Information about other civilizations, espionage before the first contact, attitude of the AI, trade (including deals), vassals, lending units, just wars, resolutions of the Apostolic Palace and the United Nations (excommunication and crusades), the laws of an international congress. |
+| [trait-rules.md](trait-rules.md) | Civics, technology, obsolescence, unique units, hurrying, production with surplus food, random events, other rules of the game. |
+| [actions.md](actions.md) | `Actions`: effects of traits, units, promotions, buildings, technologies, civics, religions, corporations, projects and improvements at an event (a city is founded, war is declared, a combat is won, the unit moves...), written only in XML. Also the list of the Python hooks of units and promotions. Start here before you write Python. |
 | [trait-hooks.md](trait-hooks.md) | Python hooks (`PyOn...`), the common functions of `CvHookUtils.py`, temporary traits and counters, great people by the calendar, treaty zones, `ConditionalFreeTraits`. |
 
 ### Other Infos
@@ -28,7 +38,7 @@ A trait (`TraitInfo` in `CIV4TraitInfos.xml`) is the main place for new effects.
 | [promotion.md](promotion.md) | Promotion tags: experience and expiry, results of a combat, movement, pillage, other abilities, and Python hooks. |
 | [promotion-combat.md](promotion-combat.md) | Promotion tags that change the combat strength by percent (`ConditionalCombat`). |
 | [unit.md](unit.md) | Unit tags: traits that allow a unit, upgrade discounts, cost growth, what a city needs to build a unit (`CityPrereqs`), and more. |
-| [building-civ.md](building-civ.md) | Building and civilization tags: the city radius, wonders, conditions to build, unique builds, the start bias. |
+| [building-civ.md](building-civ.md) | Building, civilization and leader tags: the city radius, wonders, conditions to build, unique builds, the start bias, the likes and dislikes of the AI leaders. |
 | [improvement-civic.md](improvement-civic.md) | Improvements (including tunnels and transforming improvements), worker jobs, specialists, civics, resources, technologies, event triggers, processes, projects (including moving cities), `FreeTraits`, and hooks of technologies, civics and units. |
 | [corporation.md](corporation.md) | Corporation tags. |
 | [espionage.md](espionage.md) | Espionage mission tags. |
@@ -38,26 +48,31 @@ A trait (`TraitInfo` in `CIV4TraitInfos.xml`) is the main place for new effects.
 
 | Chapter | Contents |
 |---|---|
-| [civilizations.md](civilizations.md) | The traits of the 38 civilizations and 61 leaders (4 new civilizations included) of Trait Workshop: Civilizations: the effect of each, and what makes it attractive and different. |
+| [civilizations.md](civilizations.md) | The traits of the 48 civilizations and 90 leaders (14 new civilizations included) of Trait Workshop: Civilizations: the effect of each, and what makes it attractive and different. |
 
 ### The mod as a whole
 
 | Chapter | Contents |
 |---|---|
-| [misc.md](misc.md) | Game options, the AI observe mode, giving and taking traits during the game, the values of `GlobalDefinesAlt.xml`, fixes to the base game (including the Unofficial Patch), and additions to the screens. |
-| [labyrinth-walls.md](labyrinth-walls.md) | Drawing the walls of the labyrinth as the Great Wall (the module `EdgeWalls`). |
+| [misc.md](misc.md) | Game options, the AI observe mode, giving and taking traits during the game, the values of `GlobalDefinesAlt.xml`, the weights for the AI (`iAIWeight`), fixes to the base game (including the Unofficial Patch), and additions to the screens. |
+| [labyrinth-walls.md](labyrinth-walls.md) | Drawing the walls of the labyrinth and of the border as the Great Wall or as lines (the module `EdgeWalls`). |
+| [python-api.md](python-api.md) | Python functions that set the mechanisms of the mod going from a hook: traits, the walls of the labyrinth, excommunication and crusades, lending units, attitude, units that change sides, transforming improvements. Two functions that read the help texts of the screen. Where they may be called in multiplayer. |
+| [porting.md](porting.md) | Taking the C++ of the mod into another DLL mod: the files of the mod, the changes to the files of BtS, the city radius and the enums, the saves, the XML, the Python and the build. |
 
 ## Where to find a topic
 
 | You want to... | Read |
 |---|---|
+| Make your first trait, or start from an example that works | `first-trait.md`, `samples.md`. |
 | Give a civilization a new bonus or a new rule | The trait chapters. Look for the field in the table above. |
-| Do something once when an event happens (a city is founded, a technology is learned, war is declared) | `trait-hooks.md` (for traits), and the hooks at the end of `improvement-civic.md` (technologies, civics, units). |
+| Do something once when an event happens (a city is founded, a technology is learned, war is declared) | `actions.md` (for traits, units, promotions, buildings and more, without Python), `trait-hooks.md` (for traits, with Python), and the hooks at the end of `improvement-civic.md` (technologies, civics). |
 | Make a unique building, unit, improvement, civic or resource | `building-civ.md`, `unit.md`, `improvement-civic.md` (the unique version of each is a `PrereqOrTraits` or a replacement tag). |
+| Make the AI choose (or avoid) your Info | `misc.md` (`iAIWeight`), `actions.md` (`iAIValue`), `building-civ.md` (the likes and dislikes of a leader). |
 | Make a promotion that changes combat | `promotion-combat.md` and `promotion.md`. |
 | Add a spell or a unit action | `spell.md`. |
 | Make an effect depend on the map (New World, overseas, distant) | `trait-territory.md`. |
-| Change a rule for the whole game | `misc.md` (game options, `GlobalDefinesAlt.xml`). |
+| Change a rule for the whole game | `misc.md` (game options, `GlobalDefinesAlt.xml`). To change a constant for one civilization only, see `RuleChanges` in [trait-rules.md](trait-rules.md). |
+| Start a mechanism of the mod from Python (walls, an excommunication, a unit that changes sides) | `python-api.md`. |
 
 ## Common rules
 
@@ -69,7 +84,8 @@ These rules are the same in all the chapters.
 - **A file of the mod replaces the file of the base game with the same name.** To change an XML or Python file of the base game, copy it first to the same relative path under `Assets\`, and then edit the copy. The XML files are ASCII with CRLF; keep that. The Python of the base game is Python 2.4, so there is no `with`, no `a if c else b`, no `except E as e` and no `str.format`.
 - **A new Info goes at the end of its file.** The numbers of the Infos follow the order of the file, so a new trait, promotion, technology or unit is always added at the end. If the number of Infos changes, delete the cache of the game (the `*.dat` files in the `cache` folder under `My Games\Beyond the Sword` in the local application data) while the game is not running.
 - **An Info that is read later.** A tag that refers to an Info that is read after it needs a special step in the DLL (`readPass3`); the tags of this manual already have it. This matters only when you add your own tag in C++.
-- **Text.** The names and help texts are in `Assets\XML\Text\`. A trait's help (`Help`) is not made automatically for a Python hook, so write what a hook does there.
+- **Text.** The names and help texts are in `Assets\XML\Text\`. You can write your own in a new file there (step 3 of [first-trait.md](first-trait.md)). A trait's help (`Help`) is not made automatically for a Python hook, so write what a hook does there.
 - **Multiplayer.** A random number that changes the state of the game must be `CyGame().getSorenRandNum(iNum, "reason")`. Do not use `random` or `rand()` for it. Hooks and spells run on every computer in the same order.
 - **Existing saved games.** A value that is added to the player when the game starts (marked "start" in the tables of the trait chapters) is not given to a saved game that was started without it. Test such a tag in a new game. Everything else is computed each time and works in an old save.
+- **(v2) and (v3).** With this mark, a tag or a rule came with version 2.0 or 3.0 of the mod. An XML file with a tag of 3.0 does not load in an older version. Not everything that came with 2.0 has the mark.
 - **Examples.** The XML examples use names such as `TRAIT_EXAMPLE`. Replace them with the names of your Infos. An example shows only the tags of the section; a real Info also needs the tags of the base game.

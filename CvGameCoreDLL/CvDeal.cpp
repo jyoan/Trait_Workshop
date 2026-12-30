@@ -106,7 +106,7 @@ void CvDeal::kill(bool bKillTeam)
 
 	GC.getGameINLINE().deleteDeal(getID());
 
-	// FoundingOverlord of the traits (added by this mod): a cancelled vassal agreement makes the master declare war, after the
+	// FoundingOverlord of the traits (added by Trait Workshop): a cancelled vassal agreement makes the master declare war, after the
 	// deal is gone. Not while declareWar cancels the deals (that war is already on its way)
 	if (!CvTeam::isCancellingWarDeals())
 	{
@@ -396,7 +396,7 @@ bool CvDeal::isPeaceDeal() const
 
 	for (pNode = headFirstTradesNode(); (pNode != NULL); pNode = nextFirstTradesNode(pNode))
 	{
-		if (pNode->m_data.m_eItemType == getPeaceItem())
+		if (pNode->m_data.m_eItemType == getPeaceItem() || pNode->m_data.m_eItemType == TRADE_NON_AGGRESSION)	// the pact: added by Trait Workshop
 		{
 			return true;
 		}
@@ -404,7 +404,7 @@ bool CvDeal::isPeaceDeal() const
 
 	for (pNode = headSecondTradesNode(); (pNode != NULL); pNode = nextSecondTradesNode(pNode))
 	{
-		if (pNode->m_data.m_eItemType == getPeaceItem())
+		if (pNode->m_data.m_eItemType == getPeaceItem() || pNode->m_data.m_eItemType == TRADE_NON_AGGRESSION)	// the pact: added by Trait Workshop
 		{
 			return true;
 		}
@@ -439,6 +439,11 @@ bool CvDeal::isUncancelableVassalDeal(PlayerTypes eByPlayer, CvWString* pszReaso
 {
 	CLLNode<TradeData>* pNode;
 	CvWStringBuffer szBuffer;
+
+	if (isLoyalVassalDeal(eByPlayer, pszReason))	// VassalLoyalty of the traits of the master (added by Trait Workshop)
+	{
+		return true;
+	}
 
 	for (pNode = headFirstTradesNode(); (pNode != NULL); pNode = nextFirstTradesNode(pNode))
 	{
@@ -806,7 +811,9 @@ bool CvDeal::startTrade(TradeData trade, PlayerTypes eFromPlayer, PlayerTypes eT
 		break;
 
 	case TRADE_WAR:
-		GET_TEAM(GET_PLAYER(eFromPlayer).getTeam()).declareWar(((TeamTypes)trade.m_iData), true, NO_WARPLAN);
+		// HireWar of the traits (added by Trait Workshop): the war plan (NO_WARPLAN without bTotalWar, as BtS) and the contract
+		GET_TEAM(GET_PLAYER(eFromPlayer).getTeam()).declareWar(((TeamTypes)trade.m_iData), true, GET_PLAYER(eToPlayer).getHireWarPlan(eFromPlayer));
+		GET_PLAYER(eToPlayer).startHireWar(eFromPlayer, (TeamTypes)trade.m_iData);
 
 		for (iI = 0; iI < MAX_PLAYERS; iI++)
 		{
@@ -836,7 +843,7 @@ bool CvDeal::startTrade(TradeData trade, PlayerTypes eFromPlayer, PlayerTypes eT
 		break;
 
 	case TRADE_CIVIC:
-		// Civic slots (changed by this mod): every slot; the civic goes in slot 0 unless the player runs it
+		// Civic slots (changed by Trait Workshop): every slot; the civic goes in slot 0 unless the player runs it
 		paeNewCivics = new CivicTypes[CvPlayer::getNumCivicEntries()];
 		GET_PLAYER(eFromPlayer).getCivicsArray(paeNewCivics);
 		CvPlayer::addCivicToArray(paeNewCivics, (CivicTypes)trade.m_iData);
@@ -890,6 +897,14 @@ bool CvDeal::startTrade(TradeData trade, PlayerTypes eFromPlayer, PlayerTypes eT
 	case TRADE_PEACE_TREATY:
 		GET_TEAM(GET_PLAYER(eFromPlayer).getTeam()).setForcePeace(((TeamTypes)(GET_PLAYER(eToPlayer).getTeam())), true);
 		bSave = true;
+		break;
+
+	case TRADE_NON_AGGRESSION:	// added by Trait Workshop
+		bSave = startNonAggression(trade, eFromPlayer, eToPlayer);
+		break;
+
+	case TRADE_MARRIAGE:	// added by Trait Workshop: the heir keeps it, not the deal
+		GET_PLAYER(eFromPlayer).startMarriage(eToPlayer);
 		break;
 
 	default:
@@ -992,7 +1007,11 @@ void CvDeal::endTrade(TradeData trade, PlayerTypes eFromPlayer, PlayerTypes eToP
 		break;
 
 	case TRADE_PEACE_TREATY:
-		GET_TEAM(GET_PLAYER(eFromPlayer).getTeam()).setForcePeace(((TeamTypes)(GET_PLAYER(eToPlayer).getTeam())), false);
+	case TRADE_NON_AGGRESSION:	// added by Trait Workshop: the peace goes on while there is another pact
+		if (!isOtherForcedPeace(GET_PLAYER(eFromPlayer).getTeam(), GET_PLAYER(eToPlayer).getTeam(), (trade.m_eItemType == TRADE_NON_AGGRESSION)))
+		{
+			GET_TEAM(GET_PLAYER(eFromPlayer).getTeam()).setForcePeace(((TeamTypes)(GET_PLAYER(eToPlayer).getTeam())), false);
+		}
 		break;
 
 	default:
@@ -1104,7 +1123,9 @@ bool CvDeal::isCancelable(PlayerTypes eByPlayer, CvWString* pszReason)
 
 int CvDeal::turnsToCancel(PlayerTypes eByPlayer)
 {
-	return (getInitialGameTurn() + GC.getDefineINT("PEACE_TREATY_LENGTH") - GC.getGameINLINE().getGameTurn());
+	int iPactTurns = getNonAggressionTurns();	// added by Trait Workshop: a non-aggression pact has its own number of turns
+
+	return (getInitialGameTurn() + ((iPactTurns > 0) ? iPactTurns : GC.getDefineINT("PEACE_TREATY_LENGTH")) - GC.getGameINLINE().getGameTurn());
 }
 
 // static
@@ -1119,6 +1140,7 @@ bool CvDeal::isAnnual(TradeableItems eItem)
 	case TRADE_OPEN_BORDERS:
 	case TRADE_DEFENSIVE_PACT:
 	case TRADE_PERMANENT_ALLIANCE:
+	case TRADE_NON_AGGRESSION:	// added by Trait Workshop
 		return true;
 		break;
 	}
@@ -1134,6 +1156,8 @@ bool CvDeal::isDual(TradeableItems eItem, bool bExcludePeace)
 	case TRADE_OPEN_BORDERS:
 	case TRADE_DEFENSIVE_PACT:
 	case TRADE_PERMANENT_ALLIANCE:
+	case TRADE_NON_AGGRESSION:	// added by Trait Workshop
+	case TRADE_MARRIAGE:	// added by Trait Workshop
 		return true;
 	case TRADE_PEACE_TREATY:
 		return (!bExcludePeace);
@@ -1151,6 +1175,8 @@ bool CvDeal::hasData(TradeableItems eItem)
 		eItem != TRADE_OPEN_BORDERS &&
 		eItem != TRADE_DEFENSIVE_PACT &&
 		eItem != TRADE_PERMANENT_ALLIANCE &&
+		eItem != TRADE_NON_AGGRESSION &&	// added by Trait Workshop
+		eItem != TRADE_MARRIAGE &&	// added by Trait Workshop
 		eItem != TRADE_PEACE_TREATY);
 }
 

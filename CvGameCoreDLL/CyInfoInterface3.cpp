@@ -6,10 +6,14 @@
 // These are simple enough to be exposed directly - no wrappers
 //
 
-// The getters of CvTraitInfo added on 2026-11-18 and later, in CyInfoInterface4.cpp (added by this mod): more definitions
+// The getters of CvTraitInfo added on 2026-11-18 and later, in CyInfoInterface4.cpp (added by Trait Workshop): more definitions
 // in this file overflow MSVC 7.1 (fatal error C1204)
 void CyInfoPythonInterfaceTrait2(python::class_<CvTraitInfo, python::bases<CvInfoBase> >& kTraitInfo);
 void CyInfoPythonInterfaceProject2(python::class_<CvProjectInfo, python::bases<CvInfoBase> >& kProjectInfo);
+void CyInfoPythonInterfaceReligion2(python::class_<CvReligionInfo, python::bases<CvInfoBase> >& kReligionInfo);
+void CyInfoPythonInterfaceCorporation2(python::class_<CvCorporationInfo, python::bases<CvInfoBase> >& kCorporationInfo);
+void CyInfoPythonInterfaceLeaderHead2(python::class_<CvLeaderHeadInfo, python::bases<CvInfoBase> >& kLeaderHeadInfo);
+void CyInfoPythonInterfaceProcess2(python::class_<CvProcessInfo, python::bases<CvInfoBase> >& kProcessInfo);
 
 void CyInfoPythonInterface3()
 {
@@ -73,7 +77,8 @@ void CyInfoPythonInterface3()
 		.def("isCtrlDownAlt", &CvInterfaceModeInfo::isCtrlDownAlt, "bool ()")
 		;
 
-	python::class_<CvLeaderHeadInfo, python::bases<CvInfoBase> >("CvLeaderHeadInfo")
+	python::class_<CvLeaderHeadInfo, python::bases<CvInfoBase> > kLeaderHeadInfo("CvLeaderHeadInfo");
+	kLeaderHeadInfo
 		.def("getWonderConstructRand", &CvLeaderHeadInfo::getWonderConstructRand, "int ()")
 		.def("getBaseAttitude", &CvLeaderHeadInfo::getBaseAttitude, "int ()")
 		.def("getBasePeaceWeight", &CvLeaderHeadInfo::getBasePeaceWeight, "int ()")
@@ -172,15 +177,18 @@ void CyInfoPythonInterface3()
 		.def("getLeaderHead", &CvLeaderHeadInfo::getLeaderHead, "string ()")
 		.def("getButton", &CvLeaderHeadInfo::getButton, "string ()")
 		;
+	CyInfoPythonInterfaceLeaderHead2(kLeaderHeadInfo);	// added by Trait Workshop
 
 	// CvProcessInfos
-	python::class_<CvProcessInfo, python::bases<CvInfoBase> >("CvProcessInfo")
+	python::class_<CvProcessInfo, python::bases<CvInfoBase> > kProcessInfo("CvProcessInfo");	// changed by Trait Workshop (was without a name)
+	kProcessInfo
 		.def("getTechPrereq", &CvProcessInfo::getTechPrereq, "int ()")
 
 		// Arrays
 
 		.def("getProductionToCommerceModifier", &CvProcessInfo::getProductionToCommerceModifier, "int (int i)")
 		;
+	CyInfoPythonInterfaceProcess2(kProcessInfo);	// added by Trait Workshop
 
 	python::class_<CvVoteInfo, python::bases<CvInfoBase> >("CvVoteInfo")
 		.def("getPopulationThreshold", &CvVoteInfo::getPopulationThreshold, "int ()")
@@ -235,9 +243,10 @@ void CyInfoPythonInterface3()
 		.def("getSuccessRate", &CvProjectInfo::getSuccessRate, "int ()")
 		.def("getProjectsNeeded", &CvProjectInfo::getProjectsNeeded, "int (int i)")
 		;
-	CyInfoPythonInterfaceProject2(kProjectInfo);	// added by this mod
+	CyInfoPythonInterfaceProject2(kProjectInfo);	// added by Trait Workshop
 
-	python::class_<CvReligionInfo, python::bases<CvInfoBase> >("CvReligionInfo")
+	python::class_<CvReligionInfo, python::bases<CvInfoBase> > kReligionInfo("CvReligionInfo");
+	kReligionInfo
 		.def("getChar", &CvReligionInfo::getChar, "int ()")
 		.def("getHolyCityChar", &CvReligionInfo::getHolyCityChar, "int ()")
 		.def("getTechPrereq", &CvReligionInfo::getTechPrereq, "int ()")
@@ -260,8 +269,10 @@ void CyInfoPythonInterface3()
 		.def("getHolyCityCommerce", &CvReligionInfo::getHolyCityCommerce, "int (int i)")
 		.def("getStateReligionCommerce", &CvReligionInfo::getStateReligionCommerce, "int (int i)")
 		;
+	CyInfoPythonInterfaceReligion2(kReligionInfo);	// added by Trait Workshop
 
-	python::class_<CvCorporationInfo, python::bases<CvInfoBase> >("CvCorporationInfo")
+	python::class_<CvCorporationInfo, python::bases<CvInfoBase> > kCorporationInfo("CvCorporationInfo");
+	kCorporationInfo
 		.def("getChar", &CvCorporationInfo::getChar, "int ()")
 		.def("getHeadquarterChar", &CvCorporationInfo::getHeadquarterChar, "int ()")
 		.def("getTechPrereq", &CvCorporationInfo::getTechPrereq, "int ()")
@@ -282,6 +293,7 @@ void CyInfoPythonInterface3()
 		.def("getCommerceProduced", &CvCorporationInfo::getCommerceProduced, "int (int i)")
 		.def("getYieldProduced", &CvCorporationInfo::getYieldProduced, "int (int i)")
 		;
+	CyInfoPythonInterfaceCorporation2(kCorporationInfo);	// added by Trait Workshop
 
 	python::class_<CvTraitInfo, python::bases<CvInfoBase> > kTraitInfo("CvTraitInfo");
 	kTraitInfo
@@ -441,7 +453,7 @@ void CyInfoPythonInterface3()
 		.def("isUnitFreePromotion", &CvTraitInfo::isUnitFreePromotion, "bool (int iUnit, int iPromotion)")
 		;
 
-	// The rest of CvTraitInfo in another function (added by this mod): more in this function overflows MSVC 7.1 (C1204)
+	// The rest of CvTraitInfo in another function (added by Trait Workshop): more in this function overflows MSVC 7.1 (C1204)
 	CyInfoPythonInterfaceTrait2(kTraitInfo);
 
 	// CvWorldInfo

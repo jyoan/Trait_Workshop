@@ -53,9 +53,14 @@ class CvPediaCivilization:
 		self.Y_TEXT = self.Y_MAIN_PANE + self.H_MAIN_PANE + 20
 		self.W_TEXT = 705
 		self.H_TEXT = 350
-		self.H_IMPROVEMENT = 110	# added by this mod
-		self.H_TRAIT = 130	# added by this mod
-		self.W_TRAIT_LIST = 200	# added by this mod
+		self.H_IMPROVEMENT = 110	# added by Trait Workshop
+		self.H_TRAIT = 130	# added by Trait Workshop
+		self.W_TRAIT_LIST = 200	# added by Trait Workshop
+		# added by Trait Workshop: with a start bias, a lower icon panel raised to make room for it
+		self.Y_ICON_BIAS = 100
+		self.H_ICON_BIAS = 130
+		self.Y_BIAS = 236
+		self.H_BIAS = 62
 		
 	# Screen construction function
 	def interfaceScreen(self, iCivilization):	
@@ -87,10 +92,16 @@ class CvPediaCivilization:
 		# Icon
 		screen.addPanel( self.top.getNextWidgetName(), "", "", False, False,
 		    self.X_MAIN_PANE, self.Y_MAIN_PANE, self.W_MAIN_PANE, self.H_MAIN_PANE, PanelStyles.PANEL_STYLE_BLUE50)
+		# Changed by Trait Workshop: room for the start bias under the icon
+		szBias = self.getStartBiasText()
+		(iIconY, iIconH) = (self.Y_ICON, self.H_ICON)
+		if szBias:
+			(iIconY, iIconH) = (self.Y_ICON_BIAS, self.H_ICON_BIAS)
+			self.placeStartBias(szBias)
 		screen.addPanel(self.top.getNextWidgetName(), "", "", false, false,
-		    self.X_ICON, self.Y_ICON, self.W_ICON, self.H_ICON, PanelStyles.PANEL_STYLE_MAIN)
+		    self.X_ICON, iIconY, self.W_ICON, iIconH, PanelStyles.PANEL_STYLE_MAIN)
 		screen.addDDSGFC(self.top.getNextWidgetName(), ArtFileMgr.getCivilizationArtInfo(gc.getCivilizationInfo(self.iCivilization).getArtDefineTag()).getButton(),
-		    self.X_ICON + self.W_ICON/2 - self.ICON_SIZE/2, self.Y_ICON + self.H_ICON/2 - self.ICON_SIZE/2, self.ICON_SIZE, self.ICON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		    self.X_ICON + self.W_ICON/2 - self.ICON_SIZE/2, iIconY + iIconH/2 - self.ICON_SIZE/2, self.ICON_SIZE, self.ICON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
 		self.placeTech()
 		self.placeBuilding()
@@ -101,6 +112,33 @@ class CvPediaCivilization:
 		self.placeText()
 
 		return
+
+	# Added by Trait Workshop: the start bias of the civilization and its traits as a list ("Lake +30% per tile"), empty without one
+	def getStartBiasText(self):
+		lInfos = [gc.getCivilizationInfo(self.iCivilization)]
+		for iTrait in self.getCivTraits():
+			lInfos.append(gc.getTraitInfo(iTrait))
+		lszItems = []
+		for (szGetter, szKey) in (("getStartBiasCoastal", "TXT_KEY_START_BIAS_COASTAL"), ("getStartBiasRiver", "TXT_KEY_START_BIAS_RIVER"), ("getStartBiasLake", "TXT_KEY_START_BIAS_LAKE")):
+			iValue = 0
+			for info in lInfos:
+				iValue += getattr(info, szGetter)()
+			if iValue != 0:
+				lszItems.append(localText.getText(szKey, (iValue, )))
+		for (iNum, szGetter, getInfo) in ((gc.getNumTerrainInfos(), "getStartBiasTerrain", gc.getTerrainInfo), (gc.getNumFeatureInfos(), "getStartBiasFeature", gc.getFeatureInfo), (gc.getNumBonusInfos(), "getStartBiasBonus", gc.getBonusInfo)):
+			for i in range(iNum):
+				iValue = 0
+				for info in lInfos:
+					iValue += getattr(info, szGetter)(i)
+				if iValue != 0:
+					lszItems.append(localText.getText("TXT_KEY_START_BIAS_PLOT", (getInfo(i).getTextKey(), iValue)))
+		return u", ".join(lszItems)
+
+	# Added by Trait Workshop: the start bias under the icon
+	def placeStartBias(self, szBias):
+		screen = self.top.getScreen()
+		szText = u"<font=2>" + localText.getText("TXT_KEY_START_BIAS_HEADING", ()) + u"\n" + szBias + u"</font>"
+		screen.addMultilineText(self.top.getNextWidgetName(), szText, self.X_MAIN_PANE + 10, self.Y_BIAS, self.W_MAIN_PANE - 20, self.H_BIAS, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	def placeTech(self):
 		
@@ -148,7 +186,7 @@ class CvPediaCivilization:
 					szButton = gc.getPlayer(self.top.iActivePlayer).getUnitButton(iUniqueUnit)
 				screen.attachImageButton( panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUniqueUnit, 1, False )
 		
-	# Added by this mod: the improvements of UniqueBuilds and of the traits of the civilization
+	# Added by Trait Workshop: the improvements of UniqueBuilds and of the traits of the civilization
 	def getUniqueImprovements(self):
 		civilization = gc.getCivilizationInfo(self.iCivilization)
 		lImprovements = []
@@ -158,7 +196,7 @@ class CvPediaCivilization:
 				lImprovements.append(iImprovement)
 		return lImprovements
 
-	# Added by this mod: a row under the panels, only for a civilization with unique improvements
+	# Added by Trait Workshop: a row under the panels, only for a civilization with unique improvements
 	def placeImprovement(self):
 		lImprovements = self.getUniqueImprovements()
 		if len(lImprovements) == 0:
@@ -174,7 +212,7 @@ class CvPediaCivilization:
 		for iImprovement in lImprovements:
 			screen.attachImageButton( panelName, "", gc.getImprovementInfo(iImprovement).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iImprovement, 1, False )
 
-	# Added by this mod: the traits of the civilization (CivilizationInfo/Traits)
+	# Added by Trait Workshop: the traits of the civilization (CivilizationInfo/Traits)
 	def getCivTraits(self):
 		civilization = gc.getCivilizationInfo(self.iCivilization)
 		lTraits = []
@@ -183,7 +221,7 @@ class CvPediaCivilization:
 				lTraits.append(iTrait)
 		return lTraits
 
-	# Added by this mod: the height of the rows above the history text (unique improvements, traits)
+	# Added by Trait Workshop: the height of the rows above the history text (unique improvements, traits)
 	def getRowsHeight(self):
 		iHeight = 0
 		if len(self.getUniqueImprovements()) > 0:
@@ -192,7 +230,7 @@ class CvPediaCivilization:
 			iHeight += self.H_TRAIT
 		return iHeight
 
-	# Added by this mod: a row under the unique improvements (or under the panels), only for a civilization with traits. On
+	# Added by Trait Workshop: a row under the unique improvements (or under the panels), only for a civilization with traits. On
 	# the left the trait names (a click opens the page of the trait; the icon shows when the trait has a Button), on the
 	# right the trait help (parseTraits), which scrolls when it is long
 	def placeTrait(self):
@@ -243,7 +281,7 @@ class CvPediaCivilization:
 
 		for iLeader in range(gc.getNumLeaderHeadInfos()):
 			civ = gc.getCivilizationInfo(self.iCivilization)
-			if civ.isLeaders(iLeader):
+			if self.top.isLeaderOfCiv(civ, iLeader):	# Changed by Trait Workshop: the leaders of a succession too
 				screen.attachImageButton( panelName, "", gc.getLeaderHeadInfo(iLeader).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.iCivilization, False )
 		
 	def placeText(self):
@@ -251,7 +289,7 @@ class CvPediaCivilization:
 		screen = self.top.getScreen()
 		
 		panelName = self.top.getNextWidgetName()
-		# Changed by this mod: under the rows of the unique improvements and the traits, if there are some
+		# Changed by Trait Workshop: under the rows of the unique improvements and the traits, if there are some
 		iShift = self.getRowsHeight()
 		screen.addPanel( panelName, "", "", true, true,
 				 self.X_TEXT, self.Y_TEXT + iShift, self.W_TEXT, self.H_TEXT - iShift, PanelStyles.PANEL_STYLE_BLUE50 )

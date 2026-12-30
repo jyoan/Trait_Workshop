@@ -1,4 +1,4 @@
-// CvAqueduct.cpp (added by this mod)
+// CvAqueduct.cpp (added by Trait Workshop)
 //
 // Water/LongAqueduct of the traits: the aqueduct of a city brings the water from the farthest peak, lake or oasis in range, or
 // else from an adjacent hill. The plots on the straight line from the city to the source get yields, with the source. Those
@@ -11,6 +11,11 @@
 // The exe draws the aqueduct to a plot for which CvPlot::getAqueductSourceWeight is not 0. CIV4DetailManager.xml of the mod
 // lets it look and draw that far, and makes the aqueduct straighter (AQUEDUCT_PLOT_SEARCH_DIST, AQUEDUCT_SOURCE_MAX_DIST,
 // AQUEDUCT_SPLIT_NOISE_NORMAL).
+//
+// Also the plots of the other fresh water of the traits, bFreshWater and bAddsFreshWater of the CityEffects
+// (CvCity::updateFreshWaterEffect in CvCityTags.cpp).
+//
+// The interface shows the aqueduct of a settler and of the selected city (CvGame::addAqueductColoredPlots).
 
 #include "CvGameCoreDLL.h"
 #include <algorithm>
@@ -26,6 +31,7 @@
 #include "FAStarNode.h"
 #include "CvDLLFAStarIFaceBase.h"
 #include "CvDLLInterfaceIFaceBase.h"
+#include "CvDLLEngineIFaceBase.h"
 
 // The weight of a source in the base game (CvPlot::getAqueductSourceWeight of BtS)
 static float getBaseAqueductSourceWeight(const CvPlot* pPlot)
@@ -295,6 +301,45 @@ void CvPlot::updateFreshWaterIrrigation()
 	gDLL->getFAStarIFace()->destroy(pIrrigatedFinder);
 }
 
+// The city on the plot gives it fresh water, bAround: the plots around it, too (CityEffects of the traits)
+bool CvPlot::isFreshWaterCity(bool bAround) const
+{
+	CvCity* pCity = getPlotCity();
+
+	return (pCity != NULL && pCity->isFreshWaterCity(bAround));
+}
+
+// The fresh water of the plots within iRange has changed: their irrigation and yields, and the health and the CityEffects of the
+// cities there
+void CvPlot::updateFreshWater(int iRange)
+{
+	CvPlot* pLoopPlot;
+	CvCity* pLoopCity;
+	int iDX, iDY;
+
+	for (iDX = -(iRange); iDX <= iRange; iDX++)
+	{
+		for (iDY = -(iRange); iDY <= iRange; iDY++)
+		{
+			pLoopPlot = plotXY(getX_INLINE(), getY_INLINE(), iDX, iDY);
+
+			if (pLoopPlot != NULL)
+			{
+				pLoopPlot->updateFreshWaterIrrigation();
+				pLoopPlot->updateYield();	// IrrigatedYieldChange: a farm with fresh water has it without the irrigation
+				pLoopPlot->setLayoutDirty(true);
+
+				pLoopCity = pLoopPlot->getPlotCity();
+				if (pLoopCity != NULL)
+				{
+					pLoopCity->updateFreshWaterHealth();
+					pLoopCity->updateCityEffectValues();	// CityCondition/bFreshWater
+				}
+			}
+		}
+	}
+}
+
 //
 // The city
 //
@@ -351,10 +396,7 @@ void CvCity::updateAqueduct(bool bRemove)
 	std::vector<CvPlot*> apWaterPlots;
 	CvPlot* pOldSource = getAqueductSource();
 	CvPlot* pNewSource = NULL;
-	CvPlot* pLoopPlot;
-	CvCity* pLoopCity;
 	bool bNewFreshWater;
-	int iDX, iDY;
 	int iI;
 	uint uiI;
 
@@ -427,27 +469,7 @@ void CvCity::updateAqueduct(bool bRemove)
 	// bFreshWater: the aqueduct and the plots next to it
 	for (uiI = 0; uiI < apWaterPlots.size(); uiI++)
 	{
-		for (iDX = -1; iDX <= 1; iDX++)
-		{
-			for (iDY = -1; iDY <= 1; iDY++)
-			{
-				pLoopPlot = plotXY(apWaterPlots[uiI]->getX_INLINE(), apWaterPlots[uiI]->getY_INLINE(), iDX, iDY);
-
-				if (pLoopPlot != NULL)
-				{
-					pLoopPlot->updateFreshWaterIrrigation();
-					pLoopPlot->updateYield();	// IrrigatedYieldChange: a farm with fresh water has it without the irrigation
-					pLoopPlot->setLayoutDirty(true);
-
-					pLoopCity = pLoopPlot->getPlotCity();
-					if (pLoopCity != NULL)
-					{
-						pLoopCity->updateFreshWaterHealth();
-						pLoopCity->updateCityEffects();	// CityCondition/bFreshWater
-					}
-				}
-			}
-		}
+		apWaterPlots[uiI]->updateFreshWater(1);
 	}
 
 	// iHealthPerPlot, and the aqueduct is drawn again
@@ -549,4 +571,86 @@ float CvPlot::getAqueductSourceWeight() const
 	}
 
 	return ((pSource == this) ? 1.0f : 0.0f);
+}
+
+// Shows the long aqueduct of a city of ePlayer on pCityPlot (Water/LongAqueduct of the traits, added by Trait Workshop): the plots on
+// the way are filled, the source has a target. pCityPlot may have no city yet. Without a source in range the plot of the short
+// aqueduct, which has no effect, has a grey box
+void CvGame::addAqueductColoredPlots(const CvPlot* pCityPlot, PlayerTypes ePlayer) const
+{
+	std::vector<CvPlot*> apPlots;
+	TeamTypes eTeam = GET_PLAYER(ePlayer).getTeam();
+	CvPlot* pSource = NULL;
+	uint uiI;
+
+	if (GET_PLAYER(ePlayer).getLongAqueductRange() == 0)
+	{
+		return;
+	}
+
+	if (pCityPlot->isCity())
+	{
+		pSource = pCityPlot->getPlotCity()->getAqueductSource();
+	}
+	if (pSource == NULL)
+	{
+		pSource = pCityPlot->getLongAqueductSource(ePlayer, eTeam);
+	}
+
+	if (pSource != NULL)
+	{
+		pCityPlot->getAqueductPlots(pSource, apPlots);
+		for (uiI = 0; uiI < apPlots.size(); uiI++)
+		{
+			gDLL->getEngineIFace()->addColoredPlot(apPlots[uiI]->getX_INLINE(), apPlots[uiI]->getY_INLINE(), NiColorA(0.1f, 0.8f, 1.0f, 0.7f), PLOT_STYLE_BOX_FILL, PLOT_LANDSCAPE_LAYER_BASE);
+		}
+		gDLL->getEngineIFace()->addColoredPlot(pSource->getX_INLINE(), pSource->getY_INLINE(), NiColorA(0.1f, 0.8f, 1.0f, 1.0f), PLOT_STYLE_TARGET, PLOT_LANDSCAPE_LAYER_BASE);
+	}
+	else
+	{
+		pSource = pCityPlot->getShortAqueductPlot();
+		if (pSource != NULL && pSource->isRevealed(eTeam, false))
+		{
+			gDLL->getEngineIFace()->addColoredPlot(pSource->getX_INLINE(), pSource->getY_INLINE(), NiColorA(0.6f, 0.6f, 0.6f, 0.9f), PLOT_STYLE_BOX_OUTLINE, PLOT_LANDSCAPE_LAYER_BASE);
+		}
+	}
+}
+
+// LongAqueduct of the traits (added by Trait Workshop): a settler shows the aqueduct of a city on the plot under the mouse
+// (CvGameTextMgr::getPlotHelp asks for the update), or on its own plot
+void CvGame::addSettlerAqueductColoredPlots(const CvUnit* pHeadSelectedUnit) const
+{
+	CvPlot* pLoopPlot;
+
+	if (GET_PLAYER(pHeadSelectedUnit->getOwnerINLINE()).getLongAqueductRange() > 0 && gDLL->getInterfaceIFace()->canSelectionListFound())
+	{
+		pLoopPlot = gDLL->getInterfaceIFace()->getMouseOverPlot();
+		if (pLoopPlot == NULL)
+		{
+			pLoopPlot = pHeadSelectedUnit->plot();
+		}
+		if (pLoopPlot->isRevealed(getActiveTeam(), false) && GET_PLAYER(pHeadSelectedUnit->getOwnerINLINE()).canFound(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE()))
+		{
+			gDLL->getEngineIFace()->addColoredPlot(pLoopPlot->getX_INLINE(), pLoopPlot->getY_INLINE(), NiColorA(1.0f, 1.0f, 1.0f, 0.8f), PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
+			addAqueductColoredPlots(pLoopPlot, pHeadSelectedUnit->getOwnerINLINE());
+		}
+	}
+}
+
+// LongAqueduct of the traits (added by Trait Workshop): the aqueduct that a settler shows follows the mouse
+// (CvGame::updateColoredPlots)
+void updateAqueductUnderMouse(CvPlot* pMouseOverPlot)
+{
+	static CvPlot* pLastMouseOverPlot = NULL;
+	if (pMouseOverPlot != pLastMouseOverPlot)
+	{
+		pLastMouseOverPlot = pMouseOverPlot;
+		if (GC.getGameINLINE().getActivePlayer() != NO_PLAYER && GET_PLAYER(GC.getGameINLINE().getActivePlayer()).getLongAqueductRange() > 0)
+		{
+			if (gDLL->getInterfaceIFace()->getHeadSelectedUnit() != NULL && gDLL->getInterfaceIFace()->canSelectionListFound())
+			{
+				gDLL->getInterfaceIFace()->setDirty(ColoredPlots_DIRTY_BIT, true);
+			}
+		}
+	}
 }

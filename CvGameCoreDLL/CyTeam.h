@@ -134,11 +134,13 @@ public:
 	int getEnemyWarWearinessModifier() const;																																			// Exposed to Python
 	void changeEnemyWarWearinessModifier(int iChange);
 
-	int getCircumnavigatedOrder();		// added by this mod
-	bool isWarDeclaredOn(int /*TeamTypes*/ eTeam);	// added by this mod
-	bool isAtDefensiveWar();	// added by this mod
-	bool isFormerMaster(int /*TeamTypes*/ eTeam);	// added by this mod
-	bool isMasterOrFormerMaster(int /*TeamTypes*/ eTeam);	// added by this mod
+	int getCircumnavigatedOrder();		// added by Trait Workshop
+	bool isWarDeclaredOn(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
+	bool isAtDefensiveWar();	// added by Trait Workshop
+	bool isOutmatchedInWar();	// added by Trait Workshop
+	bool isInvaded();			// added by Trait Workshop
+	bool isFormerMaster(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
+	bool isMasterOrFormerMaster(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
 	bool isMapCentering();
 	void setMapCentering(bool bNewValue);
 
@@ -159,6 +161,7 @@ public:
 	void changeExtraMoves(int /*DomainTypes*/ eIndex, int iChange);
 
 	bool isHasMet(int /*TeamTypes*/ eIndex);
+	bool hasMetAllCivs();	// added by Trait Workshop
 	bool isAtWar(int /*TeamTypes*/ eIndex);
 	bool isPermanentWarPeace(int /*TeamTypes*/ eIndex);
 	void setPermanentWarPeace(int /*TeamTypes*/ eIndex, bool bNewValue);
@@ -166,10 +169,19 @@ public:
 	bool isFreeTrade(int /*TeamTypes*/ eIndex);
 	bool isOpenBorders(int /*TeamTypes*/ eIndex);
 	bool isForcePeace(int /*TeamTypes*/ eIndex);
+	int getNonAggressionTurnsLeft(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
+	bool isNonAggressionPact(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
 	bool isVassal(int /*TeamTypes*/ eIndex);
 	void setVassal(int /*TeamTypes*/ eIndex, bool bVassal, bool bCapitulated);
 	void assignVassal(int /*TeamTypes*/ eIndex, bool bSurrender);
 	void freeVassal(int /*TeamTypes*/ eIndex);
+	bool isVassalNoIndependence(int /*TeamTypes*/ eMaster);	// added by Trait Workshop
+	bool isMultipleMasters();	// added by Trait Workshop
+	int getNumMasters();	// added by Trait Workshop
+	int getMaxMasters();	// added by Trait Workshop
+	bool canTakeMaster(int /*TeamTypes*/ eMaster);	// added by Trait Workshop
+	bool isVassalNeutral(int /*TeamTypes*/ eTeam);	// added by Trait Workshop
+	bool isSubmissionBeforeWar();	// added by Trait Workshop
 	bool isDefensivePact(int /*TeamTypes*/ eIndex);
 	int getRouteChange(int /*RouteTypes*/ eIndex);
 	void changeRouteChange(int /*RouteTypes*/ eIndex, int iChange);

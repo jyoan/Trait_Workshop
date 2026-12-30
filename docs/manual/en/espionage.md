@@ -8,7 +8,7 @@ Tags this mod adds to `EspionageMissionInfo` in `CIV4EspionageMissionInfo.xml` (
 - Value: a list of `<TraitType>` elements. Optional (the default is an empty list = no restriction).
 - Only a player who has **at least one** of the listed traits can use the mission. The trait may come from the leader or from the civilization.
 - It works on the list of missions of the spy, on the cost shown by the espionage advisor, and on the AI.
-- The text of a trait shows a line "Enabled espionage missions: ..." with the names of the missions that list the trait.
+- The text of a trait shows a line "Espionage missions: ..." with the names of the missions that list the trait.
 - The line also shows on the civilization selection screen and in the Civilopedia of the main menu (since v2).
 
 ```xml
@@ -24,7 +24,7 @@ Tags this mod adds to `EspionageMissionInfo` in `CIV4EspionageMissionInfo.xml` (
 
 - Value: a list of `<TraitType>` elements. Optional.
 - A player who has **at least one** of the listed traits cannot use the mission, even if it is allowed by `PrereqOrTraits`.
-- The text of a trait shows a line "Disabled espionage missions: ...".
+- The text of a trait shows a line "Cannot do the espionage missions: ...".
 - Use it to remove a mission from a civilization, for example a mission of a peaceful civilization that does not use spies for sabotage.
 
 ```xml
@@ -117,6 +117,89 @@ Anyone can use them, as nothing is written in `PrereqOrTraits`. Give them a `Pre
 
 `ESPIONAGEMISSION_SUBVERT_RELIGION`: factor 90000 (60000 in the base game mission), `iDifficultyMod` 50.
 
+## EspionageMissionInfo/SmuggleBonuses
+
+- Value: a list of `<BonusType>` elements (v3). Optional (the default is an empty list = the mission does not smuggle).
+- A spy does the mission on a plot in the territory of the target that has a resource of the list. If it succeeds, one of that resource is added to the **capital** of the player who did the mission.
+- The plot, the improvement and the resource of the target do not change. The plot needs no improvement, and it can be the plot of a city.
+- A player who has the resource of their own cannot do the mission. What counts: a resource in the territory of the player (also without an improvement), a resource that a building, a corporation or a trait gives, and a resource smuggled before. A resource that the player gets in a trade does not count.
+- A player who has no capital cannot smuggle.
+- If the player moves the capital or loses it, the smuggled resource moves to the new capital. The player can also trade it to other civilizations.
+- The `TechCityTrade` of the resource is not checked. To ask for a technology, write it in the `TechPrereq` of the mission.
+- The cost is `iCost`, changed by the game speed in the same way as the other missions that are paid with research.
+- Write `bSelectPlot` 1, `bTargetsCity` 0 and `bIsTwoPhases` 0 in the mission, as in the base game mission that destroys an improvement.
+- In the line "Espionage missions: ..." of the text of a trait, the names of the resources follow the name of the mission.
+- The target is told that the resource was smuggled.
+
+```xml
+<EspionageMissionInfo>
+	<Type>ESPIONAGEMISSION_SMUGGLE_SILK</Type>
+	...
+	<iCost>75</iCost>
+	<bIsTwoPhases>0</bIsTwoPhases>
+	<bTargetsCity>0</bTargetsCity>
+	<bSelectPlot>1</bSelectPlot>
+	<TechPrereq>TECH_CALENDAR</TechPrereq>
+	...
+	<iDifficultyMod>-50</iDifficultyMod>
+	...
+	<PrereqOrTraits>
+		<TraitType>TRAIT_SILK_MONKS</TraitType>
+	</PrereqOrTraits>
+	<SmuggleBonuses>
+		<BonusType>BONUS_SILK</BonusType>
+		<BonusType>BONUS_DYE</BonusType>
+	</SmuggleBonuses>
+</EspionageMissionInfo>
+```
+
+### Python
+
+- `CyPlayer.getSmuggledBonus(eBonus)`: how many of the resource the player has smuggled.
+
+## EspionageMissionInfo/BuyCity
+
+The conditions and the price of a mission that buys a city (v3). A mission buys a city when `iBuyCityCostFactor` of the base game is more than 0 (no mission of the base game uses it). `BuyCity` adds conditions to it.
+
+| Tag | Value | Meaning |
+|---|---|---|
+| `bArmy` | boolean | Only for a city of an enemy at war, with a land unit of the player next to it. |
+| `bNoCapital` | boolean | Not for a capital. |
+| `iCostPerPopulation` | int | Percent added to the cost for each population of the city after the first. |
+| `iCostPerDefender` | int | Percent added to the cost for each unit that defends the city. |
+
+- The cost starts from `iBuyCityCostFactor` / 100 (at normal speed, changed by the game speed). The two tags above and the modifiers of the base game (distance, culture, a spy that waited in the city and so on) multiply it.
+- If the mission succeeds, the city belongs to the player. It keeps its population and its buildings and has no period of revolt.
+- With `bArmy`, the strongest unit next to the city marches in (it has no movement points left), and the enemies in the city are moved to a plot nearby. Without it, the cities of civilizations at peace can be bought too.
+- For `bArmy`, a land unit counts if it can fight and capture cities. Units in a transport and units that hide their nationality do not count.
+- In peace talks the city counts as much as a captured one.
+- A player in the One City Challenge cannot use the mission.
+- Write `PrereqOrTraits`, or every civilization can use the mission.
+- The text of a trait shows the conditions and the cost of each such mission.
+
+```xml
+<EspionageMissionInfo>
+	<Type>ESPIONAGEMISSION_EXAMPLE_BUY_CITY</Type>
+	...
+	<iCost>0</iCost>
+	<bIsTwoPhases>0</bIsTwoPhases>
+	<bTargetsCity>1</bTargetsCity>
+	<bSelectPlot>0</bSelectPlot>
+	...
+	<iBuyCityCostFactor>30000</iBuyCityCostFactor>
+	...
+	<PrereqOrTraits>
+		<TraitType>TRAIT_EXAMPLE_BRIBERY</TraitType>
+	</PrereqOrTraits>
+	<BuyCity>
+		<bNoCapital>1</bNoCapital>
+		<bArmy>1</bArmy>
+		<iCostPerPopulation>10</iCostPerPopulation>
+		<iCostPerDefender>25</iCostPerDefender>
+	</BuyCity>
+</EspionageMissionInfo>
+```
+
 ## The AI
 
 The AI uses the missions of this mod when it evaluates the targets of its spies:
@@ -125,4 +208,6 @@ The AI uses the missions of this mod when it evaluates the targets of its spies:
 - Killing a great person and kidnapping a great person are valued by 250 for each great person point. Kidnapping adds the same value again, and the value of the great people threshold. The AI may stay in the city and save espionage points until it can pay for the mission.
 - Changing a civic is done only to a civic that is worse for the target. The value is 2 for each citizen of the target plus 2 times the loss.
 - Changing the religion is valued by the loss of the religion values, plus 3 for each citizen and the loss. The AI never removes its own state religion.
+- Smuggling is valued by 2 times what one more of the resource is worth to the AI. A spy of the AI goes to a plot it can pay the mission for if it gets there within 10 turns, and does the mission in the turn after it arrived. The AI does not smuggle from a civilization that it is friendly to.
+- An AI that can buy cities saves espionage points before and during a war, sends its spies to the enemy cities that its army is close to, and buys them as soon as it can pay. During the war it does no other mission against that enemy until it has the points for two cities.
 - The anarchy counter of a mission is not used by the AI.

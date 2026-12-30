@@ -540,8 +540,8 @@ enum WidgetTypes					// Exposed to Python
 	WIDGET_GLOBELAYER,
 	WIDGET_GLOBELAYER_OPTION,
 	WIDGET_GLOBELAYER_TOGGLE,
-	WIDGET_PEDIA_JUMP_TO_TRAIT,		// added by this mod (appended so existing values do not change)
-	WIDGET_PEDIA_JUMP_TO_SPELL,		// added by this mod (appended so existing values do not change)
+	WIDGET_PEDIA_JUMP_TO_TRAIT,		// added by Trait Workshop (appended so existing values do not change)
+	WIDGET_PEDIA_JUMP_TO_SPELL,		// added by Trait Workshop (appended so existing values do not change)
 
 #ifdef _USRDLL
 	NUM_WIDGET_TYPES
@@ -730,10 +730,10 @@ enum GameOptionTypes				// Exposed to Python
 	GAMEOPTION_NO_GOODY_HUTS,
 	GAMEOPTION_NO_EVENTS,
 	GAMEOPTION_NO_ESPIONAGE,
-	GAMEOPTION_MULTIPLE_PRODUCTION,	// added by this mod
-	GAMEOPTION_ALWAYS_WAR_AI,		// added by this mod
-	GAMEOPTION_NO_CIV_TRAITS,		// added by this mod
-	GAMEOPTION_NO_LEADER_TRAITS,	// added by this mod
+	GAMEOPTION_MULTIPLE_PRODUCTION,	// added by Trait Workshop
+	GAMEOPTION_ALWAYS_WAR_AI,		// added by Trait Workshop
+	GAMEOPTION_NO_CIV_TRAITS,		// added by Trait Workshop
+	GAMEOPTION_NO_LEADER_TRAITS,	// added by Trait Workshop
 
 #ifdef _USRDLL
 	NUM_GAMEOPTION_TYPES
@@ -1478,8 +1478,9 @@ enum CommandTypes					// Exposed to Python
 	COMMAND_UNLOAD,
 	COMMAND_UNLOAD_ALL,
 	COMMAND_HOTKEY,
-	COMMAND_CAST,		// added by this mod (spells, same as FFH2)
-	COMMAND_LEND_LEASE,	// added by this mod (LendLease of the traits)
+	COMMAND_CAST,		// added by Trait Workshop (spells, same as FFH2)
+	COMMAND_LEND_LEASE,	// added by Trait Workshop (LendLease of the traits)
+	COMMAND_TURN,		// added by Trait Workshop (ConditionalCombat/Facing of the promotions)
 
 #ifdef _USRDLL
 	NUM_COMMAND_TYPES
@@ -1564,7 +1565,7 @@ enum PromotionTypes				// Exposed to Python
 	NO_PROMOTION = -1,
 };
 
-// Added by this mod (spells, same as FFH2)
+// Added by Trait Workshop (spells, same as FFH2)
 enum SpellTypes					// Exposed to Python
 {
 	NO_SPELL = -1,
@@ -1813,6 +1814,26 @@ enum FunctionTypes
 #endif
 };
 
+// The causes of a just war, JustWar of the traits (added by Trait Workshop, CvJustWar.cpp)
+enum JustWarTypes
+{
+	JUST_WAR_DEFENSE,
+	JUST_WAR_RECOVERY,
+	JUST_WAR_PUNISHMENT,
+
+	NUM_JUST_WAR_TYPES
+};
+
+// The sides of a unit, ConditionalCombat/Facing of the promotions (added by Trait Workshop, CvFacing.cpp)
+enum FacingSideTypes
+{
+	NO_FACING_SIDE = -1,
+
+	FACING_FRONT,
+	FACING_SIDE,
+	FACING_REAR
+};
+
 enum TradeableItems						// Exposed to Python
 {
 	TRADE_ITEM_NONE = -1,
@@ -1842,6 +1863,8 @@ enum TradeableItems						// Exposed to Python
 	TRADE_EMBARGO,
 	TRADE_CIVIC,
 	TRADE_RELIGION,
+	TRADE_NON_AGGRESSION,	// iNonAggressionTurns of the traits (added by Trait Workshop). At the end: the saved deals hold the numbers
+	TRADE_MARRIAGE,	// Marriage of the traits (added by Trait Workshop)
 
 #ifdef _USRDLL
 	NUM_TRADEABLE_HEADINGS,
@@ -1875,6 +1898,7 @@ enum DiploEventTypes					// Exposed to Python
 	DIPLOEVENT_RESEARCH_TECH,
 	DIPLOEVENT_TARGET_CITY,
 	DIPLOEVENT_MADE_DEMAND_VASSAL,
+	DIPLOEVENT_PROVOKE_WAR,	// ProvokeWar of the traits (added by Trait Workshop)
 
 #ifdef _USRDLL
 	NUM_DIPLOEVENT_TYPES
@@ -2033,7 +2057,7 @@ enum FeatTypes						// Exposed to Python
 	FEAT_POPULATION_2_BILLION,
 	FEAT_CORPORATION_ENABLED,
 	FEAT_PAD,
-	FEAT_GLOBAL_SPELL,			// added by this mod (cast a world spell, same as FFH2)
+	FEAT_GLOBAL_SPELL,			// added by Trait Workshop (cast a world spell, same as FFH2)
 
 	NUM_FEAT_TYPES
 };
@@ -2479,8 +2503,8 @@ enum CivilopediaPageTypes		// Exposed to Python
 	CIVILOPEDIA_PAGE_CONCEPT,
 	CIVILOPEDIA_PAGE_CONCEPT_NEW,
 	CIVILOPEDIA_PAGE_HINTS,
-	CIVILOPEDIA_PAGE_TRAIT,		// added by this mod (appended so existing values do not change)
-	CIVILOPEDIA_PAGE_SPELL,		// added by this mod (appended so existing values do not change)
+	CIVILOPEDIA_PAGE_TRAIT,		// added by Trait Workshop (appended so existing values do not change)
+	CIVILOPEDIA_PAGE_SPELL,		// added by Trait Workshop (appended so existing values do not change)
 
 	NUM_CIVILOPEDIA_PAGE_TYPES
 };
@@ -2501,7 +2525,7 @@ enum ActionSubTypes					// Exposed to Python
 	ACTIONSUBTYPE_CONTROL,
 	ACTIONSUBTYPE_AUTOMATE,
 	ACTIONSUBTYPE_MISSION,
-	ACTIONSUBTYPE_SPELL,		// added by this mod (spells, same as FFH2)
+	ACTIONSUBTYPE_SPELL,		// added by Trait Workshop (spells, same as FFH2)
 
 #ifdef _USRDLL
 	NUM_ACTIONSUBTYPES
@@ -2718,7 +2742,7 @@ enum GlobeLayerTypes
 	GLOBE_LAYER_RESOURCE,
 	GLOBE_LAYER_RELIGION,
 	GLOBE_LAYER_CULTURE,
-	GLOBE_LAYER_REGION,		// added by this mod
+	GLOBE_LAYER_REGION,		// added by Trait Workshop
 
 #ifdef _USRDLL
 	NUM_GLOBE_LAYER_TYPES
@@ -2750,7 +2774,7 @@ enum GlobeLayerResourceOptionTypes
 #endif
 };
 
-// Options of the globe layer of the regions (added by this mod)
+// Options of the globe layer of the regions (added by Trait Workshop)
 enum GlobeLayerRegionOptionTypes
 {
 	SHOW_REGIONS,
@@ -2787,7 +2811,7 @@ enum CivilopediaWidgetShowTypes
 	CIVILOPEDIA_WIDGET_SHOW_WATER,
 };
 
-// Why an improvement cannot be built because of its limits (added by this mod): iUniqueRange, iMaxPerCity, iMaxPerPlayer
+// Why an improvement cannot be built because of its limits (added by Trait Workshop): iUniqueRange, iMaxPerCity, iMaxPerPlayer
 enum ImprovementLimitTypes
 {
 	NO_IMPROVEMENT_LIMIT,
@@ -2796,7 +2820,7 @@ enum ImprovementLimitTypes
 	IMPROVEMENT_LIMIT_PLAYER,
 };
 
-// Python hooks of traits (added by this mod): Python expressions of CIV4TraitInfos.xml, evaluated in CvTraitInterface.py.
+// Python hooks of traits (added by Trait Workshop): Python expressions of CIV4TraitInfos.xml, evaluated in CvTraitInterface.py.
 // One entry per hook: the end of the TRAIT_PYHOOK_ name and the tag in the XML. To add a hook: add a line here (at the
 // end), the names of its arguments in CvTraitInterface.py, the element in CIV4CivilizationsSchema.xml, and call
 // CvPlayer::doTraitPythonHook where it happens.
@@ -2850,7 +2874,10 @@ enum ImprovementLimitTypes
 	X(END_TURN, "PyOnEndTurn") \
 	X(GOODY_RECEIVED, "PyOnGoodyReceived") \
 	X(OTHER_WONDER_BUILT, "PyOnOtherWonderBuilt") \
-	X(CORPORATION_SPREAD, "PyOnCorporationSpread")
+	X(CORPORATION_SPREAD, "PyOnCorporationSpread") \
+	X(FARTHEST_VOYAGE, "PyOnFarthestVoyage") \
+	X(TIME_ZONES, "PyOnTimeZones") \
+	X(TURN_START, "PyOnTurnStart")
 
 enum TraitPythonHookTypes
 {
@@ -2861,7 +2888,7 @@ enum TraitPythonHookTypes
 	NUM_TRAIT_PYHOOK_TYPES
 };
 
-// The abilities of the techs that a trait can give (TraitInfo/Abilities; added by this mod): the team gets them as it gets
+// The abilities of the techs that a trait can give (TraitInfo/Abilities; added by Trait Workshop): the team gets them as it gets
 // them from a tech (CvPlayer::processTraitAbilities). One entry per ability: the end of the TRAIT_ABILITY_ name, the XML tag
 // and the text key of the line of the help (NULL: written in code). To add one: add a line here (at the end), the element
 // in CIV4CivilizationsSchema.xml, the call in CvPlayer::processTraitAbilities, and the docs.
@@ -2889,7 +2916,7 @@ enum TraitAbilityTypes
 	NUM_TRAIT_ABILITY_TYPES
 };
 
-// The rules of the civics that a trait can give (TraitInfo/CivicRules; added by this mod): the player gets them as it gets
+// The rules of the civics that a trait can give (TraitInfo/CivicRules; added by Trait Workshop): the player gets them as it gets
 // them from a civic (CvPlayer::processTraitCivicRules). One entry per rule: the end of the TRAIT_CIVIC_RULE_ name, the XML
 // tag and the text key of the line of the help. To add one: add a line here (at the end), the element in
 // CIV4CivilizationsSchema.xml, the call in CvPlayer::processTraitCivicRules, and the docs.
@@ -2909,7 +2936,54 @@ enum TraitCivicRuleTypes
 	NUM_TRAIT_CIVIC_RULE_TYPES
 };
 
-// Kinds of plots of ExplorationRewards of the traits (added by this mod): see CvPlayer::getExplorePlotType. The names are
+// The constants of GlobalDefines.xml that a trait can change for its player (TraitInfo/RuleChanges; added by Trait Workshop,
+// CvRuleChanges.cpp). One entry per constant: its name, the lowest and the highest value that the traits can make. The text key of
+// the line of the help is TXT_KEY_RULE_ and the name (%d1 the new value, %d2 the normal one). To add one: add a line here, use
+// getRuleValue of CvPlayer, CvCity or CvUnit wherever the DLL reads the constant for a player, add the text, and the docs.
+#define TRAIT_RULE_LIST(X) \
+	X(CITY_HEAL_RATE, 0, 100) \
+	X(FRIENDLY_HEAL_RATE, 0, 100) \
+	X(NEUTRAL_HEAL_RATE, 0, 100) \
+	X(ENEMY_HEAL_RATE, 0, 100) \
+	X(MAX_FORTIFY_TURNS, 0, 100) \
+	X(FORTIFY_MODIFIER_PER_TURN, 0, 100) \
+	X(RIVER_ATTACK_MODIFIER, -100, 100) \
+	X(AMPHIB_ATTACK_MODIFIER, -100, 100) \
+	X(MAX_WITHDRAWAL_PROBABILITY, 0, 100) \
+	X(MAX_EXPERIENCE_PER_COMBAT, 1, 1000) \
+	X(WARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT, 0, 50) \
+	X(SHIP_BLOCKADE_RANGE, 1, 10) \
+	X(MAX_CITY_DEFENSE_DAMAGE, 0, 100) \
+	X(CITY_DEFENSE_DAMAGE_HEAL_RATE, 0, 100) \
+	X(GREAT_PEOPLE_THRESHOLD_INCREASE, 0, 1000) \
+	X(GREAT_GENERALS_THRESHOLD, 1, 10000) \
+	X(GREAT_GENERALS_THRESHOLD_INCREASE, 0, 1000) \
+	X(GOLDEN_AGE_UNITS_MULTIPLIER, 0, 100) \
+	X(FOOD_CONSUMPTION_PER_POPULATION, 1, 10) \
+	X(CITY_GROWTH_MULTIPLIER, 0, 100) \
+	X(HURRY_POP_ANGER, 0, 10) \
+	X(HURRY_ANGER_DIVISOR, 1, 1000) \
+	X(MAXED_BUILDING_GOLD_PERCENT, 0, 1000) \
+	X(UNIT_UPGRADE_COST_PER_PRODUCTION, 0, 100) \
+	X(OVERSEAS_TRADE_MODIFIER, 0, 10000) \
+	X(TECH_COST_KNOWN_PREREQ_MODIFIER, 0, 1000) \
+	X(MIN_REVOLUTION_TURNS, 0, 100) \
+	X(MIN_CONVERSION_TURNS, 0, 100) \
+	X(VASSAL_HAPPINESS, 0, 10) \
+	X(ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE, 0, 100)
+
+enum TraitRuleTypes
+{
+	NO_TRAIT_RULE = -1,
+
+#define TRAIT_RULE_ENUM(eName, iMin, iMax) TRAIT_RULE_##eName,
+	TRAIT_RULE_LIST(TRAIT_RULE_ENUM)
+#undef TRAIT_RULE_ENUM
+
+	NUM_TRAIT_RULE_TYPES
+};
+
+// Kinds of plots of ExplorationRewards of the traits (added by Trait Workshop): see CvPlayer::getExplorePlotType. The names are
 // the values of <ExplorePlotType> in the XML
 enum ExplorePlotTypes
 {
@@ -2921,6 +2995,16 @@ enum ExplorePlotTypes
 	EXPLORE_PLOT_OVERSEAS_NEW_WORLD,	// land overseas, in the New World
 
 	NUM_EXPLORE_PLOT_TYPES
+};
+
+// The lists of what a leader likes and dislikes (added by Trait Workshop): CvLeaderHeadInfo::getPreferenceType. Only for the AI
+enum LeaderPreferenceTypes
+{
+	LEADER_PREFERENCE_CIVIC,		// DislikedCivics
+	LEADER_PREFERENCE_RELIGION,		// DislikedReligions
+	LEADER_PREFERENCE_BONUS,		// BonusPreferences
+
+	NUM_LEADER_PREFERENCE_TYPES
 };
 
 #endif	// CVENUMS_h

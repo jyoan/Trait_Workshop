@@ -108,37 +108,6 @@ bool CyPlot::isFreshWater()
 	return m_pPlot ? m_pPlot->isFreshWater() : false;
 }
 
-// Regions (added by this mod)
-int CyPlot::getRegion()
-{
-	return m_pPlot ? m_pPlot->getRegion() : -1;
-}
-
-bool CyPlot::isNewWorld()
-{
-	return m_pPlot ? m_pPlot->isNewWorld() : false;
-}
-
-int CyPlot::getRiverEdgeCount()
-{
-	return m_pPlot ? m_pPlot->getRiverEdgeCount() : 0;
-}
-
-bool CyPlot::isRiverEdge(int /*DirectionTypes*/ eEdge)
-{
-	return m_pPlot ? m_pPlot->isRiverEdge((DirectionTypes)eEdge) : false;
-}
-
-bool CyPlot::isOverseas(int /*PlayerTypes*/ ePlayer)
-{
-	return m_pPlot ? m_pPlot->isOverseas((PlayerTypes)ePlayer) : false;
-}
-
-bool CyPlot::isDistant(int /*PlayerTypes*/ ePlayer)
-{
-	return m_pPlot ? m_pPlot->isDistant((PlayerTypes)ePlayer) : false;
-}
-
 bool CyPlot::isPotentialIrrigation()
 {
 	return m_pPlot ? m_pPlot->isPotentialIrrigation() : false;
@@ -516,21 +485,6 @@ int CyPlot::getUpgradeProgress()
 int CyPlot::getUpgradeTimeLeft(int /*ImprovementTypes*/ eImprovement, int /*PlayerTypes*/ ePlayer)
 {
 	return m_pPlot ? m_pPlot->getUpgradeTimeLeft((ImprovementTypes) eImprovement, (PlayerTypes) ePlayer) : -1;
-}
-
-bool CyPlot::isAqueduct()
-{
-	return m_pPlot ? m_pPlot->isAqueduct() : false;
-}
-
-int CyPlot::getTransformProgress()
-{
-	return m_pPlot ? m_pPlot->getTransformProgress() : -1;
-}
-
-int CyPlot::getTransformTurnsLeft()
-{
-	return m_pPlot ? m_pPlot->getTransformTurnsLeft() : -1;
 }
 
 void CyPlot::setUpgradeProgress(int iNewValue)

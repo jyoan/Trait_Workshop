@@ -2,6 +2,8 @@
 
 A trait can run a Python expression when something happens in the game (a hook, `PyOn...`), and it can be given to a player when a condition holds (`ConditionalFreeTraits`). This chapter explains the hooks, the common functions you can call in them (`CvHookUtils.py`), the counters and temporary traits, and the conditions. Every tag is optional. The schema is `CIV4CivilizationsSchema.xml` and the traits are in `CIV4TraitInfos.xml`.
 
+Many effects need no Python: see [actions.md](actions.md) first. `Actions` use the same events as the hooks, and their help text is automatic.
+
 Which to use, a tag or a hook: an effect that one civilization uses and that happens once for an event (founding or getting a city, a technology, a declaration of war, the start of the game and so on) is easy to write as a hook. A number that works all through the game (a yield, a combat strength, an upkeep, a movement), anything that is called for every tile, every combat or every calculation of a yield (Python is slow for these), a permission, or something that must be saved, is better as a tag of the other chapters.
 
 ## How hooks work
@@ -28,6 +30,7 @@ The tables give the names that an expression can use after `pPlayer` and `eTrait
 | Hook | Called | Names |
 |---|---|---|
 | `PyOnGameStart` | Once at the start of the game, after the starting gold and units. Not in a scenario (a scenario gives no starting items). Only for the traits the player has at the start (including `FreeTraits` of the starting civics and technologies, and traits given by `ConditionalFreeTraits`). Not for an AI that joined by `FoundingVassal`. | none |
+| `PyOnTurnStart` (v3) | At the start of the turn of the player, when the units can move again and have not moved yet (the AI too). `PyOnBeginTurn` is called with the turn of the cities: in a single player game, after a human player ends the turn. | none |
 | `PyOnBeginTurn` | At the start of the turn of the player. | none |
 | `PyOnEndTurn` | At the end of the turn of the player (the AI too). | none |
 | `PyOnGained` | The player gets the trait during the game (a condition of `ConditionalFreeTraits`, `FreeTraits`, a temporary trait, Python). | none |
@@ -92,6 +95,8 @@ These are called where the Python events of the base game are called.
 | `PyOnAnarchyStart`, `PyOnAnarchyEnd` | Anarchy starts or ends (by a change of civic or religion, or by espionage too). The end is called after the golden age that follows anarchy is handled. | none |
 | `PyOnGoldenAgeStart`, `PyOnGoldenAgeEnd` | A golden age starts or ends (an extension does not call them). | none |
 | `PyOnCircumnavigated` | After the player's team circumnavigates the world (see the notes). | `iOrder` |
+| `PyOnFarthestVoyage` (v3) | After a ship of the player gets farther from the capital than any ship before (see the notes). | `pUnit`, `pPlot`, `iPercent`, `iOldPercent` (the record before) |
+| `PyOnTimeZones` (v3) | When the player has cities in more time zones than ever before (see the notes). | `iZones`, `iOldZones` (the record before) |
 
 ### Diplomacy and war
 
@@ -109,7 +114,30 @@ These are called where the Python events of the base game are called.
 ### Notes on some hooks
 
 - **`PyOnCircumnavigated`:** the check of the circumnavigation is done for each team, but the rules of the game are the same as before: the extra movement (`CIRCUMNAVIGATE_FREE_MOVES`) and the announcement are for the first team only. The second and later teams get only the effect of the hook (and no announcement). `iOrder` is 1 for the first, 2 for the second and so on. The hook is called for each player, so a team of two players with the trait gets the effect twice. It is not called for a circumnavigation that was achieved when the game started. In a saved game where it was achieved before this was added, nobody knows who was first, so nothing happens for the second and later.
+- **`PyOnFarthestVoyage`:** the distance is a percentage of the largest distance on the map (half of the way around, if the map wraps). On a map of the standard size one tile is about 1.4%. The record grows only while the player has a trait with this hook or with an Action of `OnFarthestVoyage`, and it stays when the capital moves. For something that happens once at a certain distance write `iOldPercent &lt; 25 &lt;= iPercent and startGoldenAge(pPlayer)`, or use `iVoyagePercent` of the [Actions](actions.md). `CyPlayer.getFarthestVoyage()` is the record now.
+- **`PyOnTimeZones`:** the tag [TimeZones](trait-cities.md#traitinfotimezones-v3) sets the time zones. A founded city counts at once, a city from a conquest or a trade when the player still has it at the end of the turn. The zones without land for a city count once the player has a city in all the others. The record stays when a city is lost.
 - **`PyOnPlayerEliminated`:** called after the civilization whose last city the player captured is eliminated, after the other processing of the trait (`TraitGain/bOnElimination`). If the last city of the enemy was lost in another way (culture, trade), it is called for the player who captured a city last. With the game option "Complete Kills" it is called when all the units are lost too. When the last city is captured, `PyOnCityAcquired` is called first (if you write both, both effects happen).
+
+## When an expression has a mistake
+
+When a Python expression of the XML (a hook of a trait, building, promotion, technology, civic or unit, a `PyCondition`, or a spell) has a mistake, the game tells you where it is and what is wrong.
+
+- **On the screen and in the event log:** a red line such as "XML error in TRAIT_EXAMPLE, PyOnCityFounded: NameError: name 'gainGolds' is not defined": the `Type` of the item, the tag, and the mistake. The same mistake is shown once in a game.
+- **In `PythonErr.log`:** the whole expression too. The file is in `My Games\Beyond the Sword\Logs` (`LoggingEnabled = 1` in `CivilizationIV.ini`).
+
+All the expressions are checked when a game starts or is loaded. A mistake in the syntax and a name that does not exist show before the hook is called. Other mistakes (a method that `pPlayer` does not have, for example) show when the expression runs for the first time.
+
+| Text | Usual cause |
+|---|---|
+| `SyntaxError: invalid syntax (character 19)` | A missing comma or bracket. The number is the position in the expression. `a if condition else b` does not work (write `condition and a`). |
+| `NameError: name 'gainGolds' is not defined` | The name of a function is wrong. |
+| `NameError: name 'pCity' is not defined` | A name that this hook does not have (see the tables above). |
+| `AttributeError: ... has no attribute 'changGold'` | The name after `pPlayer.`, `pCity.` and so on is wrong. |
+| `TypeError: gainGold() takes exactly 2 arguments (1 given)` | The number of arguments is wrong. |
+
+For `PyCondition` the item is the trait that is **given** when the condition holds.
+
+If you have the sources, `tools\check_hooks.py` finds the same mistakes, wrong numbers of arguments and wrong names of methods without starting the game (it needs Python 3: `python -I tools\check_hooks.py`).
 
 ## Temporary traits and counters
 
@@ -143,6 +171,7 @@ All are in `CvHookUtils.py` (and the files it imports at its end). You can call 
 | Function | Meaning |
 |---|---|
 | `gainGold(pPlayer, iGold)` | Gold (negative loses gold). |
+| `gainEspionagePoints(pPlayer, iPoints)` (v3) | Espionage points against each civilization that the player has met (negative loses points). |
 | `gainProduction(pCity, iProduction)` | Adds production to what the city is building now (unit, building or project). Nothing if there is nothing, for a process like wealth, or if `pCity.isNone()`. |
 | `gainImprovementProduction(pCity, iProduction)` | Stores production in the city like the production from chopping a forest; it is added to the next production with the production modifiers, and kept while the city runs a process. The production help of the city shows a line "from replacing improvements". |
 | `createUnits(pPlayer, 'UNITCLASS_X', iNum, pPlot)` | Creates units of the civilization's unit of that class. |
@@ -153,16 +182,27 @@ All are in `CvHookUtils.py` (and the files it imports at its end). You can call 
 | `barbarianTribute(pPlayer, iGoldPerCity)` | For `PyOnBeginTurn`. While at peace with the barbarians, gains `iGoldPerCity` gold for each barbarian city (discovered or not) with a message. Returns the number of those cities. |
 | `rewardImprovementReplaced(pPlayer, pPlot, eOld, eNew, szNewImprovement, dGoldPercents, dProductions, szGoldMessage, szProductionMessage)` | For `PyOnImprovementChanged`. When an improvement is replaced by `szNewImprovement`, gives gold (`dGoldPercents`: percent of a quarter of the gold of a great merchant's trade mission) and the improvement production of the city that works the tile (`dProductions`, scaled by game speed), by the old improvement. With text keys, messages are shown. Returns (gold, production). |
 | `raiseLabyrinth(pPlayer, bAggressor, iOpenPercent, iGateEdges)` | For `PyOnWarDeclared`. When war is declared on you, turns your land into a labyrinth (next section). Returns `True` if walls were built. |
+| `startCrusade(pTarget, 'VOTE_X', pLeader, szVoteSource, szReligion, bAtWar, bDeclareWar, iTurns, bCheckCooldown, szMessageKey)` | A crusade against `pTarget` without a vote, with the effects of `Crusade` of the resolution (`CyPlayer.startCrusade`, [python-api.md](python-api.md)). Only the first two are needed: `pLeader` (a player) `None`, `szVoteSource` (`'DIPLOVOTE_POPE'`) `None`, `szReligion` (`'RELIGION_ISLAM'`) `None`, `bAtWar` `False`, `bDeclareWar` `True`, `iTurns` -1 (those of the resolution), `bCheckCooldown` `False`, `szMessageKey` `''`. Example: `startCrusade(gc.getPlayer(iVictim), 'VOTE_HOLY_WAR', pPlayer, szReligion = 'RELIGION_ISLAM')`. Returns `True` if it began. |
+| `excommunicate(pTarget, 'VOTE_EXCOMMUNICATE', 'DIPLOVOTE_POPE')` | Excommunicates `pTarget` without a vote, with the values of `Excommunication` of the resolution (`CyPlayer.excommunicate`). |
+| `setMapWrap(bWrapX, bWrapY, bMeltIce)` | Connects the edges of the map and melts the ice, on top of the map and the traits (`CyMap.setExtraWrap`). |
+| `setIndependenceMaster(pPlayer, iPeacePercent, iCityPercent, iEliminatePercent)` | The current master of `pPlayer` becomes its master of the war of independence (`CyPlayer.setIndependenceMaster`; the percents may be left out: -1, the values of the trait). Returns `False` if `pPlayer` is not a vassal. `pPlayer.declareIndependence()` then starts the war. |
 | `createConscripts(pPlayer, pCity, iNum)` | Creates `iNum` of the unit that the city can draft now; returns the number (0 if none). |
 | `createCityConscripts(pPlayer, iMinPopulation)` | One drafted unit in the capital and in every city of population `iMinPopulation` or more; shows the number to the player. |
 | `createPartisans(pPlayer, pCity, iNum, iCultureLevel)` | Places `iNum` of the unit that the capital can draft now on plots next to the city (land, passable, not a city, with no unit of a civilization at war with the player; if there is none next to it, 2 tiles away). The units get combat promotions up to the culture level (poor: Combat I ... legendary: I to VI). Shows a message. Nothing if there is no capital, no unit or no plot. |
 | `addBuilding(pCity, 'BUILDINGCLASS_X')` | Gives the building of the owner's civilization. |
 | `addCulture(pCity, iCulture)` | Culture of the owner (and of the tiles in the culture range). |
 | `addPromotion(pUnit, 'PROMOTION_X')` | Gives a promotion. |
+| `addRandomPromotion(pUnit, ['PROMOTION_X', 'PROMOTION_Y'])` (v3) | Gives one random promotion of the list that the unit does not have yet, and tells the owner. |
+| `stopTheWorld(pPlayer, iTurns)` (v3) | Stops all the other civilizations and the barbarians for `iTurns` turns, 1 by default (see below). |
+| `offerReligionErasure(pPlayer, pCity, iGoldPerBuilding, iAnarchyTurns, iAttitude)` (v3) | For `PyOnCityAcquired`. If the city is the holy city of a religion, the player can erase the religion from the world (see below). |
+| `eraseHolyCityReligions(pPlayer, pCity, iGoldPerBuilding, iAnarchyTurns, iAttitude)` (v3) | Erases the religions whose holy city is the city, without asking (see below). |
+| `grantNextBonus(pPlayer, eTrait, pCity, ['BONUS_X', 'BONUS_Y'], iNum, iMinCoastalDistance)` (v3) | For `PyOnCityFounded`. A city on another landmass than the capital, or a coastal city at least `iMinCoastalDistance` tiles from the capital (0: only another landmass), produces `iNum` of the next resource of the list. It needs no technology and no improvement. Each resource is given once in a game, counted with the counter of the trait. |
 | `healUnit(pUnit, iPercent)` | Heals the percent of the maximum hit points. |
 | `gainExperience(pUnit, iExperience)` | Experience +N for the unit. It is not from combat, so no experience modifiers, no great general points and no limit. |
 | `keepExperienceOnUpgrade(pUnit)` | Treats the unit as one joined by a great general of its own kind. In the base game an upgrade cuts the experience of a unit without a great general to `MAX_EXPERIENCE_AFTER_UPGRADE` (10); this unit is not cut (nor after it upgrades). Like a unit with a great general, its death shows the message "a general is killed", and the combat display and the choice of the defender change (a joined unit defends later at the same strength). It does not give `PROMOTION_LEADER` (give it with `FreePromotions` of the unit if you want it; in the base game that promotion has `iUpgradeDiscount` 100, so upgrades are free). Use it from the `PyOnCreated` of a unit. |
 | `makeCityPlotHills(pCity, 'TERRAIN_PLAINS')` | Makes the tile of the city a hill of that terrain (call it from `PyOnCityFounded`; features that cannot stay are removed). |
+| `addCityBonuses(pCity, ['BONUS_FISH', 'BONUS_CRAB'], iNum, 'IMPROVEMENT_X', iNumImproved)` (v3) | `iNum` resources of the list appear on free tiles around the city, and the first `iNumImproved` of them get the improvement (call it from `PyOnCityFounded`; the improvement and its number are optional). The tiles beside the city come first, then the others in its radius: only terrain where the resource can be, no lakes, no tiles of other nations or with an improvement. No resource comes twice before each has come once. Shows a message to the owner and returns the number of resources. |
+| `summonAtEnemyFleet(pPlayer, eTrait, 'UNITCLASS_X', iTurns, iMaxPerWar, iMinUnits)` (v3) | From `PyOnTurnStart`. In a war that others declared on the player, one such unit appears beside an enemy ship in the waters of the player. It disappears after `iTurns` turns (0: it stays), comes at most `iMaxPerWar` times in a war, and only one at a time. It does not come if there are fewer than `iMinUnits` enemy units around it, the cargo of the ships included (1 if left out). The player and the enemies beside it get a message (two more arguments change the text keys; `''` for no message). It uses the counter of the trait. For an example see the storms of [`bAIControl`](promotion.md). |
 | `buildRouteToCapital(pCity, 'ROUTE_ROAD', iMaxDistance)` | If the city is connected to the capital by land within `iMaxDistance` tiles, builds that route up to the capital (call it from `PyOnCityFounded`; no technology is needed). The path stays on the same landmass and goes through passable tiles that have no owner or belong to your team; of the paths within `iMaxDistance` tiles it takes the cheapest, by a cost like a worker's path. A tile that already has an equal or better route costs 1; a tile without one costs the movement cost of its terrain (or feature, plus hills) times 10; crossing a river costs +30, and crossing diagonally at a corner of the river +30 more. Tiles that already have a route as good (a railroad is not replaced by a road) and city tiles stay. Returns the number of tiles that got the route (-1 if there is no path). |
 | `startGoldenAge(pPlayer, iPercent = 100)` | Starts a golden age of that percent of the normal length (with game speed and so on; at least 1 turn). It is extended if one is going on (`PyOnGoldenAgeStart` is not called). It does not count as using great people, so the number of great people needed next does not go up. |
 | `extendGoldenAge(pPlayer, eTrait, iTurns)` | Extends the golden age that is going on by `iTurns` (nothing outside a golden age). The total extension in one golden age is at most the normal length of a golden age. The total is stored in the counter of the trait, so reset it with `<PyOnGoldenAgeStart>pPlayer.setTraitCounter(eTrait, 0)</PyOnGoldenAgeStart>`. Shows a message and returns the number of turns it extended. (A city's great person is born at the end of the player's turn before the turns left go down by 1, so the turns left on the screen seem to stay the same.) |
@@ -206,9 +246,73 @@ On the side that war is declared on (`bAggressor` false), if the land has no wal
 - **The outer edge:** walls also go on the outer edges (with other or unowned land and with water; not with peaks), with one in `iGateEdges` left open as a gate. 0: no walls on the outer edge.
 - **What walls do:** units of a team at war with the owner cannot cross an edge with a wall, neither to move nor to attack. Air units fly over. A diagonal move cannot slip past a corner of walls.
 - **How long they last:** while the war goes on. When the team is at war with no civilization (barbarians and minor civs not counted), all walls go away. Walls on a tile that changes owner go away too. They are saved.
-- Walls of visible tiles are drawn as lines on the edges. They can also be drawn as the Great Wall ([labyrinth-walls.md](labyrinth-walls.md)). The civilizations at war with the owner get a message (`szMessageKey` replaces it).
+- Walls of visible tiles are drawn as the Great Wall or as lines on the edges ([labyrinth-walls.md](labyrinth-walls.md)). The civilizations at war with the owner get a message (`szMessageKey` replaces it).
 - The random numbers use `getSorenRandNum`, so multiplayer stays in step.
 - The help is not written automatically; write it in the trait's `Help`.
+
+### stopTheWorld (stop the world)
+
+Added in v3. All the other civilizations are in anarchy for `iTurns` turns (1 by default), and their units can neither move nor attack. The units still defend and heal.
+
+- **What stops:** every other civilization, Spiritual ones too, and the units of the barbarians.
+- **What does not stop:** your team and your vassals.
+- It works like an extra turn for you, so limit how often it happens, for example with an [`iStockPerEra`](improvement-civic.md) project.
+- The turns add up. If it happens twice in one turn, the others stop for two turns.
+- With `TXT_KEY_ACTION_STOP_THE_WORLD` in `PythonText`, the text shows the effect.
+- To change the messages, give text keys as the third and the fourth argument: one for you, your team and your vassals, and one for the civilizations that stop. `%d1` is the number of turns; in the first one, `%d2` is the number of turns of those at war with you.
+- The fifth argument (1 by default) multiplies the turns of the **civilizations at war with you**: with `2` they stop twice as long as `iTurns`. The barbarians stop for `iTurns`.
+- The turns do not change with the game speed. For that, write `iTurns` as, for example, `scaleBySpeed(2, 'Anarchy')`: 1 turn at Quick, 2 at Normal, 3 at Epic, 4 at Marathon.
+
+The second `Action` in this example is for the AI. It has the condition `bAtWar` and an `iAIValue`, so the project has a value for the AI only during a war, and the AI builds it only then.
+
+```xml
+<ProjectInfo>
+	<Type>PROJECT_EXAMPLE_STOP</Type>
+	<PrereqOrTraits>
+		<TraitType>TRAIT_EXAMPLE</TraitType>
+	</PrereqOrTraits>
+	<iMaxGlobalInstances>-1</iMaxGlobalInstances>
+	<iMaxTeamInstances>-1</iMaxTeamInstances>
+	<iStockPerEra>1</iStockPerEra>
+	<iCostGrowthPercent>50</iCostGrowthPercent>
+	<Actions>
+		<Action>
+			<When>OnBuilt</When>
+			<Do>
+				<Python>stopTheWorld(pPlayer)</Python>
+				<PythonText>TXT_KEY_ACTION_STOP_THE_WORLD</PythonText>
+				<Message>NONE</Message>
+			</Do>
+		</Action>
+		<Action>
+			<When>OnBuilt</When>
+			<If>
+				<bAtWar>1</bAtWar>
+			</If>
+			<Do>
+				<Message>TXT_KEY_MISC_WORLD_STOPPED_AT_WAR</Message>
+			</Do>
+			<bHidden>1</bHidden>
+			<iAIValue>100</iAIValue>
+		</Action>
+	</Actions>
+</ProjectInfo>
+```
+
+### offerReligionErasure (erase a religion from the world)
+
+Added in v3 (`CvHookReligion.py`). A player who captures a holy city can erase its religion from the world. A human player chooses in a popup, and the AI always does it.
+
+```xml
+<PyOnCityAcquired>bConquest and offerReligionErasure(pPlayer, pCity, 10, 1, -3)</PyOnCityAcquired>
+```
+
+- **What is lost:** the religion in every city and its holy city, its temples, monasteries, cathedrals and shrine (the `ReligionType` of the buildings), and its missionaries. An Apostolic Palace of the religion is lost too. The other world wonders stay. The religion can never be founded again.
+- **What the player gets:** `iGoldPerBuilding` gold for each building destroyed (it depends on the game speed).
+- **Civilizations with this state religion:** they lose it and have `iAnarchyTurns` turns of anarchy. Their attitude to the player changes by `iAttitude` for good.
+- `eraseHolyCityReligions` erases the religions of a holy city at any time. In `PyOnBuilt` of a project with [`bPrereqHolyCity`](improvement-civic.md) it makes a project that erases the religion of a holy city you already own.
+- To erase one religion, use `eraseReligion(pPlayer, eReligion, iGoldPerBuilding, iAnarchyTurns, iAttitude)`.
+- The text of the trait does not show this, so write it in the `Help` of the trait.
 
 ## Great people by the calendar
 
@@ -267,6 +371,8 @@ Functions in `CvHookTreaty.py` for a treaty that divides the world into two halv
 | `bAtWar` | At war with anyone except barbarians and minor civilizations (for the team). |
 | `bAtPeace` | Not at war. |
 | `bDefensiveWar` | At war with a team (not barbarians or minor civilizations) that declared war on the player's team. |
+| `bOutmatched` (v3) | The military power of all the civilizations at war with the player's team, taken together, is above the power of the team with its vassals (the power of the game information screen; barbarians and minor civilizations are not counted). It can take effect up to one turn late. |
+| `bInvaded` (v3) | A land unit that can fight, of a civilization at war with the player's team, stands on a land tile of the team's territory (units on ships, barbarians and minor civilizations are not counted). It can take effect up to one turn late. |
 | `StateReligion` | That religion is the state religion. |
 | `bNoStateReligion` | No state religion. |
 | `EraMin`, `EraMax` | The player's present era is in the range. |
@@ -310,4 +416,6 @@ Functions in `CvHookTreaty.py` for a treaty that divides the world into two halv
 
 ## Adding a hook to the DLL
 
-If you change the DLL and want a new hook: add one line at the end of `TRAIT_PYHOOK_LIST` in `CvEnums.h`; add one line to `HOOK_ARGUMENTS` in `CvTraitInterface.py` (the names of the arguments after `pPlayer` and `eTrait`); add the `ElementType` and the `element` of `TraitInfo` in `CIV4CivilizationsSchema.xml`; and call `CvPlayer::doTraitPythonHook(eHook)` (or `doTraitPythonHook(eHook, CvTraitHookArgs().addCity(pCity).addInt(eX))`, with the arguments in order: a city, a unit, a position on the map or an integer) where the event happens. The loading and the table of names grow by themselves.
+If you change the DLL and want a new hook: add one line at the end of `TRAIT_PYHOOK_LIST` in `CvEnums.h`; add one line to `HOOK_ARGUMENTS` in `CvTraitInterface.py` (the names of the arguments after `pPlayer` and `eTrait`); add the `ElementType` and the `element` of `TraitInfo` in `CIV4CivilizationsSchema.xml`; and call `CvPlayer::doTraitPythonHook(eHook)` (or `doTraitPythonHook(eHook, CvTraitHookArgs().addCity(pCity).addInt(eX))`, with the arguments in order: a city, a unit, a position on the map or an integer) where the event happens. The loading and the table of names grow by themselves. Add also one line to `g_aActionEvents` in `CvActions.cpp` (and its text), so that `Actions` can use the event.
+
+For a hook of units and promotions, add it to `UNIT_EVENT_LIST` in `CvUnitEvents.h`; for buildings, techs, civics, religions, corporations, projects and improvements, to `g_asz...EventTags` in `CvInfoEvents.cpp` (see [actions.md](actions.md#adding-to-the-dll)). For a hook of another info, add one line to `INFO_HOOKS` in `CvHookErrors.py` (the module, the info, the tag and the names) and evaluate the expression with `evalHook`.

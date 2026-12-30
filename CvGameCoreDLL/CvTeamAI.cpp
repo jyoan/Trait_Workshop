@@ -894,7 +894,9 @@ int CvTeamAI::AI_chooseElection(const VoteSelectionData& kVoteSelectionData) con
 					{
 						PlayerVoteTypes eVote = GET_PLAYER((PlayerTypes)iJ).AI_diploVote(kVoteSelectionData.aVoteOptions[iI], eVoteSource, true);
 
-						if (eVote != PLAYER_VOTE_YES || eVote == GC.getGameINLINE().getVoteOutcome((VoteTypes)iI))
+						// changed by Trait Workshop: BtS read the outcome of vote iI, the place in the list. The repeal of a law
+						// (CvLaws.cpp) is a vote on one that passed
+						if (eVote != PLAYER_VOTE_YES || (!kVoteInfo.isLaw() && eVote == GC.getGameINLINE().getVoteOutcome(kVoteSelectionData.aVoteOptions[iI].eVote)))
 						{
 							bValid = false;
 							break;
@@ -908,15 +910,20 @@ int CvTeamAI::AI_chooseElection(const VoteSelectionData& kVoteSelectionData) con
 		{
 			int iValue = (1 + GC.getGameINLINE().getSorenRandNum(10000, "AI Choose Vote"));
 
-			// Excommunication (added by this mod): a team that can excommunicate someone does it first
+			// Excommunication (added by Trait Workshop): a team that can excommunicate someone does it first
 			if (kVoteInfo.isExcommunicate())
 			{
 				iValue += 10000;
 			}
-			// Crusade (added by this mod): next, a crusade its team votes for
+			// Crusade (added by Trait Workshop): next, a crusade its team votes for
 			else if (kVoteInfo.isCrusade())
 			{
 				iValue += 5000;
+			}
+			// Laws (added by Trait Workshop, CvLaws.cpp)
+			else if (kVoteInfo.isLaw())
+			{
+				iValue += 100 * AI_lawProposalValue(kVoteSelectionData.aVoteOptions[iI], eVoteSource);
 			}
 
 			if (iValue > iBestValue)
@@ -931,54 +938,7 @@ int CvTeamAI::AI_chooseElection(const VoteSelectionData& kVoteSelectionData) con
 }
 
 
-// bRevealWarPlans of the traits (added by this mod): tells the human players whose traits reveal it that this AI team
-// has a new war plan against eTarget: "Mongolia: War plan Aztec: Tenochtitlan" (same text as the tooltip,
-// CvGameTextMgr::getRevealedWarPlanText). The city is chosen for the team leader
-void CvTeamAI::AI_announceWarPlan(TeamTypes eTarget)
-{
-	PlayerTypes eLeader;
-	CvCity* pCity;
-	CvWString szBuffer;
-	TeamTypes eLoopTeam;
-	int iI;
-
-	if (!GC.getGameINLINE().isFinalInitialized() || isHuman() || isBarbarian() || eTarget >= MAX_CIV_TEAMS)
-	{
-		return;
-	}
-
-	eLeader = getLeaderID();
-	if (eLeader == NO_PLAYER)
-	{
-		return;
-	}
-
-	pCity = NULL;
-	for (iI = 0; iI < MAX_CIV_PLAYERS; iI++)
-	{
-		CvPlayer& kLoopPlayer = GET_PLAYER((PlayerTypes)iI);
-		eLoopTeam = kLoopPlayer.getTeam();
-		if (kLoopPlayer.isAlive() && kLoopPlayer.isHuman() && eLoopTeam != getID() && GET_TEAM(eLoopTeam).isHasMet(getID()) && kLoopPlayer.isRevealWarPlans())
-		{
-			if (pCity == NULL)
-			{
-				pCity = GAMETEXT.getRevealedWarPlanCity(eLeader, eTarget);
-			}
-
-			szBuffer = gDLL->getText("TXT_KEY_REVEALED_ANNOUNCE", GET_PLAYER(eLeader).getCivilizationShortDescription(), GAMETEXT.getRevealedWarPlanText(eTarget, pCity, eLoopTeam).GetCString());
-			if (pCity != NULL && pCity->isRevealed(eLoopTeam, false))
-			{
-				gDLL->getInterfaceIFace()->addMessage(((PlayerTypes)iI), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, NULL, MESSAGE_TYPE_INFO, NULL, (ColorTypes)GC.getInfoTypeForString("COLOR_WARNING_TEXT"), pCity->getX_INLINE(), pCity->getY_INLINE(), true, true);
-			}
-			else
-			{
-				gDLL->getInterfaceIFace()->addMessage(((PlayerTypes)iI), false, GC.getEVENT_MESSAGE_TIME(), szBuffer, NULL, MESSAGE_TYPE_INFO, NULL, (ColorTypes)GC.getInfoTypeForString("COLOR_WARNING_TEXT"));
-			}
-		}
-	}
-}
-
-// bIgnoreCloseness (added by this mod): skips AI_teamCloseness, which refreshes the closeness caches of the cities
+// bIgnoreCloseness (added by Trait Workshop): skips AI_teamCloseness, which refreshes the closeness caches of the cities
 // (CvCityAI::AI_playerCloseness). Used by the display code (CvGameTextMgr::getRevealedPlansString) so that it does not
 // change any state
 int CvTeamAI::AI_startWarVal(TeamTypes eTeam, bool bIgnoreCloseness) const
@@ -1072,6 +1032,14 @@ int CvTeamAI::AI_startWarVal(TeamTypes eTeam, bool bIgnoreCloseness) const
 		}
 	}	
 	iValue /= iMaxCultureVictoryAdjustment;
+
+	// Marriage of the traits (added by Trait Workshop): the heir waits for its city and starts no war
+	if (isMarriageHeir(eTeam))
+	{
+		return 0;
+	}
+
+	iValue = AI_justWarValue(eTeam, iValue);	// JustWar of the traits (added by Trait Workshop)
 
 	return iValue;
 }
@@ -1585,7 +1553,8 @@ int CvTeamAI::AI_vassalTradeVal(TeamTypes eTeam) const
 }
 
 
-DenialTypes CvTeamAI::AI_vassalTrade(TeamTypes eTeam) const
+// iPowerMultiplier and bSubmission: capitulation in peace, Submission/bBeforeWar of the traits (added by Trait Workshop)
+DenialTypes CvTeamAI::AI_vassalTrade(TeamTypes eTeam, int iPowerMultiplier, bool bSubmission) const
 {
 	FAssertMsg(eTeam != getID(), "shouldn't call this function on ourselves");
 
@@ -1596,7 +1565,8 @@ DenialTypes CvTeamAI::AI_vassalTrade(TeamTypes eTeam) const
 		CvTeam& kLoopTeam = GET_TEAM((TeamTypes)iLoopTeam);
 		if (kLoopTeam.isAlive() && iLoopTeam != getID() && iLoopTeam != kMasterTeam.getID())
 		{
-			if (!kLoopTeam.isAtWar(kMasterTeam.getID()) && kLoopTeam.isAtWar(getID()))
+			// The master does not join a war that this team has for another master (MultipleMasters, changed by Trait Workshop)
+			if (!kLoopTeam.isAtWar(kMasterTeam.getID()) && kLoopTeam.isAtWar(getID()) && !isMasterAtWar((TeamTypes)iLoopTeam))
 			{
 				if (kMasterTeam.isForcePeace((TeamTypes)iLoopTeam) || !kMasterTeam.canChangeWarPeace((TeamTypes)iLoopTeam))
 				{
@@ -1637,7 +1607,7 @@ DenialTypes CvTeamAI::AI_vassalTrade(TeamTypes eTeam) const
 		}
 	}
 
-	return AI_surrenderTrade(eTeam);
+	return AI_surrenderTrade(eTeam, iPowerMultiplier, bSubmission);
 }
 
 
@@ -1649,7 +1619,8 @@ int CvTeamAI::AI_surrenderTradeVal(TeamTypes eTeam) const
 }
 
 
-DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) const
+// bSubmission: capitulation in peace, where the attitude does not count (Submission/bBeforeWar of the traits, added by Trait Workshop)
+DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier, bool bSubmission) const
 {
 	PROFILE_FUNC();
 
@@ -1664,7 +1635,7 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 		{
 			if (kLoopTeam.isAtWar(kMasterTeam.getID()) && !kLoopTeam.isAtWar(getID()))
 			{
-				if (isForcePeace((TeamTypes)iLoopTeam) || !canChangeWarPeace((TeamTypes)iLoopTeam))
+				if (isForcePeace((TeamTypes)iLoopTeam) || !canJoinMasterWar((TeamTypes)iLoopTeam))	// canChangeWarPeace in BtS (changed by Trait Workshop)
 				{
 					if (!kLoopTeam.isAVassal())
 					{
@@ -1672,7 +1643,7 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 					}
 				}
 			}
-			else if (!kLoopTeam.isAtWar(kMasterTeam.getID()) && kLoopTeam.isAtWar(getID()))
+			else if (!kLoopTeam.isAtWar(kMasterTeam.getID()) && kLoopTeam.isAtWar(getID()) && !isMasterAtWar((TeamTypes)iLoopTeam))	// changed by Trait Workshop, as in AI_vassalTrade
 			{
 				if (!canChangeWarPeace((TeamTypes)iLoopTeam))
 				{
@@ -1688,6 +1659,12 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 	if (isHuman())
 	{
 		return NO_DENIAL;
+	}
+
+	// MultipleMasters of the traits (added by Trait Workshop)
+	if (!bSubmission && !isAtWar(eTeam) && isMultipleMasters())
+	{
+		return AI_multipleMastersTrade(eTeam);
 	}
 
 	int iAttitudeModifier = 0;
@@ -1711,6 +1688,8 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 		int iTotalPower = GC.getGameINLINE().countTotalCivPower();
 		int iAveragePower = iTotalPower / std::max(1, GC.getGameINLINE().countCivTeamsAlive());
 		int iMasterPower = GET_TEAM(eTeam).getPower(false);
+		// Submission/iPowerModifier of the traits (added by Trait Workshop)
+		iMasterPower = (iMasterPower * std::max(0, 100 + GET_TEAM(eTeam).getSubmissionPowerModifier())) / 100;
 		int iVassalPower = (getPower(true) * (iPowerMultiplier + iPersonalityModifier / std::max(1, iMembers))) / 100;
 
 		if (isAtWar(eTeam))
@@ -1870,7 +1849,7 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 	{
 		if (!GET_TEAM(eTeam).isParent(getID()))
 		{
-			if (AI_getWorstEnemy() == eTeam)
+			if (AI_getWorstEnemy() == eTeam && !bSubmission)	// bSubmission added by Trait Workshop
 			{
 				return DENIAL_WORST_ENEMY;
 			}
@@ -1879,6 +1858,12 @@ DenialTypes CvTeamAI::AI_surrenderTrade(TeamTypes eTeam, int iPowerMultiplier) c
 			{
 				return DENIAL_TOO_FAR;
 			}
+		}
+
+		// added by Trait Workshop: from fear, as in a war
+		if (bSubmission)
+		{
+			return NO_DENIAL;
 		}
 
 		AttitudeTypes eAttitude = AI_getAttitude(eTeam, false);
@@ -2140,6 +2125,11 @@ int CvTeamAI::AI_declareWarTradeVal(TeamTypes eWarTeam, TeamTypes eTeam) const
 	iValue *= 60 + (140 * GC.getGameINLINE().getGameTurn()) / std::max(1, GC.getGameINLINE().getEstimateEndTurn());
 	iValue /= 100;
 
+	// HireWar/iPriceModifier of the traits (added by Trait Workshop): this team hires
+	iValue *= std::max(0, 100 + GET_PLAYER(getLeaderID()).getHireWarPriceModifier());
+	iValue /= 100;
+	iValue = AI_justWarPrice(eWarTeam, iValue);	// JustWar of the traits (added by Trait Workshop)
+
 	iValue -= (iValue % GC.getDefineINT("DIPLOMACY_VALUE_REMAINDER"));
 
 	if (isHuman())
@@ -2203,6 +2193,12 @@ DenialTypes CvTeamAI::AI_declareWarTrade(TeamTypes eWarTeam, TeamTypes eTeam, bo
 				return DENIAL_NO_GAIN;
 			}
 		}
+	}
+
+	// HireWar/bIgnoreAttitude of the traits of eTeam (added by Trait Workshop): only the test for the nuclear weapons below is left
+	if (GET_TEAM(eTeam).hasPlayerTraitFlag(&CvTraitInfo::isHireWarIgnoreAttitude))
+	{
+		return (!atWar(eWarTeam, eTeam) && GET_TEAM(eWarTeam).getNumNukeUnits() > 0) ? DENIAL_JOKING : NO_DENIAL;
 	}
 
 	eAttitude = AI_getAttitude(eTeam);
@@ -2739,7 +2735,7 @@ void CvTeamAI::AI_setWarPlan(TeamTypes eIndex, WarPlanTypes eNewValue, bool bWar
 	{
 		if (bWar || !isAtWar(eIndex))
 		{
-			// bRevealWarPlans (added by this mod): a new war plan, not a change of its type
+			// bRevealWarPlans (added by Trait Workshop): a new war plan, not a change of its type
 			bool bNewPlan = (AI_getWarPlan(eIndex) == NO_WARPLAN);
 
 			m_aeWarPlan[eIndex] = eNewValue;
@@ -3241,50 +3237,6 @@ void CvTeamAI::AI_doCounter()
 }
 
 
-// FoundingOverlord of the traits (added by this mod): an AI vassal that may declare the war of independence on its master
-// (CvTeam::canDeclareIndependenceWar) prepares a total war once its power reaches the power of the master (both without
-// vassals) and declares it after the preparation time of a total war in AI_doWar. It drops the plan when its power falls
-// below 3/4 of the master's. AI_doWar does nothing else for a vassal
-void CvTeamAI::AI_doIndependenceWar()
-{
-	int iI;
-
-	for (iI = 0; iI < MAX_CIV_TEAMS; iI++)
-	{
-		TeamTypes eMaster = (TeamTypes)iI;
-
-		if (!GET_TEAM(eMaster).isAlive() || !canDeclareIndependenceWar(eMaster))
-		{
-			continue;
-		}
-
-		int iOurPower = getPower(false);
-		int iMasterPower = GET_TEAM(eMaster).getPower(false);
-
-		if (AI_getWarPlan(eMaster) == NO_WARPLAN)
-		{
-			if (iOurPower >= iMasterPower)
-			{
-				AI_setWarPlan(eMaster, WARPLAN_PREPARING_TOTAL);
-			}
-		}
-		else if (AI_getWarPlan(eMaster) == WARPLAN_PREPARING_TOTAL)
-		{
-			int iPrepareTurns = (10 * (50 + GC.getGameSpeedInfo(GC.getGameINLINE().getGameSpeedType()).getTrainPercent())) / 150;
-
-			if (4 * iOurPower < 3 * iMasterPower)
-			{
-				AI_setWarPlan(eMaster, NO_WARPLAN);
-			}
-			else if (AI_getWarPlanStateCounter(eMaster) > iPrepareTurns)
-			{
-				declareWar(eMaster, true, WARPLAN_TOTAL);
-			}
-		}
-	}
-}
-
-
 void CvTeamAI::AI_doWar()
 {
 	PROFILE_FUNC();
@@ -3309,9 +3261,11 @@ void CvTeamAI::AI_doWar()
 
 	if (isAVassal())
 	{
-		AI_doIndependenceWar();	// added by this mod
+		AI_doIndependenceWar();	// added by Trait Workshop
 		return;
 	}
+
+	AI_doSubmission();	// added by Trait Workshop: Submission of the traits
 
 	// allow python to handle it
 	CyArgsList argsList;

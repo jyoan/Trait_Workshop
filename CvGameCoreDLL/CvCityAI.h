@@ -117,6 +117,12 @@ public:
 	void read(FDataStreamBase* pStream);
 	void write(FDataStreamBase* pStream);
 
+	// added by Trait Workshop: the data of the mod at the end of the save (CvSaveBlocks.cpp), and the saves of BtS and of
+	// Trait Workshop before 3.0 (CvSaveLegacy.cpp)
+	void AI_readTraitWorkshop(FDataStreamBase* pStream);
+	void AI_writeTraitWorkshop(FDataStreamBase* pStream);
+	void AI_readLegacy(FDataStreamBase* pStream, uint uiFlag);
+
 protected:
 
 	int m_iEmphasizeAvoidGrowthCount;
@@ -164,15 +170,25 @@ protected:
 	bool AI_chooseUnit(UnitAITypes eUnitAI = NO_UNITAI);
 	bool AI_chooseUnit(UnitTypes eUnit, UnitAITypes eUnitAI);
 	
-	bool AI_chooseTraitGreatPerson(int iOdds);	// added by this mod
+	bool AI_chooseTraitGreatPerson(int iOdds);	// added by Trait Workshop
 	bool AI_chooseDefender();
 	bool AI_chooseLeastRepresentedUnit(UnitTypeWeightArray &allowedTypes);
 	bool AI_chooseBuilding(int iFocusFlags = 0, int iMaxTurns = MAX_INT, int iMinThreshold = 0);
 	bool AI_chooseProject();
-	bool AI_chooseRelocateProject();	// added by this mod: RelocateDirection of the projects (CvCityRelocate.cpp)
-	int AI_relocateSiteValue(const CvPlot* pCenter) const;	// added by this mod
-	int AI_relocateBonusWeight(const CvPlot* pPlot) const;	// added by this mod
-	int AI_relocateBonusValue(const CvPlot* pCenter) const;	// added by this mod
+	bool AI_chooseRelocateProject();	// added by Trait Workshop: RelocateDirection of the projects (CvCityRelocate.cpp)
+	int AI_relocateSiteValue(const CvPlot* pCenter) const;	// added by Trait Workshop
+	int AI_relocateBonusWeight(const CvPlot* pPlot) const;	// added by Trait Workshop
+	int AI_relocateBonusValue(const CvPlot* pCenter) const;	// added by Trait Workshop
+	int AI_improvementSpecialistValue(ImprovementTypes eImprovement) const;	// added by Trait Workshop: ImprovementSpecialistThresholds of the traits (CvCityAITags.cpp)
+	int AI_lastingYieldChange(const CvPlot* pPlot, YieldTypes eYield, bool bFeatureRemoved) const;	// added by Trait Workshop: the yields of the traits on a plot (CvCityAITags.cpp)
+	int AI_buildingFeatureYieldValue(BuildingTypes eBuilding, YieldTypes eYield) const;	// added by Trait Workshop: FeatureYieldChanges of the buildings (CvCityAITags.cpp)
+	int AI_sharedFoodValue(int iFood, int iValuePerFood) const;	// added by Trait Workshop: FoodSharing of the traits (CvCityAITags.cpp)
+	int AI_traitGreatPeopleValue(SpecialistTypes eSpecialist);	// added by Trait Workshop: SpecialistGreatPeoplePoints of the traits (CvCityAITags.cpp)
+	bool AI_isGrowBeforeFoodProduction();	// added by Trait Workshop: FoodProduction of the traits and the civics (CvCityAITags.cpp)
+	bool AI_isGrowBeforeFoodUnits(bool bAsync);	// added by Trait Workshop: the same for the units that only the traits and the civics build with food
+	int AI_buildingEraCommerceValue(BuildingTypes eBuilding, CommerceTypes eCommerce) const;	// added by Trait Workshop: BuildingEraChanges of the traits
+	int AI_buildingEraYieldValue(BuildingTypes eBuilding, YieldTypes eYield) const;	// added by Trait Workshop
+	int AI_capitalBuildingValue(BuildingTypes eBuilding) const;	// added by Trait Workshop: CapitalBuildingEffects of the traits (CvMultipleMasters.cpp)
 	bool AI_chooseProcess(CommerceTypes eCommerceType = NO_COMMERCE);
 
 	bool AI_bestSpreadUnit(bool bMissionary, bool bExecutive, int iBaseChance, UnitTypes* eBestSpreadUnit, int* iBestSpreadUnitValue);

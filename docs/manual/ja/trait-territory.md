@@ -64,6 +64,8 @@
 - 説明文は報酬ごとに 1 行（たとえば「ターン中に明らかにした水タイル（海・湖）10 枚ごとに +1 金」。`iPercent` が 100 の約数なら「N 枚ごとに +1」、それ以外は「1 枚ごとに +2.5」）。最後に、数えないもの・持ち越し・概念「地域区分」へのリンクの注釈が 1 行出る。
 - Python: `CvTraitInfo.getNumExplorationRewards()`、`getExplorationRewardPlotType(i)`、`getExplorationRewardCommerceType(i)`、`getExplorationRewardPercent(i)`、`getExplorationRewardPercentFor(ePlotType, eCommerce)`、`CyPlayer.getExploredPlotCount(ePlotType)`。
 
+志向の `bOverseasByLandmass`（真偽。`TraitInfo` の直下で `ExplorationRewards` の後。v3）を 1 にすると、探検の報酬では、首都と陸続きでない陸地も海外（旧世界）に数えます。群島のように、浅い海で島がつながる地図向けです。Python は `CvTraitInfo.isOverseasByLandmass()`。
+
 ```xml
 <ExplorationRewards>
 	<ExplorationReward>
@@ -179,10 +181,25 @@
 | `iRouteMovementModifier` | 整数（%） | 自国のチームの領土の 2 タイルの間の、道路・鉄道の移動コスト（%）。-50 で 2 倍の速さ（本体の道路は移動力 1 で 2 タイル、-50 なら 4 タイル）。鉄道の 0 コストの移動はそのまま。経路探索も同じ。 |
 | `PassableTerrains` | `<TerrainType>` のリスト | チームの領土の、これらの通行不能なタイルにユニットが入れる。`TERRAIN_PEAK` は山岳のタイル。 |
 | `PassableFeatures` | `<FeatureType>` のリスト | 同じく、地形の特徴。 |
+| `Wall`（v3） | ノード | 陸の国境に壁が立つ（下を参照）。中に `iGateEdges`（整数。辺が何本に 1 本、門として開くか。省略時は 4、0 で門なし）を書く。 |
+| `Occupation`（v3） | ノード | 戦争中に、敵の土地を占領して自国の領土にする（下を参照）。中に `iKeepTurns`（整数。講和してから返すまでのターン数）を書く。省略時は平和条約と同じ 10（`GlobalDefines.xml` の `PEACE_TREATY_LENGTH`）。0 ですぐ返し、-1 で返さない。`iUnheldTurns`（整数）は、自分のユニットがいないままこの回数ターンが終わると返す（省略時と 0 は返さない）。`bRetakeOnEnter`（真偽）を 1 にすると、敵のユニットが入った瞬間に取り返される。 |
 
 - `PassableTerrains`・`PassableFeatures`: 判定は本体と同じ順（山岳 → 地形の特徴 → 地形）。そのチームの領土のタイルだけで、**ダメージも追加の移動コストもない**（昇進の `Movement/ImpassablePlotPassages` の `iDamagePercent` 0 と同じ扱い）。陸上ユニットすべてに効く（兵科のない労働者なども）。昇進の `Movement/ImpassablePlotPassages` は領土の外でも入れるが、ダメージを受ける。
+- `Wall`: 自国の陸のタイルと、他国や無主の陸のタイルの間の辺に壁が立つ。水・山岳との辺には立たない。持ち主と交戦中のユニット（蛮族も）は壁を越えて移動も攻撃もできず、門から入るしかない。航空ユニットは越える。それ以外のユニットは自由に通れる。陸でつながった領土ごとに、門は最低 1 つある。
+  - 壁は毎ターン、その時の国境に建て直される。門の場所は座標で決まるので、国境がほかの所で動いても変わらない。
+  - 壁は、万里の長城の絵か、辺の線で表示する（[labyrinth-walls.md](labyrinth-walls.md)）。
+  - 志向を失うと、その時の壁が残り、もう動かない。タイルの持ち主が変わると、そのタイルの壁は消える。
+  - 複数の志向が持つときは、`iGateEdges` の一番小さい数を使う。
+- `Occupation`: 戦争中の相手の領土で、陸の戦闘ユニットがターンを終えると、そのタイルを占領する。占領したタイルは、文化に関係なく自国の領土になる。ユニットが離れても、そのまま残る（`iUnheldTurns` があれば、その回数で返る）。
+  - 自国の領土と同じに使える: 自国の都市が働く、資源と道が自国の交易網に入る、ユニットが自国の領土として回復する、制覇勝利の土地に数える。相手の都市は、そのタイルを使えない。
+  - 占領できないタイル: 都市、水、だれのものでもない土地、迷宮の壁があるタイル（`trait-hooks.md` の `raiseLabyrinth`）。
+  - 占領者の敵の戦闘ユニットだけがそのタイルでターンを終えると、元の持ち主に戻る。取り返す側に志向はいらない。
+  - 講和すると、`iKeepTurns` ターン後に元の持ち主に戻る。その前にまた戦争になれば、数え直す。相手が降伏して属国になったときも、講和と同じ。
+  - 占領地に建てた都市は返さない。志向を失うと、占領地はすべて戻る。
+  - 複数の志向が持つときは、一番長い `iKeepTurns` を使う。
+  - **AI:** 志向を持つ AI は、敵の土地に部隊を広げる。志向のない AI も、取られた土地を取り返しに行く。
 - 説明文は行ごとに出る（たとえば「自国の領土では他国のユニットが略奪できない」）。
-- Python: `CyPlayer.isNoGlobalWarmingInBorders()`、`CvTraitInfo.isNoGlobalWarmingInBorders()`、`CvTraitInfo.isPassableTerrainInBorders(i)`、`isPassableFeatureInBorders(i)`。
+- Python: `CyPlayer.isNoGlobalWarmingInBorders()`、`CvTraitInfo.isNoGlobalWarmingInBorders()`、`CvTraitInfo.isPassableTerrainInBorders(i)`、`isPassableFeatureInBorders(i)`、`CvTraitInfo.isBorderWall()`、`getBorderWallGateEdges()`、`CyPlayer.getBorderWallGateEdges()`（壁の志向がなければ -1）、`CyPlayer.hasBorderWalls()`、`CvTraitInfo.isOccupation()`、`getOccupationKeepTurns()`、`getOccupationUnheldTurns()`、`isOccupationRetakeOnEnter()`、`CyPlot.getOccupier()`（占領しているプレイヤー。なければ -1）、`CyPlot.getOccupationTurns()`。
 
 ```xml
 <Borders>
@@ -224,11 +241,6 @@
 - 技術と同じチームの数に足すので、交易網はその場で計算し直される。既存のセーブ: 開始時。永久同盟でチームが合わさるときは、合わさった側の志向の分は数え直さない。
 - 説明文は「交易網をつなぐ地形: 砂漠」。
 
-### TraitInfo/CapitalTerrainYieldPercents（v2 で非推奨）
-
-- 首都の都市圏の地形 1 タイルにつき首都の産出（1/100）。v2 では [CityEffects](trait-cities.md#traitinfocityeffects) の `bCapital` の項目の `TerrainYieldPercents` に書く（書式は同じで、`<CapitalTerrainYieldPercent>` が `<TerrainYieldPercent>` になる）。
-- 古い書き方も読めるが、xml.log に 1 行出て、次の版で削除する。
-
 ### TraitInfo/TerritoryRoutes
 
 - 値: `<TerritoryRoute>`（`<TerrainType>` と `<RouteType>`）のリスト。
@@ -244,6 +256,35 @@
 		<RouteType>ROUTE_ROAD</RouteType>
 	</TerritoryRoute>
 </TerritoryRoutes>
+```
+
+### TraitInfo/MapWrap
+
+- 値: 7 つのフラグを持つノード。どれも省略できる。
+- 地図の端。普通の地図（円筒）は、東西の端が始めから全員につながっていて、南北の端はつながっていない。平らな地図は、どちらもつながっていない。
+- `bWrapX`・`bWrapY`: 東西の端・南北の端を、**ゲームの全員に**つなぐ。新しい地図を作るときに、参加する指導者と文明の志向を調べて決める。ゲームの途中で得た志向は、持つプレイヤーが生きている間つなぐ。移動・視界・都市圏・国境・交易路・距離のすべてが端を越える。
+- `bMeltIce`: ゲームの途中で `bWrapX`・`bWrapY` が端をつないでいる間、地図の氷をすべて解かす。つながりがなくなると氷は戻り、閉じ込められた船は外の海へ移る。
+- `bUnitsWrapX`・`bUnitsWrapY`: 東西の端・南北の端を、**このプレイヤーのユニット・国境・都市圏・交易網だけ**が越える。
+  - 越えるもの: ユニットの移動、端をまたぐ攻撃と上陸、ユニットの視界。このプレイヤーの都市の都市圏と文化圏（国境）。このプレイヤーの交易網（道路・鉄道・沿岸と海）。このプレイヤーの画面では、端がつながって見える。
+  - 首都からの距離の維持費は、端を越えて近い方で数える。
+  - 越えないもの: 川による交易のつながり、都市の視界、交易の利益の距離、大陸の区分（植民地の維持費）、航空ユニットの航続距離。
+  - ほかのプレイヤーのユニット・都市圏・国境・交易網は越えられない。端の向こうから攻撃し返すこともできない。
+  - 普通の地図の北端と南端の海は、すべて氷。船で越えさせるには、氷に入れる昇進（`ImpassablePlotPassages`。[promotion.md](promotion.md)）を `FreePromotionSets`（[trait-military.md](trait-military.md)）で配る。
+  - AI は、船では端を越える。陸のユニットは、自分の都市圏（労働者の改善）のほかは、端の向こうを目標にしないことが多い。
+- `bNoWrapX`・`bNoWrapY`: 東西の端・南北の端を、**ゲームの全員に対して切る**。`bUnitsWrapX`・`bUnitsWrapY` と合わせると、持ち主だけが端を越えられる世界になる。
+  - 新しい地図を作るときに、志向を持つ指導者がいれば、初めからつながっていない地図を作る。指導者がランダムの枠とシナリオは、ゲームの開始時に切る（端をまたぐ大陸は分かれる）。一度切れた端は、持ち主が滅んでも戻らない。
+  - 最初のターンに、端を越えられない人間のプレイヤーへ「〈指導者〉の〈志向〉により、このマップの東西南北はつながっていません」と知らせる（イベントログのメッセージと「OK」のポップアップ）。
+  - 同じゲームに `bWrapX`・`bWrapY` の志向があると、そちらがつなぐ。
+  - つながっていない地図なので、世界一周のボーナスは出ない。
+- `bWrapX`・`bWrapY` を Python から変えるには、`CyMap.setExtraWrap`（[python-api.md](python-api.md)）。
+
+```xml
+<MapWrap>
+	<bUnitsWrapX>1</bUnitsWrapX>
+	<bUnitsWrapY>1</bUnitsWrapY>
+	<bNoWrapX>1</bNoWrapX>
+	<bNoWrapY>1</bNoWrapY>
+</MapWrap>
 ```
 
 ## 蛮族
@@ -337,9 +378,9 @@
 
 ### TraitInfo/StartBias/SeaStart
 
-- 値: `ShipUnitClass`（必須。`NONE` で船なし）を持つノード。書けば有効。`StartBias` ノードの中に書く。`StartBias` のほかの開始位置のタグは `building-civ.md`。
+- 値: `ShipUnitClass`（必須。`NONE` で船なし）と、開始位置の陸からの距離 `iMinLandDistance`・`iMaxLandDistance`（タイル。省略時 2 と 5。v3）を持つノード。書けば有効。`StartBias` ノードの中に書く。`StartBias` のほかの開始位置のタグは `building-civ.md`。
 - プレイヤーが**海で開始**し、初期ユニット（難易度による AI の追加ユニットを含む）が `ShipUnitClass` の船に乗っている。船は文明のユニット（固有ユニットに置き換わる）。艦船でないユニットや、文明に無いクラスは、船なしと同じ。
-- **開始位置**: 陸の開始位置を本体どおりに割り当てて調整した後、海のタイルに移す。候補は、湖でない・通行可能（氷なし）・船が入れる・ユニットのいない・他の開始位置でないタイル。まず外洋、なければ近海から、ランダムに選ぶ。条件は、陸から 2〜5 タイル（近海は 1〜5）で、ほかの開始位置から `startingPlotRange()` 以上、次に 1〜8 タイルでその半分以上、最後にどこでも、の順に緩める。外洋も近海も選べなければ、陸で普通に開始する。
+- **開始位置**: 陸の開始位置を本体どおりに割り当てて調整した後、海のタイルに移す。候補は、湖でない・通行可能（氷なし）・船が入れる・ユニットのいない・他の開始位置でないタイル。まず外洋、なければ近海から、ランダムに選ぶ。条件は、陸から `iMinLandDistance`〜`iMaxLandDistance` タイル（近海は 1 から）で、ほかの開始位置から `startingPlotRange()` 以上、次に 1〜`iMaxLandDistance` + 3 タイルでその半分以上、最後にどこでも、の順に緩める。外洋も近海も選べなければ、陸で普通に開始する。
 - 最初に割り当てた陸の開始位置は空き地になり、地域の区分では、誰も開始していない新世界になりうる。海の開始位置は地域に属さない。開始時のカメラは海の開始位置を映す。
 - **開始位置のバイアス**: このプレイヤーは、文明・志向のバイアスを使わない。ただし、地図に海（湖でない水域）がなければ陸で開始するので、バイアスも効く。
 - **船**: 陸上ユニットをすべて開始タイルに置き、乗れるユニット（`iCargo`・`SpecialCargo`・`DomainCargo`）が乗り切るだけ船を作って乗せる。乗れないユニット（キャラベル船に開拓者など）は、船に乗らずに海上に残る（ワールドビルダーで置いたのと同じ。陸に隣接していれば上陸できる。宣戦や国境の変化などでそのタイルを調べると、最寄りの陸に移される）。乗れるユニットが 1 体もないときも、船は 1 隻作る。陸上ユニットを積める船の UnitAI は `UNITAI_SETTLER_SEA`。
@@ -347,7 +388,7 @@
 - **制覇勝利**: まだ最初の都市を建てていない海で開始したプレイヤーは、都市を持つチームと同じく、制覇勝利を妨げる（本体は、都市を持つチームがほかにいなければ成立するので、AI が上陸する前に人間が都市を建てると勝利になった）。
 - 乗ったユニットは移動力が残るので、1 ターン目に降ろせる。
 - **効かない場合**: 上級スタート（`GAMEOPTION_ADVANCED_START`）、開始位置を決めてあるシナリオ（ワールドビルダーのマップでプレイヤーを含むもの）。指導者・文明の志向だけが対象（`TraitGain/RandomBasic`・`ConditionalFreeTraits` で得る志向は初期ユニットの後に付くので効かない）。複数の志向が持つときは、番号の小さい志向の船。
-- Python: `CvTraitInfo.isSeaStart()`、`getSeaStartUnitClass()`。
+- Python: `CvTraitInfo.isSeaStart()`、`getSeaStartUnitClass()`、`getSeaStartMinLandDistance()`、`getSeaStartMaxLandDistance()`。
 
 ```xml
 <StartBias>

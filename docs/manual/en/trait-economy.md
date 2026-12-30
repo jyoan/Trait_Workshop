@@ -16,7 +16,7 @@ The effect is the same as the tag with the same name in `CivicInfo` or `Building
 | Tag | Value | Meaning | Existing saves |
 |---|---|---|---|
 | `iFreeExperience` | int | Experience of new units. Only units that are trained in cities, not units that are given at the start of the game. | start |
-| `iMilitaryProductionModifier` | int (%) | Production of military units. | start |
+| `iMilitaryProductionModifier` | int (%) | Production of military units. For the other units, see `iNonMilitaryProductionModifier` below. | start |
 | `iImprovementUpgradeRateModifier` | int (%) | Growth speed of improvements like cottages. | start |
 | `iDistanceMaintenanceModifier` | int (%) | Maintenance by distance to the capital. | start |
 | `iNumCitiesMaintenanceModifier` | int (%) | Maintenance by the number of cities. | start |
@@ -25,8 +25,6 @@ The effect is the same as the tag with the same name in `CivicInfo` or `Building
 | `iTradeRoutes` | int | Trade routes of all cities. | start |
 | `iExpInBorderModifier` | int (%) | Combat experience within your borders. | start |
 | `YieldModifiers` | `<iYield>` list | Yield modifier (%) of all cities. | start |
-| `CapitalYieldModifiers` | `<iYield>` list | Yield modifier (%) of the capital. **Deprecated in v2**: write `YieldModifiers` in a `bCapital` item of [CityEffects](trait-cities.md#traitinfocityeffects). | each time |
-| `CapitalCommerceModifiers` | `<iCommerce>` list | Commerce modifier (%) of the capital. **Deprecated in v2**: write `CommerceModifiers` in a `bCapital` item of `CityEffects`. | each time |
 | `SpecialistExtraCommerces` | `<iCommerce>` list | Commerce of each specialist (of any kind). | start |
 | `SpecialistExtraYields` | `<iYield>` list | Yield of each specialist (of any kind). | start |
 | `YieldChanges` | `<iYield>` list | Yield of all cities, flat. | live |
@@ -257,6 +255,77 @@ As with the corporations, the yields of a city grow with the number of copies of
 - The text shows the slots that are added, and "unlimited" for `-1`.
 - Python: `CyPlayer.getTraitSpecialistSlotChange(eSpecialist)`, `CvTraitInfo.getSpecialistSlotChange(i)`.
 
+### TraitInfo/SpecialistGreatPeoplePoints
+
+- Value: a list of `<SpecialistGreatPeoplePoint>` with `<SpecialistType>`, `<UnitClassType>` and `<iGreatPeoplePoints>` (v3).
+- Each of these specialists gives the city points for that great person every turn. A normal specialist of the base game gives 3.
+- In the base game, a great person who has joined a city gives no great people points. With this tag they can (for example, a settled Great Scientist attracts the next one).
+- The names of the settled great people are `SPECIALIST_GREAT_PRIEST`, `SPECIALIST_GREAT_ARTIST`, `SPECIALIST_GREAT_SCIENTIST`, `SPECIALIST_GREAT_MERCHANT`, `SPECIALIST_GREAT_ENGINEER`, `SPECIALIST_GREAT_GENERAL` and `SPECIALIST_GREAT_SPY`.
+- It also works for the normal specialists: the points are added to those of the base game.
+- The modifiers (%) of the great people rate apply.
+- If a trait is gained or lost during the game, the points of the specialists that are there are added or removed at once. If you change this value in the XML of a trait that a player already has, check it in a new game.
+- The text is, for example, "Each settled Great Scientist: +3 points of Great Scientist". The help of the specialist shows it too.
+- Python: `CvTraitInfo.getNumSpecialistGreatPeoplePoints()`, `getSpecialistGreatPeopleSpecialist(i)`, `getSpecialistGreatPeopleUnitClass(i)`, `getSpecialistGreatPeoplePoints(i)`.
+
+```xml
+<SpecialistGreatPeoplePoints>
+	<SpecialistGreatPeoplePoint>
+		<SpecialistType>SPECIALIST_GREAT_SCIENTIST</SpecialistType>
+		<UnitClassType>UNITCLASS_SCIENTIST</UnitClassType>
+		<iGreatPeoplePoints>3</iGreatPeoplePoints>
+	</SpecialistGreatPeoplePoint>
+</SpecialistGreatPeoplePoints>
+```
+
+### TraitInfo/ImprovementSpecialistThresholds
+
+- Value: a list of `<ImprovementSpecialistThreshold>` with `<ImprovementType>` and `<iThreshold>` (v3).
+- A city has one free specialist for every `iThreshold` of the improvement around it (rounded down). No building is needed.
+- It counts the improvements on the plots that the city uses, also those where no citizen works.
+- A unique improvement (`ReplacedImprovement`) also counts as the improvement it replaces. Each stage of an improvement that grows (cottage to town) is a different improvement.
+- Each improvement is counted by itself. If several traits have the same improvement, their specialists are added.
+- The workers of the AI like the improvement a little more.
+- The text is, for example, "+1 Free Specialist for every 3 of this improvement around a city: Farm".
+- Python: `CvTraitInfo.getImprovementSpecialistThreshold(iImprovement)` (0 if there is none).
+
+```xml
+<ImprovementSpecialistThresholds>
+	<ImprovementSpecialistThreshold>
+		<ImprovementType>IMPROVEMENT_FARM</ImprovementType>
+		<iThreshold>3</iThreshold>
+	</ImprovementSpecialistThreshold>
+</ImprovementSpecialistThresholds>
+```
+
+### TraitInfo/CapitalBuildingEffects (v3)
+
+A list of effects that the capital gets for each building of a class in the other cities.
+
+| Tag of `CapitalBuildingEffect` | Meaning |
+|---|---|
+| `BuildingClassType` | The class of the buildings to count (required). A unique building counts as its class. |
+| `iFreeSpecialist` | Free specialists in the capital (0 or more). |
+| `iHappiness`, `iHealth` | Happiness and health in the capital (0 or more). |
+| `YieldChanges` | Yields of the capital: a list of `<iYield>` (food, production, commerce). |
+| `CommerceChanges` | Commerce of the capital: a list of `<iCommerce>` (gold, research, culture, espionage). |
+
+- A building in the capital and an obsolete building do not count.
+- When the capital moves, the effects move with it.
+- **AI:** its other cities prefer the building.
+- The text shows a line for each item.
+- Python: `CvTraitInfo.getNumCapitalBuildingEffects()`, `getCapitalBuildingEffectClass(i)`, `getCapitalBuildingEffectSpecialist(i)`, `getCapitalBuildingEffectHappiness(i)`, `getCapitalBuildingEffectHealth(i)`, `getCapitalBuildingEffectYield(i, iYield)`, `getCapitalBuildingEffectCommerce(i, iCommerce)`.
+
+```xml
+<CapitalBuildingEffects>
+	<CapitalBuildingEffect>
+		<BuildingClassType>BUILDINGCLASS_CASTLE</BuildingClassType>
+		<iFreeSpecialist>1</iFreeSpecialist>
+		<iHappiness>1</iHappiness>
+		<iHealth>1</iHealth>
+	</CapitalBuildingEffect>
+</CapitalBuildingEffects>
+```
+
 ### TraitInfo/GreatPeopleClassRateModifiers
 
 - Value: a list of `<GreatPeopleClassRateModifier>` with `<UnitClassType>` and `<iGreatPeopleRateModifier>`.
@@ -308,6 +377,22 @@ A node about golden ages. All its tags are optional.
 </GreatPeopleHurry>
 ```
 
+### TraitInfo/iGreatPeoplePoolPercent (v3)
+
+- Value: an integer (%). Several traits add up.
+- Each turn this share of the great person points of the other cities goes to the capital, and the great people are born there. In the base game each city stores its own points.
+- The points of each kind of great person move too, so the specialists and the wonders of the whole empire decide which kind is born.
+- Below 100, the rest of the points is lost.
+- The great person rate of a city, such as that of the National Epic, works on the points of that city only.
+- While there is no capital, each city stores its own points as in the base game.
+- The great person bar on the city screen shows the bar of the capital in every city. In the capital, the "+N/Turn" and the number of turns include the points of the other cities.
+- **AI:** it looks at the bar of the capital when it chooses specialists.
+- Python: `CvTraitInfo.getGreatPeoplePoolPercent()`, `CyCity.getGreatPeoplePoolProgress()`, `getGreatPeopleBarRate()`.
+
+```xml
+<iGreatPeoplePoolPercent>100</iGreatPeoplePoolPercent>
+```
+
 ### TraitInfo/bUnsettleGreatPeople, UnsettleSpecialists
 
 - `bUnsettleGreatPeople`: boolean. The player can turn a great person that is settled in a city back into a unit.
@@ -333,7 +418,7 @@ A node about golden ages. All its tags are optional.
 - Value: a node with `iPercent` (needed) and `iMax` (optional).
 - Interest on the treasury. Each turn the player gets `iPercent`% of the gold in the treasury (rounded down), at most `iMax` gold in one turn (0 is no limit).
 - With several traits, the interest is computed for each trait and added. If the treasury is 0 or less, the interest is 0.
-- It is part of the income of a turn, so it is in the gold per turn at the top of the screen and in the estimate of the AI. The Finance Advisor shows a line "Interest" in the income.
+- It is part of the income of a turn, so it is in the gold per turn at the top of the screen and in the estimate of the AI. The Financial Advisor shows a line "Interest" in the income.
 - The text is, for example, "Each turn you get 3% of the treasury as gold (at most 25)".
 
 ```xml
@@ -341,6 +426,37 @@ A node about golden ages. All its tags are optional.
 	<iPercent>3</iPercent>
 	<iMax>25</iMax>
 </GoldInterest>
+```
+
+### TraitInfo/iDebtTurns
+
+- Value: int (turns) (v3). Without it 0, which is the rule of the base game.
+- Debt. A loss at the end of a turn can take the treasury below 0. In the base game the treasury stops at 0 and the units go on strike.
+- The limit is `iDebtTurns` turns of your expenses: the upkeep of the cities, the units and the civics, with inflation (the expenses of the Financial Advisor without the payments to other civilizations). It grows with the empire and the era. The tax rate does not change it.
+- In a turn with a loss beyond the limit, the treasury stops at the limit and the strike of the base game starts (if it goes on, units are disbanded from the second turn).
+- While the treasury is below 0, the player cannot pay for anything (rushing with gold, upgrades, trades). What costs no gold, such as rushing with population, still works.
+- There is no interest. The debt stays until it is paid back, even if the player loses the trait during the game.
+- The automatic change of the tax rate (the share of gold goes up when the treasury would fall below 0) also waits until the limit. The AI does not make debts on purpose: it only has no strike while it makes a loss.
+- The gold at the top left of the screen shows the limit too, for example "-240/-300". The Financial Advisor shows the limit.
+- The values of several traits are added.
+- The text is, for example, "The treasury can go below 0 at the end of a turn without a strike, down to 3 turns of your expenses".
+- Python: `CvTraitInfo.getDebtTurns()`, `CyPlayer.getDebtLimit()`.
+
+```xml
+<iDebtTurns>5</iDebtTurns>
+```
+
+### TraitInfo/iNonMilitaryProductionModifier
+
+- Value: int (%) (v3).
+- Production of the units that are not military (`bMilitaryProduction` of the `UnitInfo` is 0). In the base game these are the settler, the workers, the missionaries, the executives and the spy.
+- The work boat, the scout and the explorer are military units in the base game (`iMilitaryProductionModifier` counts for them).
+- It does not change the part of the production of settlers and workers that comes from food.
+- The production breakdown shows "+25% for non-military units".
+- Python: `CvTraitInfo.getNonMilitaryProductionModifier()`.
+
+```xml
+<iNonMilitaryProductionModifier>25</iNonMilitaryProductionModifier>
 ```
 
 ### TraitInfo/SpecialBuildingProductionModifiers
@@ -397,13 +513,36 @@ The trait versions of the building tags with the same names. The first two use `
 </WorldWonderCommerceChanges>
 ```
 
+### TraitInfo/BuildingEraChanges (v3)
+
+- Value: a list of `<BuildingEraChange>`, each with `BuildingClassType` and one or both of `YieldChanges` (`<iYield>` list) and `CommerceChanges` (`<iCommerce>` list). Optional.
+- The buildings of the class give these yields and this commerce again for each new era that the player enters after they were built. With research +2, a library built in the Ancient era gives +2 in the Classical era, +4 in the Medieval era and +6 in the Renaissance. One built in the Medieval era begins with +2 in the Renaissance. Building early and keeping the building pays off.
+- It is part of the commerce of the building, so the modifiers of the city apply to it. An obsolete building gives none.
+- The year a building was built stays when the city is captured. An old building in a captured city counts the eras that its new owner has entered since that year. A building that is destroyed and built again starts over. A building that is only there for free, by the effect of another building, gets nothing.
+- In a save from before this feature, only the eras entered after loading count.
+- The AI adds two more eras of it to the value of the building.
+- The text shows "Each Library, for each new era since it was built: +2 research". For a player with the trait, the help of the building shows it, too.
+- Python: `CvTraitInfo.getBuildingEraYieldChange(iBuildingClass, iYield)`, `getBuildingEraCommerceChange(iBuildingClass, iCommerce)`, `CyCity.getNumErasSinceBuilt(iBuilding)`.
+
+```xml
+<BuildingEraChanges>
+	<BuildingEraChange>
+		<BuildingClassType>BUILDINGCLASS_LIBRARY</BuildingClassType>
+		<CommerceChanges>
+			<iCommerce>0</iCommerce>
+			<iCommerce>2</iCommerce>
+		</CommerceChanges>
+	</BuildingEraChange>
+</BuildingEraChanges>
+```
+
 ### TraitInfo/NearbyCityCommerce
 
 - Value: a node with `iRange` (tiles) and `CommerceChanges` (`<iCommerce>` list).
 - Each city of the player gets the commerce for each other city of the player within `iRange` tiles. The distance is the tile distance (the same shape as the city area; a range of 3 means 37 tiles). Cities across the sea or on another continent are counted. The city itself is not.
 - Since v2 it can also be written in a `CityEffect` of [CityEffects](trait-cities.md#traitinfocityeffects). Then only the cities that meet the condition get it (the cities that are counted need not meet it).
 - With several traits or items, each counts in its own range, and they are added.
-- **`bDoubleInCapital` (deprecated in v2)**: with 1, the value in the capital is doubled. In v2, write the same `NearbyCityCommerce` once more in a `CityEffect` with `bCapital`. The old form is still read, with a line in xml.log, and it will be removed in the next release.
+- **`bDoubleInCapital` of v1.0 was removed in v3** (it doubled the value in the capital): write the same `NearbyCityCommerce` once more in a `CityEffect` with `bCapital`.
 - It is computed each time, and it is updated when cities are founded or lost, when the capital moves and when the trait changes.
 - The breakdown shows "nearby cities (trait)".
 

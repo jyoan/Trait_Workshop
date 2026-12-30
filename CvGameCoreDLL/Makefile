@@ -69,12 +69,21 @@ LDFLAGS = /nologo /DLL /INCREMENTAL:NO /DEBUG /PDB:"$(INTDIR)\CvGameCoreDLL.pdb"
 # Every .cpp listed in CvGameCoreDLL.vcproj except _precompile.cpp (built separately below).
 # New source files must be added here.
 OBJS = \
+	$(INTDIR)\CvActions.obj \
+	$(INTDIR)\CvUnitEvents.obj \
+	$(INTDIR)\CvInfoEvents.obj \
 	$(INTDIR)\CvArea.obj \
 	$(INTDIR)\CvArtFileMgr.obj \
+	$(INTDIR)\CvBarbarianAllies.obj \
+	$(INTDIR)\CvBuyCity.obj \
+	$(INTDIR)\CvConquestKnowledge.obj \
 	$(INTDIR)\CvCity.obj \
 	$(INTDIR)\CvCityAI.obj \
 	$(INTDIR)\CvAqueduct.obj \
+	$(INTDIR)\CvCityAITags.obj \
 	$(INTDIR)\CvCityRelocate.obj \
+	$(INTDIR)\CvCityTags.obj \
+	$(INTDIR)\CvCivicSlots.obj \
 	$(INTDIR)\CvDeal.obj \
 	$(INTDIR)\CvDiploParameters.obj \
 	$(INTDIR)\CvDLLButtonPopup.obj \
@@ -84,44 +93,91 @@ OBJS = \
 	$(INTDIR)\CvDllTranslator.obj \
 	$(INTDIR)\CvDLLWidgetData.obj \
 	$(INTDIR)\CvEventReporter.obj \
+	$(INTDIR)\CvFacing.obj \
+	$(INTDIR)\CvExcommunication.obj \
+	$(INTDIR)\CvFoundingVassal.obj \
 	$(INTDIR)\CvFractal.obj \
 	$(INTDIR)\CvGame.obj \
 	$(INTDIR)\CvGameAI.obj \
 	$(INTDIR)\CvGameCoreDLL.obj \
 	$(INTDIR)\CvGameCoreUtils.obj \
 	$(INTDIR)\CvGameInterface.obj \
+	$(INTDIR)\CvGameTags.obj \
 	$(INTDIR)\CvGameTextMgr.obj \
+	$(INTDIR)\CvGameTextMgrTags.obj \
 	$(INTDIR)\CvGameTextMgrTrait.obj \
 	$(INTDIR)\CvGlobals.obj \
+	$(INTDIR)\CvGreatPeople.obj \
 	$(INTDIR)\CvHallOfFameInfo.obj \
 	$(INTDIR)\CvInfos.obj \
+	$(INTDIR)\CvInfoBlocks.obj \
+	$(INTDIR)\CvInfoTags.obj \
+	$(INTDIR)\CvInterfaceTags.obj \
 	$(INTDIR)\CvInfoWater.obj \
 	$(INTDIR)\CvInitCore.obj \
+	$(INTDIR)\CvJustWar.obj \
 	$(INTDIR)\CvLabyrinth.obj \
+	$(INTDIR)\CvLaws.obj \
+	$(INTDIR)\CvLendLease.obj \
 	$(INTDIR)\CvMap.obj \
 	$(INTDIR)\CvMapGenerator.obj \
+	$(INTDIR)\CvMapWrap.obj \
+	$(INTDIR)\CvMarriage.obj \
 	$(INTDIR)\CvMessageControl.obj \
 	$(INTDIR)\CvMessageData.obj \
+	$(INTDIR)\CvMultipleMasters.obj \
+	$(INTDIR)\CvOccupation.obj \
+	$(INTDIR)\CvPersonalUnion.obj \
+	$(INTDIR)\CvSeaCities.obj \
+	$(INTDIR)\CvSplitEmpire.obj \
+	$(INTDIR)\CvAIControl.obj \
+	$(INTDIR)\CvTimeZones.obj \
+	$(INTDIR)\CvFoodSharing.obj \
+	$(INTDIR)\CvTribute.obj \
+	$(INTDIR)\CvLeaderChange.obj \
 	$(INTDIR)\CvPlayer.obj \
 	$(INTDIR)\CvPlayerAI.obj \
+	$(INTDIR)\CvPlayerAITags.obj \
+	$(INTDIR)\CvPlayerTags.obj \
 	$(INTDIR)\CvPlayerTraits.obj \
 	$(INTDIR)\CvPlot.obj \
 	$(INTDIR)\CvPlotGroup.obj \
+	$(INTDIR)\CvPlotTags.obj \
 	$(INTDIR)\CvPopupInfo.obj \
 	$(INTDIR)\CvPopupReturn.obj \
 	$(INTDIR)\CvRandom.obj \
+	$(INTDIR)\CvRegions.obj \
+	$(INTDIR)\CvRuleChanges.obj \
 	$(INTDIR)\CvReplayInfo.obj \
 	$(INTDIR)\CvReplayMessage.obj \
+	$(INTDIR)\CvRevealedPlans.obj \
+	$(INTDIR)\CvRivers.obj \
+	$(INTDIR)\CvSaveBlocks.obj \
+	$(INTDIR)\CvSaveLegacy.obj \
+	$(INTDIR)\CvSeaStart.obj \
+	$(INTDIR)\CvStartBias.obj \
 	$(INTDIR)\CvSelectionGroup.obj \
 	$(INTDIR)\CvSelectionGroupAI.obj \
+	$(INTDIR)\CvSiege.obj \
+	$(INTDIR)\CvProductionTransfer.obj \
+	$(INTDIR)\CvSmuggling.obj \
+	$(INTDIR)\CvSpellInfo.obj \
+	$(INTDIR)\CvSpells.obj \
 	$(INTDIR)\CvStatistics.obj \
 	$(INTDIR)\CvStructs.obj \
 	$(INTDIR)\CvTalkingHeadMessage.obj \
 	$(INTDIR)\CvTeam.obj \
 	$(INTDIR)\CvTeamAI.obj \
+	$(INTDIR)\CvTeamTags.obj \
+	$(INTDIR)\CvTraitBonuses.obj \
 	$(INTDIR)\CvTraitInfo.obj \
+	$(INTDIR)\CvTunnels.obj \
 	$(INTDIR)\CvUnit.obj \
 	$(INTDIR)\CvUnitAI.obj \
+	$(INTDIR)\CvUnitAITags.obj \
+	$(INTDIR)\CvUnitTags.obj \
+	$(INTDIR)\CvWarDiplomacy.obj \
+	$(INTDIR)\CvWonderReplica.obj \
 	$(INTDIR)\CvXMLLoadUtility.obj \
 	$(INTDIR)\CvXMLLoadUtilityGet.obj \
 	$(INTDIR)\CvXMLLoadUtilityInit.obj \
@@ -162,6 +218,7 @@ OBJS = \
 	$(INTDIR)\CyPlayer.obj \
 	$(INTDIR)\CyPlayerInterface1.obj \
 	$(INTDIR)\CyPlayerInterface2.obj \
+	$(INTDIR)\CyPlayerInterface3.obj \
 	$(INTDIR)\CyPlot.obj \
 	$(INTDIR)\CyPlotInterface1.obj \
 	$(INTDIR)\CyRandomInterface.obj \
@@ -171,6 +228,7 @@ OBJS = \
 	$(INTDIR)\CyStructsInterface1.obj \
 	$(INTDIR)\CyTeam.obj \
 	$(INTDIR)\CyTeamInterface.obj \
+	$(INTDIR)\CyTraitWorkshop.obj \
 	$(INTDIR)\CyUnit.obj \
 	$(INTDIR)\CyUnitInterface1.obj \
 	$(INTDIR)\FAssert.obj \

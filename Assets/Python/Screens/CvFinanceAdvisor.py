@@ -105,9 +105,13 @@ class CvFinanceAdvisor:
 		gold = player.getGold()
 		goldFromCivs = player.getGoldPerTurn()
 
+		szTreasury = localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, ))
+		if (player.getDebtLimit() > 0):		# iDebtTurns of the traits (added by Trait Workshop)
+			szTreasury += localText.getText("TXT_KEY_FINANCIAL_ADVISOR_DEBT_LIMIT", (player.getDebtLimit(), ))
+
 		szTreasuryPanel = self.getNextWidgetName()
 		screen.addPanel(szTreasuryPanel, u"", "", True, True, self.X_SLIDERS, self.Y_TREASURY, self.X_EXPENSES + self.PANE_WIDTH - self.X_SLIDERS, self.H_TREASURY, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextWidgetName(), szTreasuryPanel, u"<font=4>" + localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, )).upper() + u"</font>", CvUtil.FONT_CENTER_JUSTIFY, (self.X_SLIDERS + self.PANE_WIDTH + self.X_EXPENSES)/2, self.Y_TREASURY + self.H_TREASURY/2 - self.Y_SPACING/2, self.Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
+		screen.setLabel(self.getNextWidgetName(), szTreasuryPanel, u"<font=4>" + szTreasury.upper() + u"</font>", CvUtil.FONT_CENTER_JUSTIFY, (self.X_SLIDERS + self.PANE_WIDTH + self.X_EXPENSES)/2, self.Y_TREASURY + self.H_TREASURY/2 - self.Y_SPACING/2, self.Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
 
 		szCommercePanel = self.getNextWidgetName()
 		screen.addPanel(szCommercePanel, u"", "", True, True, self.X_SLIDERS, self.Y_LOCATION, self.PANE_WIDTH, self.PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
@@ -161,7 +165,7 @@ class CvFinanceAdvisor:
 			screen.setLabel(self.getNextWidgetName(), "Background", u"<font=3>" + unicode(goldFromCivs) + "</font>", CvUtil.FONT_RIGHT_JUSTIFY, self.X_INCOME + self.PANE_WIDTH - self.TEXT_MARGIN, yLocation + self.TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_INCOME, self.iActiveLeader, 1)
 			iIncome += goldFromCivs
 
-		# Interest of the traits (added by this mod)
+		# Interest of the traits (added by Trait Workshop)
 		iInterest = player.getGoldInterest()
 		if (iInterest > 0):
 			yLocation += self.Y_SPACING

@@ -147,6 +147,25 @@ The trait versions of the building tags with the same names. They work in all th
 - It is a different value from the speed of production (`iMilitaryProductionModifier` and so on).
 - The text shows, for example, "Production cost of units -20%".
 
+### TraitInfo/BuildingCosts (v3)
+
+- Value: a list of `<BuildingCost>`, each with `BuildingType` and `iCost` (1 or more). Optional.
+- For the players with the trait, the production cost of the building is `iCost` (at normal speed). It can be lower or higher than the cost of the building itself. With several traits, the lowest one counts.
+- A building without a cost of its own (`iCost` -1: what great people build, such as the headquarters of the corporations, the shrines, the academy and the military academy) can then be constructed with production. Great people can still build it.
+- The other conditions do not change: technologies, resources, religions, limits of number and so on. The headquarters of a corporation needs its technology and a resource of the corporation in the city.
+- The modifiers of the game speed and so on, and `iBuildingCostModifier`, are applied after it. The headquarters count as world wonders, so the production modifiers for wonders work too.
+- The text shows, for example, "Can construct for 600: Cereal Mills, ...". The page of a building without a cost shows the traits that can construct it.
+- Python: `CvTraitInfo.getBuildingProductionCost(iBuilding)` (0 if none), `CyPlayer.getBuildingProductionCost(iBuilding)` (-1 if it cannot be constructed).
+
+```xml
+<BuildingCosts>
+	<BuildingCost>
+		<BuildingType>BUILDING_ACADEMY</BuildingType>
+		<iCost>240</iCost>
+	</BuildingCost>
+</BuildingCosts>
+```
+
 ## Conscription and unit upkeep
 
 ### TraitInfo/Conscription
@@ -176,7 +195,7 @@ A node with the conditions of conscription. The conditions come from `GlobalDefi
 
 ### TraitInfo/bMilitaryFoodProduction
 
-- Value: boolean. The trait version of the civic tag: spare food goes to the production of military units. Applied at the start of the game ("start").
+- Value: boolean. The trait version of the civic tag: spare food goes to the production of military units. Applied at the start of the game ("start"). For other units, buildings, world wonders and projects, see `FoodProduction` ([trait-rules.md](trait-rules.md)).
 
 ### TraitInfo/iBaseFreeUnits, iBaseFreeMilitaryUnits, iFreeUnitsPopulationPercent, iFreeMilitaryUnitsPopulationPercent, iGoldPerUnit, iGoldPerMilitaryUnit, iCorporationMaintenanceModifier, iMaintenanceModifier
 
@@ -234,6 +253,36 @@ The trait versions of the tags with the same names in civics and buildings.
 		<iLimit>50</iLimit>
 	</EnemyAttrition>
 </Borders>
+```
+
+### TraitInfo/Siege (v3)
+
+Your units surround an enemy city and starve it out. The city is besieged when units and ships close the 8 tiles around it.
+
+| Tag | When left out | Meaning |
+|---|---|---|
+| `iMaxGap` | 1 | How many tiles side by side may stay open. With 1, every second tile is enough: 4 tiles for a city on open land. With 0, all 8 tiles. |
+| `iFoodPercent` | 0 | The food that comes into a besieged city (%). With 0, none at all. |
+| `iSurrenderTurns` | 5 | The turns without food until the city surrenders, longer or shorter with the game speed. With 0, it never does. |
+| `iGarrisonDamage` | 10 | The HP the garrison loses each turn without food (% of the maximum HP). |
+| `iGarrisonDamageLimit` | 90 | The most damage the garrison takes this way (% of the maximum HP). With 100, units can starve to death. |
+
+- A tile is closed when a unit at war with the owner of the city stands on it (units of your allies too), when ships blockade it, and when it is impassable (a peak), a lake or the edge of the map. The sea is closed by ships.
+- At least one land combat unit of yours has to stand there.
+- A besieged city works only its own tile, and its units do not heal. Without food it loses 1 population each turn.
+- When the city surrenders, the garrison is disbanded. You conquer the city, but it keeps the population that is left and its buildings. The strongest unit beside it marches in.
+- The siege is over, and the turns start from 0 again, when there is a gap larger than `iMaxGap`. The owner of the city has its own turn to break it.
+- The mouse over a city shows who besieges it and the turns until it surrenders. A player with the trait also sees how many tiles are still open around the cities of its enemies.
+- With several traits, all the numbers of the one that makes the city surrender first are used.
+- **AI:** an AI with the trait spreads its army around a city it cannot storm, and waits. The garrison of a besieged AI city fights its way out.
+- Python: `CvTraitInfo.isSiege()`, `getSiegeMaxGap()`, `getSiegeFoodPercent()`, `getSiegeSurrenderTurns()`, `getSiegeGarrisonDamage()`, `getSiegeGarrisonDamageLimit()`, `CyCity.getBesieger()` (-1 for none), `CyCity.getSiegeTurns()`, `CyCity.getSiegeTurnsLeft()` (-1 if it never surrenders), `CyCity.getSiegeGap()`.
+
+```xml
+<Siege>
+	<iMaxGap>1</iMaxGap>
+	<iSurrenderTurns>5</iSurrenderTurns>
+	<iGarrisonDamage>10</iGarrisonDamage>
+</Siege>
 ```
 
 ### TraitInfo/iEnemyWarWearinessModifier
@@ -306,6 +355,51 @@ All of these are in the node `Conquest`, which also has tags in the other chapte
 - Units that exist are not changed. In all your cities, buildings of that kind are rebuilt as the learned building (the builder and the time are kept; the conditions of location like coastal are not checked). Free buildings are not changed. Units and buildings in a production queue become the learned ones and the production stays. The buildings of the conquered city itself are handed over after learning, so they are the learned ones too.
 - A message is shown when something is learned.
 - Python: `CyPlayer.isConquestLearnUniqueUnits()`, `isConquestLearnUniqueBuildings()`, `getLearnedUnit(eUnitClass)`, `getLearnedBuilding(eBuildingClass)` (-1 if none).
+
+### Conquest/Knowledge (v3)
+
+A conquered city gives a technology of its civilization, or research. Once for each city.
+
+| Tag | Default | Meaning |
+|---|---|---|
+| `bTech` | 1 | You get one technology that the other civilization knows and that you could research now (you have its prerequisites). With two or more, you choose in a window. The AI takes the one with the most research left. |
+| `bTechFromBarbarians` | 0 | With 1, the cities of the barbarians give technologies too. With 0 they give only research. |
+| `iResearchPerPopulation` | 20 | Without a technology to take: the research for each population before the conquest. It scales with the game speed. |
+| `iResearchBuildingCostPercent` | 20 | Without a technology to take: the percent of the cost (`iCost`) of the buildings that are left which becomes research. It scales with the game speed. |
+| `iResearchCulturePercent` | 10 | Without a technology to take: the percent of the culture in the city (of all players) which becomes research. |
+
+```xml
+<Conquest>
+	<Knowledge>
+		<bTech>1</bTech>
+		<iResearchPerPopulation>20</iResearchPerPopulation>
+		<iResearchBuildingCostPercent>20</iResearchBuildingCostPercent>
+		<iResearchCulturePercent>10</iResearchCulturePercent>
+	</Knowledge>
+</Conquest>
+```
+
+- A city you have ever owned gives nothing: one you founded, one you conquered before, or one you got by a deal or by culture.
+- You also get it when you destroy the city. A city that surrendered to a `Siege` keeps all its buildings, so it gives more research.
+- The research goes to the technology you are researching.
+- For research only, set `bTech` to 0.
+- The mouse over text of a foreign city shows what it would give.
+- With several traits the numbers are added up, and one trait is enough for the booleans.
+- **AI:** it prefers the cities that give a technology or much research as its targets.
+- Python: `CvTraitInfo.isConquestKnowledge()`, `isConquestTech()`, `isConquestTechFromBarbarians()`, `getConquestResearchPerPopulation()`, `getConquestResearchBuildingCostPercent()`, `getConquestResearchCulturePercent()`.
+
+### Conquest/bLearnFromVassals, bStackUniques
+
+- Value: booleans (v3). Write them together with `bLearnUniqueUnits` and `bLearnUniqueBuildings`.
+- `bLearnFromVassals`: the player also learns the uniques of a civilization that becomes its vassal (by capitulation, by treaty, or a colony that the player set free). They stay when the vassal leaves.
+- `bStackUniques`: learned uniques are used **beside** the player's own unique and the ones learned before.
+  - For a kind that has a unique, of the civilization or learned, the new unique is added and both can be made. The first one learned for a kind without a unique replaces the normal one, as before.
+  - Unique buildings of the same kind can stand in one city. Their effects add up. For the number of buildings that another building needs, the city counts as one. Happiness and health that a civic or a building gives to a kind of building go to only one of them.
+  - World, team and national wonders do not stand side by side.
+  - When the city is taken, the buildings become the one building of the new owner.
+  - When the trait is lost, the added uniques can no longer be made. The ones that exist stay.
+- The AI compares the added uniques too when it chooses what to produce.
+- Python: `CyPlayer.isLearnFromVassals()`, `isStackUniques()`, `getNumTrainableUnits()`, `getTrainableUnit(i)`, `getNumConstructableBuildings()`, `getConstructableBuilding(i)`. `i` is the number of the class, and after the classes come the added uniques (-1 if none). If your mod changes the city screen, use these instead of `getCivilizationUnit(i)` to list the added uniques.
 
 ### Conquest/bHeal
 

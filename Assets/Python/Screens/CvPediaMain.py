@@ -194,7 +194,7 @@ class CvPediaMain( CvPediaScreen.CvPediaScreen ):
 								self.szCategoryConcept,
 								self.szCategoryConceptNew,
 								self.szCategoryHints]
-		# Added by this mod. The list index must equal the CivilopediaPageTypes value, so it goes last
+		# Added by Trait Workshop. The list index must equal the CivilopediaPageTypes value, so it goes last
 		self.listCategories.append(self.szCategoryTrait)
 		self.listCategories.append(self.szCategorySpell)
 								
@@ -537,7 +537,7 @@ class CvPediaMain( CvPediaScreen.CvPediaScreen ):
 		for item in listCopy:
 			if item[1] == gc.getDefineINT("BARBARIAN_LEADER"):
 				list.remove(item)
-			# Leaders of no playable civilization (the HRE princes, the American mother country; added by this mod), like placeCivs
+			# Leaders of no playable civilization (the HRE princes, the American mother country; added by Trait Workshop), like placeCivs
 			elif not self.isLeaderOfPlayableCiv(item[1]):
 				list.remove(item)
 			elif gc.getDefineINT("CIVILOPEDIA_SHOW_ACTIVE_CIVS_ONLY") and gc.getGame().isFinalInitialized():
@@ -568,7 +568,7 @@ class CvPediaMain( CvPediaScreen.CvPediaScreen ):
 			iLeaderCiv = -1
 			for iCiv in range(gc.getNumCivilizationInfos()):
 				civ = gc.getCivilizationInfo(iCiv)
-				if civ.isLeaders(item[1]):
+				if self.isLeaderOfCiv(civ, item[1]):
 					iNumCivs += 1
 					iLeaderCiv = iCiv
 
@@ -578,11 +578,21 @@ class CvPediaMain( CvPediaScreen.CvPediaScreen ):
 			screen.setTableText(tableName, iColumn, iRow, u"<font=3>" + item[0] + u"</font>", gc.getLeaderHeadInfo(item[1]).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, item[1], iLeaderCiv, CvUtil.FONT_LEFT_JUSTIFY)
 			iCounter += 1
 
-	# True if a playable civilization has the leader (added by this mod)
+	# True if the civilization has the leader, or the one the leader comes after during the game (StartLeader; added by Trait Workshop)
+	def isLeaderOfCiv(self, civ, iLeader):
+		if civ.isLeaders(iLeader):
+			return True
+		szStartLeader = gc.getLeaderHeadInfo(iLeader).getStartLeader()
+		if szStartLeader:
+			iStartLeader = gc.getInfoTypeForString(szStartLeader)
+			return (iStartLeader != -1 and civ.isLeaders(iStartLeader))
+		return False
+
+	# True if a playable civilization has the leader (added by Trait Workshop)
 	def isLeaderOfPlayableCiv(self, iLeader):
 		for iCiv in range(gc.getNumCivilizationInfos()):
 			civ = gc.getCivilizationInfo(iCiv)
-			if civ.isPlayable() and civ.isLeaders(iLeader):
+			if civ.isPlayable() and self.isLeaderOfCiv(civ, iLeader):
 				return True
 		return False
 

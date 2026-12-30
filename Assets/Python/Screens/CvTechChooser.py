@@ -74,7 +74,7 @@ class CvTechChooser:
 			screen.hide( "CivDropDown" )
 			
 		# The icons depend on the traits of the player (UniqueUnits, PrereqOrTraits and the like), which can change during the
-		# game: the tree is built again then (added by this mod)
+		# game: the tree is built again then (added by Trait Workshop)
 		szTraitKey = self.getTraitKey()
 		if ( screen.isPersistent() and self.iCivSelected == gc.getGame().getActivePlayer()):
 			if ( self.szTraitKey == szTraitKey ):
@@ -137,7 +137,7 @@ class CvTechChooser:
 		
 		screen.moveToFront( "AddTechButton" )
 	
-	# Added by this mod: the traits of the active player, to see if they have changed
+	# Added by Trait Workshop: the traits of the active player, to see if they have changed
 	def getTraitKey (self):
 		pPlayer = gc.getActivePlayer()
 		szKey = ""
@@ -146,7 +146,7 @@ class CvTechChooser:
 				szKey += str(i) + ","
 		return szKey
 
-	# Added by this mod: PrereqOrTraits of the project (empty: everyone)
+	# Added by Trait Workshop: PrereqOrTraits of the project (empty: everyone)
 	def isProjectOfPlayer (self, pPlayer, eProject):
 		kProject = gc.getProjectInfo(eProject)
 		if (kProject.getNumPrereqOrTraits() == 0):
@@ -156,7 +156,7 @@ class CvTechChooser:
 				return True
 		return False
 
-	# Added by this mod: the headquarters of a corporation the player may not found (PrereqOrTraits of the corporation) is not shown
+	# Added by Trait Workshop: the headquarters of a corporation the player may not found (PrereqOrTraits of the corporation) is not shown
 	def isBuildingOfPlayer (self, pPlayer, eBuilding):
 		eCorporation = gc.getBuildingInfo(eBuilding).getFoundsCorporation()
 		if (eCorporation == -1):
@@ -230,8 +230,8 @@ class CvTechChooser:
 			k = 0
 
 			# Unlockable units...
-			for j in range( gc.getNumUnitClassInfos() ):
-				eLoopUnit = gc.getActivePlayer().getCivilizationUnit(j)
+			for j in range( gc.getActivePlayer().getNumTrainableUnits() ):	# changed by Trait Workshop: also the learned units beside the ones of the classes
+				eLoopUnit = gc.getActivePlayer().getTrainableUnit(j)
 				if (eLoopUnit != -1):
 					if (gc.getUnitInfo(eLoopUnit).getPrereqAndTech() == i):
 						szUnitButton = "Unit" + str(j)
@@ -242,9 +242,9 @@ class CvTechChooser:
 			k = 0
 
 			# Unlockable Buildings...
-			for j in range(gc.getNumBuildingClassInfos()):
+			for j in range(gc.getActivePlayer().getNumConstructableBuildings()):	# changed by Trait Workshop
 				bTechFound = 0
-				eLoopBuilding = gc.getActivePlayer().getCivilizationBuilding(j)
+				eLoopBuilding = gc.getActivePlayer().getConstructableBuilding(j)
 
 				if (eLoopBuilding != -1):
 					if (gc.getBuildingInfo(eLoopBuilding).getPrereqAndTech() == i and self.isBuildingOfPlayer(gc.getActivePlayer(), eLoopBuilding)):
@@ -622,7 +622,7 @@ class CvTechChooser:
 
 			# Projects possible
 			for j in range( gc.getNumProjectInfos() ):
-				# PrereqOrTechs and PrereqOrTraits of the project (changed by this mod)
+				# PrereqOrTechs and PrereqOrTraits of the project (changed by Trait Workshop)
 				if (isTechRequiredForProject(i, j) and self.isProjectOfPlayer(gc.getPlayer(self.iCivSelected), j)):
 					szProjectInfo = "ProjectInfoButton" + str( ( i * 1000 ) + j )
 					screen.addDDSGFCAt( szProjectInfo, szTechRecord, gc.getProjectInfo(j).getButton(), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, j, 1, False )
@@ -633,7 +633,8 @@ class CvTechChooser:
 
 			# Processes possible
 			for j in range( gc.getNumProcessInfos() ):
-				if (gc.getProcessInfo(j).getTechPrereq() == i):
+				# PrereqOrTraits of the process (changed by Trait Workshop)
+				if (gc.getProcessInfo(j).getTechPrereq() == i and gc.getPlayer(self.iCivSelected).isProcessTraitAllowed(j)):
 					szProcessInfo = "ProcessInfoButton" + str( ( i * 1000 ) + j )
 					screen.addDDSGFCAt( szProcessInfo, szTechRecord, gc.getProcessInfo(j).getButton(), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_PROCESS_INFO, i, j, False )
 					fX += X_INCREMENT

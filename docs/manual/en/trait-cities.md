@@ -90,7 +90,7 @@ Some tags have a building version with the same name; it is noted where it appli
 - A ship is given only to a city on the sea, even without a condition, because it cannot move in an inland city.
 - The first city is counted too. A city that you conquered or got by a trade does not give it.
 - The text shows a line for each unit (the unit name is that of the default unit). A condition is at the end of the line (" in Coastal Cities"; a ship always has this one).
-- **`bCoastalOnly` of v1.0 (deprecated in v2)**: v2 still reads it, as `bCoastal` of `CityCondition`, with a `Deprecated tag: ...` line in xml.log for each trait. It will be removed in the next release, so rewrite it as `CityCondition`.
+- **`bCoastalOnly` of v1.0 was removed in v3**: write `bCoastal` of `CityCondition` instead. An XML file that still has it fails the schema check when the game loads it.
 - Python: `CvTraitInfo.getNumCityFoundedUnits()`, `getCityFoundedUnitClass(i)`, `getCityFoundedUnitNum(i)`. Removed in v2: `isCityFoundedUnitCoastalOnly(i)`.
 
 ```xml
@@ -106,6 +106,39 @@ Some tags have a building version with the same name; it is noted where it appli
 		</CityCondition>
 	</CityFoundedUnit>
 </CityFoundedUnits>
+```
+
+### Text, Help and Button of TraitInfo/BuildingEffects/Airlift (v3)
+
+- `Help` (a text key) replaces the help line under the name.
+- Type: a text key and an art path. The name and the button the airlift action shows in a city that lifts by the trait (`iAirlift`). A city with an airport shows the normal airlift.
+
+### TraitInfo/iDistantCityPlotHelp (v3)
+
+- Type: int (plots from the capital). With a unit that can found a city selected, the help of a plot tells whether a city there would be distant (another landmass than the capital, or on the coast and at least this far from it, as `CvHookUtils.isDistantCity`). Display only. Write the same number as given to `grantNextBonus`. 0 (omitted): nothing is shown.
+
+```xml
+<iDistantCityPlotHelp>10</iDistantCityPlotHelp>
+```
+
+### TraitInfo/CityFoundedTerrains
+
+Founding a city changes the terrain of its tile and of the tiles around it (v3).
+
+- Value: `<iRange>` (how many tiles from the city, 1 if omitted) and a list of `<CityFoundedTerrain>` (`<TerrainType>` becomes `<NewTerrainType>`).
+- Hills, features such as forests, resources and improvements stay. Peaks and tiles in the territory of another player do not change. Land cannot become water, or water land.
+- The first city is counted too. A city that you conquered or got by a trade does not do it. The terrain does not change back later.
+- The AI chooses the places for its cities with the yields after the change.
+- Python: `CvTraitInfo.getCityFoundedTerrainRange()`, `getNumCityFoundedTerrains()`, `getCityFoundedTerrainFrom(i)`, `getCityFoundedTerrainTo(i)`.
+
+```xml
+<CityFoundedTerrains>
+	<iRange>1</iRange>
+	<CityFoundedTerrain>
+		<TerrainType>TERRAIN_TUNDRA</TerrainType>
+		<NewTerrainType>TERRAIN_GRASS</NewTerrainType>
+	</CityFoundedTerrain>
+</CityFoundedTerrains>
 ```
 
 ### TraitInfo/RelocateWaterRanges
@@ -136,6 +169,14 @@ A moving city (`ProjectInfo/RelocateDirection`) can cross water, depending on th
 - If the conquered city was already in revolt (in a back-and-forth fight), the remaining turns are also multiplied by this percent (so that "no revolt" is -100). When the city is taken back (`bRecapture`) the remaining turns are not carried over, as in the base game. With a trade or a culture flip they are carried over unchanged.
 - It is active with the trait, or with the building (not obsolete, in any city). Values are added up.
 - The text shows, for example, "Revolt of conquered cities -50%".
+
+### BuildingInfo/iOccupationTimeModifierPerCity (v3)
+
+- Value: int (%). Like `iOccupationTimeModifier` it changes the length of the revolt of the cities you conquer, but it is added **for each** of your cities with the building (not obsolete). `iOccupationTimeModifier` counts once, however many cities have the building.
+- Put it on a normal building for a civilization whose conquered cities calm down faster the more of them it builds. With -10 there is no revolt from 10 cities on.
+- It is added to the `iOccupationTimeModifier` of the traits.
+- The text shows, for example, "-10% revolt time in the cities you conquer for each of your cities with this building".
+- Python: `CvBuildingInfo.getOccupationTimeModifierPerCity()`, the sum is `CyPlayer.getOccupationTimeModifier()`.
 
 ### TraitInfo/CultureFlip
 
@@ -184,11 +225,6 @@ A node about revolts and culture flips caused by culture. In the base game, a ci
 </CityPlotBuildingProductionModifiers>
 ```
 
-### TraitInfo/FormerCapitalBuildingProductionModifiers (deprecated in v2)
-
-- Production (%) of a building class in a city that was the capital of another civilization. In v2, write `BuildingProductionModifiers` in a `bFormerCapital` item of [CityEffects](#traitinfocityeffects) (with `<BuildingProductionModifier>` for `<FormerCapitalBuildingProductionModifier>`).
-- The old form is still read, with a line in xml.log, and it will be removed in the next release.
-
 ### TraitInfo/iWonderGreatPeopleTurns, iWonderProductionCulturePercent
 
 When a world wonder is completed by production in a city of the player:
@@ -218,15 +254,40 @@ When a world wonder is completed by production in a city of the player:
 </NationalWonderMaxChanges>
 ```
 
+### TraitInfo/WonderReplica (v3)
+
+With this node the player can build one copy of each world wonder that stands in a city of another civilization. In the base game there is only one of each world wonder.
+
+| Tag | Meaning |
+|---|---|
+| `iCostModifier` | The production cost of the copy (%). 50 is one and a half times. The default is the same cost as the original. |
+| `bDefeatedOnly` | 1 for the wonders of defeated civilizations only: a vassal of the player, or a civilization from which the player has taken a city that it still holds. |
+
+- The node also works without the tags in it, as `<WonderReplica/>`.
+- The team of the player must have seen the city of the original. All other conditions, such as the technology and the terrain, are those of the base game.
+- A wonder that was destroyed with its city cannot be built again. The Apostolic Palace and the United Nations cannot be copied.
+- The copy is the same building as the original. The effects of completing it, such as a free technology or a golden age, happen too.
+- If another civilization finishes a wonder first, the production does not turn into gold when the player has seen that city. It goes on as a copy.
+- **AI:** it builds copies under the same conditions.
+- The text of the building shows "Copy of a World Wonder".
+- Python: `CvTraitInfo.isWonderReplica()`, `getWonderReplicaCostModifier()`, `isWonderReplicaDefeatedOnly()`, `CyPlayer.canReplicateWonder(eBuildingClass)`, `isWonderReplica(eBuilding)`.
+
+```xml
+<WonderReplica>
+	<iCostModifier>50</iCostModifier>
+	<bDefeatedOnly>1</bDefeatedOnly>
+</WonderReplica>
+```
+
 ## Effects by city condition (v2)
 
 ### TraitInfo/CityEffects
 
 - Value: a list of `<CityEffect>`. Each item has a condition `<CityCondition>` and effect tags. Only the cities that meet the condition get the effects of the item.
-- `CityCondition` (`iMinPopulation` is an integer, the others are booleans; a city must meet every one that is set; without `CityCondition`, every city):
+- `CityCondition` (`iMinPopulation` and `iMaxPopulation` are integers, the others are booleans; a city must meet every one that is set; without `CityCondition`, every city):
   - `bCapital`: the capital.
   - `bCoastal`: a city on the sea (the same check as for building a harbor; a small lake does not count).
-  - `bFreshWater`: a city with fresh water (a river, a lake or an oasis).
+  - `bFreshWater`: a city with fresh water (a river, a lake or an oasis; also the aqueduct of a trait and the fresh water effects below).
   - `bRiver`: a city on a river.
   - `bFormerCapital`: a city that was the capital of another civilization. Each city remembers the player who last made it a capital. The record is made when the capital is set, and it goes to the new owner when the city changes hands (conquest, a trade, a culture flip, liberation). A city counts if the record is a player other than the present owner. A captured capital counts, and an old capital of the enemy from before it moved its capital counts too. A capital that you left yourself by moving the capital does not count, and neither does your own capital that was taken and then taken back.
   - `bHills`: a city on hills.
@@ -234,11 +295,17 @@ When a world wonder is completed by production in a city of the player:
   - `bConquered`: a conquered city: the present owner took it by conquest, and another player (or the barbarians) founded it. A city from a trade, a gift or a culture flip does not count, and neither does a city that you founded, lost and then took back.
   - `bStateReligion`: a city that has the state religion of its owner. Without a state religion, no city meets it.
   - `iMinPopulation`: a city with a population of N or more (0 is no condition).
+  - `iMaxPopulation` (v3): a city with a population of N or less (0 is no condition).
 - Effect tags (a tag with the name of a civic or building tag has the same effect). When a city meets several items with the same effect, the values are added:
   - `iHappiness` (integer): happiness. A negative sum is unhappiness.
   - `iHealth` (integer): health. A negative sum is unhealthiness.
   - `iFreeSpecialist` (integer): free specialists of any type. A negative value takes away other free specialists, such as those from buildings, but never citizens.
   - `iTradeRoutes` (integer): number of trade routes. `MAX_TRADE_ROUTES` still limits the total of the city.
+  - `bFreshWater` (boolean, v3): the city tile has fresh water. The city gets the health of fresh water (+2 in the base game), and after Civil Service (the technology that spreads irrigation) the irrigation spreads from the city to the farms on its four sides (not from a city on hills, as in the base game). It is no river, so the condition `bRiver`, Watermills, Levees and the like do not follow it.
+  - `bAddsFreshWater` (boolean, v3): the eight tiles next to the city have fresh water too, as next to an oasis. Farms can be built there even before Civil Service. Another city on one of them gets the health of fresh water as well, even a city of another civilization.
+  - `bFreshWater` and `bAddsFreshWater` do nothing in an item whose `CityCondition` has `bFreshWater`.
+  - `iFreeCitizen` (integer, v3): Free Citizens. They work tiles beyond the population of the city, eat no food and cause no unhappiness or unhealthiness. They never become specialists. A negative sum is none.
+  - `FreeCitizenPlots` (v3): the tiles that the citizens of `iFreeCitizen` can work: `bUnimproved` (boolean; the tiles without an improvement, water too) or one of `Improvements` (a list of `<ImprovementType>`). Without the tag, any tile. When a city meets several items, their numbers are added, and the citizens can work the tiles of any of these items. The city puts its Free Citizens on the best tiles by itself. In the city screen, a click on a tile moves them like the other citizens.
   - `YieldChanges` (`<iYield>` list): flat yield of the city. The modifiers (%) of buildings and the like apply to it.
   - `CommerceChanges` (`<iCommerce>` list): flat commerce of the city. The modifiers (%) of buildings and the like apply to it.
   - `PopulationYieldPercents` (`<iYield>` list): yield for each population of the city, in 1/100 (50 is +1 for every 2 population), summed and then rounded down. Angry citizens count too.
@@ -248,14 +315,14 @@ When a world wonder is completed by production in a city of the player:
   - `TerrainYieldPercents`: a list of `<TerrainYieldPercent>` with `<TerrainType>` and `<Yields>`, in 1/100. For each tile of that terrain in the area of the city (only in your territory; the city tile counts too), the city gets the yield, summed and then rounded down. The yield of the tiles themselves does not change. It is updated at the start of the turn, and when the trait or a condition of the city (the capital, the population, a religion and so on) changes.
   - `BuildingProductionModifiers`: a list of `<BuildingProductionModifier>` with `<BuildingClassType>` and `<iProductionModifier>`. Production (%) of the building class.
   - `NearbyCityCommerce`: the same as the tag directly under the trait ([economy](trait-economy.md#traitinfonearbycitycommerce)). Only the cities that meet the condition get it.
-- It is computed each time, so it works in existing saved games, and it follows at once when the capital moves, a city is captured, or the population or a religion of a city changes.
+- It is computed each time, so it works in existing saved games, and it follows at once when the capital moves, a city is captured, or the population or a religion of a city changes. In an existing saved game, the fresh water starts on the next turn.
 - The text has one line for each effect, ending with the condition (" in Capital", " in All Cities", " in Cities That Are All of: Coastal Cities, Cities on a River"). The city breakdowns have lines for it too.
-- **Old tags of v1.0 (deprecated in v2)**: v2 still reads these tags and turns them into items of `CityEffects`, with a `Deprecated tag: ...` line in xml.log for each trait. They will be removed in the next release, so rewrite them as `CityEffects`. If you write both forms, the effects are added. (`bCoastalOnly` of [CityFoundedUnits](#traitinfocityfoundedunits) is deprecated too.)
+- **Old tags of v1.0 (removed in v3)**: v2 read these tags as items of `CityEffects`; v3 no longer reads them, and an XML file that still has them fails the schema check when the game loads it. Write them as `CityEffects` (with `<TerrainYieldPercent>` for `<CapitalTerrainYieldPercent>` and `<BuildingProductionModifier>` for `<FormerCapitalBuildingProductionModifier>`). `bCoastalOnly` of [CityFoundedUnits](#traitinfocityfoundedunits) was removed too.
   - `CapitalYieldModifiers`, `CapitalCommerceModifiers`, `CapitalTerrainYieldPercents` → `YieldModifiers`, `CommerceModifiers`, `TerrainYieldPercents` in a `bCapital` item
   - `FormerCapitalBuildingProductionModifiers` → `BuildingProductionModifiers` in a `bFormerCapital` item
   - `bDoubleInCapital` of `NearbyCityCommerce` → one more `bCapital` item with the same `NearbyCityCommerce`
-- A v1.0 saved game started with a trait that has `CapitalYieldModifiers` or `CapitalCommerceModifiers` counts the capital part twice in v2. Start a new game.
-- Python: `CvTraitInfo.getNumCityEffects()`, `CyCity.getCityEffectBuildingProductionModifier(eBuilding)`, `getFormerCapitalOwner()`, `isFormerForeignCapital()`. Removed in v2: `CvTraitInfo.getCapitalYieldModifier(i)`, `getCapitalCommerceModifier(i)`, `getCapitalTerrainYieldPercent(iTerrain, iYield)`, `getFormerCapitalBuildingProductionModifier(iBuildingClass)`, `getNearbyCityRange()`, `getNearbyCityCommerce(i)`, `isNearbyCityDoubleInCapital()`, `CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`.
+- A v1.0 saved game started with a trait that had `CapitalYieldModifiers` or `CapitalCommerceModifiers` counts the capital part twice when the trait is written as `CityEffects`. Start a new game.
+- Python: `CvTraitInfo.getNumCityEffects()`, `CyCity.getCityEffectBuildingProductionModifier(eBuilding)`, `isFreshWaterCity(bAround)`, `getFreeCitizens()`, `getWorkingFreeCitizens()`, `isFreeCitizenPlot(pPlot)`, `getFormerCapitalOwner()`, `isFormerForeignCapital()`. Removed in v2: `CvTraitInfo.getCapitalYieldModifier(i)`, `getCapitalCommerceModifier(i)`, `getCapitalTerrainYieldPercent(iTerrain, iYield)`, `getFormerCapitalBuildingProductionModifier(iBuildingClass)`, `getNearbyCityRange()`, `getNearbyCityCommerce(i)`, `isNearbyCityDoubleInCapital()`, `CyCity.getFormerCapitalBuildingProductionModifier(eBuilding)`.
 
 ```xml
 <CityEffects>
@@ -265,6 +332,7 @@ When a world wonder is completed by production in a city of the player:
 		</CityCondition>
 		<iHappiness>2</iHappiness>
 		<iTradeRoutes>1</iTradeRoutes>
+		<bFreshWater>1</bFreshWater>
 		<YieldModifiers>
 			<iYield>0</iYield>
 			<iYield>25</iYield>
@@ -289,6 +357,15 @@ When a world wonder is completed by production in a city of the player:
 			<iCommerce>0</iCommerce>
 			<iCommerce>50</iCommerce>
 		</CommerceModifiers>
+	</CityEffect>
+	<CityEffect>
+		<iFreeCitizen>1</iFreeCitizen>
+		<FreeCitizenPlots>
+			<bUnimproved>1</bUnimproved>
+			<Improvements>
+				<ImprovementType>IMPROVEMENT_FARM</ImprovementType>
+			</Improvements>
+		</FreeCitizenPlots>
 	</CityEffect>
 	<CityEffect>
 		<CityCondition>
@@ -316,4 +393,101 @@ When a world wonder is completed by production in a city of the player:
 		</BuildingProductionModifiers>
 	</CityEffect>
 </CityEffects>
+```
+
+### TraitInfo/TimeZones (v3)
+
+Divides the map from west to east into "time zones" of the same width. The capital yields more for each time zone in which the player has a city.
+
+| Child element | Meaning |
+|---|---|
+| `iNumZones` | How many time zones there are. 12 when left out |
+| `iSeaZoneLand` | A zone with fewer land tiles than this (peaks do not count) is a sea zone: it also counts once a ship of the player has been in it, without a city and for the rest of the game. 0 (no sea zones) when left out. With sea zones, `iNumZones` can be 31 at most |
+| `YieldModifiers` | % added to the yield of the capital for each of these zones: `<iYield>` for food, production and commerce, in this order |
+| `CommerceModifiers` | % added to the commerce of the capital for each of these zones: `<iCommerce>` for gold, research, culture and espionage, in this order |
+
+- Several cities in one time zone count once. The bonus shrinks when a city is lost, and it follows the capital when the capital moves.
+- The width of the map is divided, so the number of zones is the same on maps of all sizes. On a map of the standard size (84 tiles wide), one of 12 zones is 7 tiles wide.
+- When a player with the trait selects a settler (or a ship with a settler on board), the zones appear as stripes on the revealed tiles: yellow for the zones without a city of the player, green for the zones that count, blue for the sea zones where no ship of the player has been. The help of a tile also shows the number of its zone.
+- For something that happens when the player has cities in a certain number of zones, use `OnTimeZones` and `iTimeZones` of the [Actions](actions.md).
+- The AI slightly prefers city sites in the zones where it has no city. It does not send ships into the sea zones on purpose.
+- Python: `CvTraitInfo.getNumTimeZones()`, `getSeaZoneLand()`, `getTimeZoneYieldModifier(eYield)`, `getTimeZoneCommerceModifier(eCommerce)`, `CyPlayer.getNumTimeZones()`, `getTimeZone(iX)`, `isCityTimeZone(iZone)`, `isSeaTimeZone(iZone)`, `isTimeZoneHeld(iZone)` (the zone counts), `getNumCityTimeZones()`, `getTimeZoneRecord()`
+
+Example: +5% production and commerce in the capital for each time zone, and one golden age for a city in each of the 12 zones.
+
+```xml
+<TimeZones>
+	<iNumZones>12</iNumZones>
+	<YieldModifiers>
+		<iYield>0</iYield>
+		<iYield>5</iYield>
+		<iYield>5</iYield>
+	</YieldModifiers>
+</TimeZones>
+<Actions>
+	<Action>
+		<When>OnTimeZones</When>
+		<If>
+			<iTimeZones>12</iTimeZones>
+		</If>
+		<Do>
+			<iGoldenAgePercent>100</iGoldenAgePercent>
+		</Do>
+	</Action>
+</Actions>
+```
+
+### TraitInfo/FoodSharing (v3)
+
+The cities of the player in a trade network share their surplus food each turn. The surplus is the food that a city makes less what its citizens and its unhealthiness eat (the "+N" per turn on the city screen).
+
+| Tag | Meaning |
+|---|---|
+| `iPercent` | The share (%) of the surplus food of the cities that is collected |
+| `iCappedPercent` | The same for the cities where another citizen would be angry. As `iPercent` if left out |
+| `iDeliveryBonus` | The food that arrives is this % more: with 50, 10 given arrive as 15. 0 if left out |
+
+- The food goes first to the cities that would starve, the smallest one before the others. The rest goes to the cities that can grow, the smallest one first, each no more than it needs to grow this turn.
+- It is taken from the cities with the most surplus. The sum stays the same, and fractions are rounded down. What no city can take stays where it is.
+- A city "can grow" unless another citizen would be angry, it is told to avoid growth, or it is building a settler or a worker.
+- Cities in revolt or anarchy neither give nor get food.
+- The food line of the city screen and the help of the population bar show what a city gets or gives.
+- It works by itself for the AI, too. In the base game, the AI and the automated citizens stop making food in a city where another citizen would be angry. With this tag they count food as much as production there, while another city can use it.
+- Python: `CvTraitInfo.getFoodSharingPercent()`, `getFoodSharingCappedPercent()`, `getFoodSharingDeliveryBonus()`, `CyCity.getSharedFood()` (below 0 for a city that gives)
+
+```xml
+<FoodSharing>
+	<iPercent>30</iPercent>
+	<iCappedPercent>100</iCappedPercent>
+</FoodSharing>
+```
+
+
+### TraitInfo/SeaCities (v3)
+
+Rules for the city sites of a nation of the sea.
+
+| Tag | Meaning |
+|---|---|
+| `bFoundInOcean` | Boolean. Settlers on a ship can found cities in the ocean. The tile becomes an island, and the ocean around it becomes coast |
+| `IslandTerrain` | The terrain of the island (e.g. `TERRAIN_PLAINS`). Grassland if left out |
+| `bIslandHills` | Boolean. The island is a hill |
+| `bNoInlandCities` | Boolean. No city can be founded on land that does not touch the sea |
+
+- With the ship in the ocean, select the settler and not the ship: the button that founds a city appears. The ship and the rest of its cargo stay in the port of the new city.
+- The result is an ordinary coastal city: it builds ships, lighthouses and harbors, and its trade routes earn more, as it is on a continent of its own. Most of its tiles are water, so it has little production.
+- The tile must be ocean without ice, not beside land, and more than 2 tiles (changed by `iMinCityRangeChange`) from every other city, on any continent. A resource on the tile is lost.
+- With `bNoInlandCities` you can still keep inland cities from conquest or trade. It does nothing on a map without a sea.
+- The AI also founds cities in the ocean near its own, once it can build a ship that enters the ocean.
+- For resources in the sea around a new city, use [`addCityBonuses`](trait-hooks.md) in `PyOnCityFounded`.
+- Python: `CvTraitInfo.isFoundInOcean()`, `getIslandTerrain()`, `isIslandHills()`, `isNoInlandCities()`, `CyPlayer.isFoundInOcean()`, `isNoInlandCities()`
+
+```xml
+<SeaCities>
+	<bFoundInOcean>1</bFoundInOcean>
+	<IslandTerrain>TERRAIN_PLAINS</IslandTerrain>
+	<bIslandHills>1</bIslandHills>
+	<bNoInlandCities>1</bNoInlandCities>
+</SeaCities>
+<PyOnCityFounded>addCityBonuses(pCity, ['BONUS_FISH', 'BONUS_CRAB', 'BONUS_CLAM'], 2, 'IMPROVEMENT_FISHING_BOATS', 1)</PyOnCityFounded>
 ```

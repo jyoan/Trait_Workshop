@@ -37,6 +37,22 @@
 </FreeXP>
 ```
 
+### PromotionInfo/BarbarianExperience
+
+蛮族と動物との戦闘の経験値。経験値を得る側のユニットの昇進で決まる。
+
+| タグ | 値 | 意味 |
+|---|---|---|
+| `bNoCap`（v3） | 真偽 | 蛮族・動物との戦闘の経験値に上限がない。本体は、ユニットの経験値が蛮族相手で 10、動物相手で 5 に達すると増えない。 |
+| `bGreatGeneral`（v3） | 真偽 | 蛮族・動物との戦闘の経験値も、大将軍のポイントになる。本体ではならない。`bNoCap` がなくても使える。 |
+
+```xml
+<BarbarianExperience>
+	<bNoCap>1</bNoCap>
+	<bGreatGeneral>1</bGreatGeneral>
+</BarbarianExperience>
+```
+
 ## 戦闘の結果
 
 ここでいう戦闘は通常の攻撃・防御。空中戦・迎撃・爆撃・付随ダメージ・核は含まない。**勝利**は、相手が倒れて自分が生き残ったとき（自爆ユニットは勝者ではない。撤退は勝者なし）。判定は、ユニットが**戦闘中に持っていた**昇進で行う。
@@ -52,6 +68,7 @@
 | `Apply` | `<PromotionType>` | 戦闘の後、生き残った相手にこの昇進を与える（与える側が倒れていても与える）。 |
 | `iApplyChance` | 整数（%） | `Apply` の確率。既定 100。 |
 | `iStealChance` | 整数（%） | 勝利すると、この確率（昇進の合計）で、相手が戦闘中に持っていて自分が持っていない昇進を 1 つ、ランダムに得る。 |
+| `iStealCount` | 整数 | 勝利すると、相手が戦闘中に持っていて自分が持っていない昇進を、この個数まで奪う（昇進の合計。どれかが -1 なら全部）。自分の兵科では選べない昇進も付く。系統の手前から順に奪う（戦闘術Ⅰ → Ⅱ）。大将軍と状態の昇進は除く。動物からは奪わない。 |
 
 - 戦闘で消える昇進（`Expire/bByCombat`）は、勝利の効果を与える前に外す。勝利で得た昇進は、その戦闘では消えない。
 - その兵科で昇進を取れるかは確かめない。
@@ -78,6 +95,11 @@
 | `iGoldStealMax` | 整数 | `iGoldStealPercent` で奪う最大額。0 なら上限なし。 |
 | `iHealPercent` | 整数（%） | 勝利したときに回復するダメージ。 |
 | `iCapturePercent` | 整数（%） | 倒したユニットと同じ種類のユニットを、勝者のタイルに新しく作る確率。 |
+| `iBarbarianCapturePercent`（v3） | 整数（%） | 倒したのが蛮族のユニットのとき、`iCapturePercent` に足す確率。動物は捕獲しない。 |
+| `CapturePrereqTech`（v3） | 技術 | この昇進の `iCapturePercent` は、持ち主のチームがこの技術を得てから働く。`iBarbarianCapturePercent` には関係しない。 |
+| `CostCommercePercents` | `<iCommerce>` を金・研究・文化・諜報の順に | 倒したユニットの種類の生産コスト（ゲーム速度の `iTrainPercent` をかける）のこの % を、その商業として得る。金は国庫、研究は研究中の技術、文化は首都、諜報は倒したユニットの文明への諜報ポイント（蛮族には捨てる）。作れないユニット（動物）からは得ない。 |
+| `iExperiencePercent` | 整数（%） | 倒したユニットの経験値のこの % を得る。 |
+| `bUpgradeToLoser` | 0/1 | 倒したユニットのユニットクラスが、自分のアップグレードの線の先（何段先でも）にあれば、そのクラスの自分の文明のユニットに変わる。資金・前提の技術・資源は要らず、ターンも終わらない。昇進・経験値・ダメージ・移動力は引き継ぐ。 |
 
 - 捕獲したユニットは、倒したユニットの昇進と経験値を引き継がないが、新しいユニットが得る昇進は付く。そのターンは動けない。
 - 捕獲しないのは、倒したのが動物、陸と海などドメインが違う、陸のユニットが水上から勝った（船からの攻撃）、勝者が蛮族のとき。
@@ -278,6 +300,25 @@
 - AI は本体どおりランダム。Python の `doGoody` が部族集落を処理したときは本体どおり。
 - 画面を開いたままセーブして読み込むと、報酬は失われる。
 
+### PromotionInfo/bAIControl（v3）
+
+- 値: 真偽。既定は偽。
+- その昇進を持つユニットは、人間のプレイヤーのものでも AI が動かす。選んで見ることはできるが、命令はできず、ほかのユニットとグループを組めない。ターンの終了を待たせない。
+- 近くの敵を攻撃し（勝率 20% 以上）、いなければ見回る。
+- **嵐**: `bOnlyDefensive` のユニットに、周りにダメージを与える[呪文](spell.md)（`iDamage`・`iRange`・`bAllowAI`。条件はそのユニットかユニットの分類か昇進）を持たせると、攻撃の代わりに敵を追い、毎ターンの終わりに呪文を唱える。積み荷のある船を先に狙う。戦闘力を高くしておけば、倒されず、そのタイルを塞ぐ。
+- 嵐のタイルに自分のユニットがいると、嵐が代わりに防御する。
+- ユニットの `FreePromotions` で持たせる。敵の艦隊のそばに出すには、志向の `PyOnTurnStart` で [`summonAtEnemyFleet`](trait-hooks.md) を使う。
+- Python: `CvPromotionInfo.isAIControl()`、`CyUnit.isAIControl()`
+
+```xml
+<PromotionInfo>
+	<Type>PROMOTION_STORM</Type>
+	<Description>TXT_KEY_PROMOTION_STORM</Description>
+	<bAIControl>1</bAIControl>
+	<Button>...</Button>
+</PromotionInfo>
+```
+
 ### PromotionInfo/bForcedLabor
 
 - 値: 真偽。既定は偽。
@@ -368,22 +409,21 @@
 </Construction>
 ```
 
-## Python のフック
+## Actions と Python のフック（v3）
 
-昇進は、次のときに Python の式を実行できる。式は `EntryPoints\CvHookInterface.py` が評価する。そのファイルの先頭に、フックごとの呼ばれる時点・使える名前・サンプル・決まりをまとめてある。共通の関数は `CvHookUtils.py`（`gainGold`・`createUnits`・`addPromotion`・`healUnit`・`addCulture`・`isOnFeature` など。志向・呪文のフックからも使える）。
+昇進は、持っているユニットに何かが起きたとき（戦闘に勝った、1 歩進んだ、施設を作った、略奪した、昇進を得たなど、11 の出来事）に効果を起こせる。多くの効果は Python なしで、`PromotionInfo/Actions` に XML だけで書ける。出来事・条件・効果の表と例は [actions.md](actions.md)。
 
-| タグ | 呼ばれるとき |
-|---|---|
-| `PyOnCombatWin` | その昇進を持つユニットが通常の戦闘に勝ったとき（空爆・砲撃・迎撃は含まない）。 |
-| `PyOnCombatLoss` | 通常の戦闘に負けたとき（ユニットが消える直前）。 |
-| `PyOnBeginTurn` | 持ち主のターンの開始時、回復の後（`FreeXP` の前）。 |
+Action で足りないときは、同じ出来事の Python のフックを使う。式は `EntryPoints\CvHookInterface.py` が評価する。そのファイルの先頭に、フックごとの呼ばれる時点・使える名前・サンプル・決まりをまとめてある。共通の関数は `CvHookUtils.py`（`gainGold`・`createUnits`・`addPromotion`・`healUnit`・`addCulture`・`isOnFeature` など。志向・呪文のフックからも使える）。
 
-- 撤退は勝ちでも負けでもない。
+タグは `PyOnCreated`、`PyOnDeath`、`PyOnCombatWin`、`PyOnCombatLoss`、`PyOnWithdraw`、`PyOnBeginTurn`、`PyOnMove`、`PyOnImprovementBuilt`、`PyOnPillage`、`PyOnCityCaptured`、`PyOnPromoted`、`PyOnSpreadReligion`、`PyOnSpreadCorporation`。いつ呼ばれるかと、それぞれで使える名前は [actions.md の表](actions.md#ユニットと昇進の出来事)にある。
+
+- 撤退は勝ちでも負けでもない（`PyOnWithdraw`）。
+- `PyOnMove` は 1 歩ごとに呼ばれる。重い処理を書かない。
 - 昇進は、戦闘中に持っていたもので判定するので、戦闘で外れる昇進のフックも呼ばれる。
-- 使える名前: `pUnit`、`pPlayer`（持ち主）、`ePromotion`。戦闘では `pOpponent` も。
+- どのフックでも使える名前: `pUnit`、`pPlayer`（持ち主）、`ePromotion`。
 - 戦闘のフックでは `pUnit`・`pOpponent` を消したり回復させたりしない。ユニットを消すときは、遅延の `pUnit.kill(True, -1)` を使う。
 - ワールドビルダーでは呼ばない。
-- フックの説明文は自動では出ないので、昇進の `Help` に手で書く。
+- フックの説明文は自動では出ないので、昇進の `Help` に手で書く（`Actions` の説明文は自動で出る）。
 
 ```xml
 <PyOnCombatWin>gainGold(pPlayer, 5)</PyOnCombatWin>

@@ -1,10 +1,10 @@
-# 建物・文明のタグ
+# 建物・文明・指導者のタグ
 
-この Mod が `CIV4BuildingInfos.xml` の `BuildingInfo`（スキーマは `CIV4BuildingsSchema.xml`）と、`CIV4CivilizationInfos.xml` の `CivilizationInfo`（スキーマは `CIV4CivilizationsSchema.xml`）に追加したタグです。タグはすべて省略できます。タグはスキーマの順に書きます。志向や社会制度にも同じタグがあるものは、そのつど書いてあります。
+この Mod が `CIV4BuildingInfos.xml` の `BuildingInfo`（スキーマは `CIV4BuildingsSchema.xml`）と、`CIV4CivilizationInfos.xml` の `CivilizationInfo`、`CIV4LeaderHeadInfos.xml` の `LeaderHeadInfo`（この 2 つのスキーマは `CIV4CivilizationsSchema.xml`）に追加したタグです。タグはすべて省略できます。タグはスキーマの順に書きます。志向や社会制度にも同じタグがあるものは、そのつど書いてあります。
 
 建物の効果は、特に書かれていなければ、陳腐化していない間だけ働きます。「その建物クラスの建物」は、そのクラスのどの建物でもよく、固有建物も含みます。
 
-関連するタグはほかの章にあります。都市の建設・占領に関する建物のタグ（`iNewCityPopulation`・`bNewCityStateReligion`・`NewCityCultureLevel`・`iOccupationTimeModifier`）は志向のタグと一緒に `trait-cities.md`、建物の `FreeTraits` は `improvement-civic.md`、`CityPrereqs` はユニットにも同じタグがあります（`unit.md`）。
+関連するタグはほかの章にあります。都市の建設・占領に関する建物のタグ（`iNewCityPopulation`・`bNewCityStateReligion`・`NewCityCultureLevel`・`iOccupationTimeModifier`・`iOccupationTimeModifierPerCity`）は志向のタグと一緒に `trait-cities.md`、建物の `FreeTraits` は `improvement-civic.md`、`CityPrereqs` はユニットにも同じタグがあります（`unit.md`）。
 
 ## 建物
 
@@ -84,6 +84,27 @@
 		</CommerceChanges>
 	</GlobalBuildingExtraCommerce>
 </GlobalBuildingExtraCommerces>
+```
+
+### BuildingInfo/FeatureYieldChanges（v3）
+
+- 値: `<FeatureYieldChange>` のリスト。それぞれに `<FeatureType>` と `<YieldChanges>`（食料・生産力・商業の順。負の値も可）。
+- この建物のある都市の都市圏で、その地形の特徴（森林など）のタイルの産出が変わります。元のゲームの `RiverPlotYieldChanges`（川沿いのタイル）と同じ働きで、市民が働いているタイルの分が都市の産出になります。通行できないタイルには効きません。建物が陳腐化すると効かなくなります。
+- タイルが 2 つの都市の都市圏に入るときは、そのタイルを受け持つ都市の建物だけが効きます。志向の `FeatureEffects/YieldChangeList` とは足し算です。
+- AI は、都市圏のその特徴のタイルの数で建物の価値を上げます。AI の労働者が森を伐採するかどうかは変わりません。
+- 説明文は「森林のタイル: +1[生産力]」のように出ます。
+- Python: `CvBuildingInfo.isFeatureYieldChange()`・`getFeatureYieldChange(iFeature, iYield)`、`CyCity.getFeaturePlotYield(eFeature, eYield)`。
+
+```xml
+<FeatureYieldChanges>
+	<FeatureYieldChange>
+		<FeatureType>FEATURE_FOREST</FeatureType>
+		<YieldChanges>
+			<iYield>0</iYield>
+			<iYield>1</iYield>
+		</YieldChanges>
+	</FeatureYieldChange>
+</FeatureYieldChanges>
 ```
 
 ### 成長する建物の効果
@@ -231,9 +252,22 @@
 </PrereqOrCivics>
 ```
 
-### BuildingInfo/PyOnBuilt, PyOnBeginTurn
+#### BuildingInfo/bPrereqMetAllCivs（v3）
 
-- 値: Python の式（フック）。
+- 値: boolean。生き残っているすべての文明に出会っていないと、建て始められません。
+- 蛮族と滅びた文明は数えません。属国は数えます。
+- 確かめるのは、生産の列に入れるときだけです。建て始めたあとに新しい文明（独立した植民地など）が現れても、列から外れません。
+- 満たしていない間は、説明文に「まだ出会っていない文明がある」と出ます。まだ知らない文明の数や名前は出ません。
+- Python: `CvBuildingInfo.isPrereqMetAllCivs()`、`CyTeam.hasMetAllCivs()`。
+
+```xml
+<bPrereqMetAllCivs>1</bPrereqMetAllCivs>
+```
+
+### BuildingInfo/PyOnBuilt, PyOnBeginTurn, PyOnCityAcquired, PyOnCityLost（v3）
+
+- 値: Python の式（フック）。同じ出来事を、Python なしの `Actions` でも書けます（[actions.md](actions.md#建造物技術社会制度の出来事)）。
+- `PyOnCityAcquired` / `PyOnCityLost`: その建物がある都市を手に入れた / 失ったとき（占領・交換・文化の寝返り）。名前は `pCity`（新しい持ち主の都市）・`pPlayer`・`eBuilding` のほかに、`iOldOwner`（失ったほうは `iNewOwner`）・`bConquest`・`bTrade`。
 - `PyOnBuilt`: 都市が生産で建物を完成したとき（無料の建物・イベント・Python で置いた建物では呼ばない）。
 - `PyOnBeginTurn`: その建物を持つ都市（陳腐化していないもの）の毎ターン、成長と生産の前。建物 1 種類につき 1 回。
 - 使える名前は `pCity`・`pPlayer`（持ち主）・`eBuilding` です。フックで都市を消さないでください。ワールドビルダーでは呼びません。
@@ -291,6 +325,7 @@
 |---|---|---|
 | `iStartBiasCoastal` | `iCoastal` | 開始タイルが海（湖でない。`MIN_WATER_SIZE_FOR_OCEAN`）に面していれば。 |
 | `iStartBiasRiver` | `iRiver` | 開始タイルが川沿いなら。 |
+| `iStartBiasLake` | `iLake` | 都市圏（既定の半径の 21 タイル）の湖のタイル 1 つごとに。湖と海の沿岸は同じ地形（`TERRAIN_COAST`）なので、`StartBiasTerrains` では分けられません。 |
 | `StartBiasTerrains`: `<StartBiasTerrain>`（`<TerrainType>`・`<iStartBias>`） | `Terrains`: `<StartBiasTerrain>` | 都市圏（既定の半径の 21 タイル）の、その地形のタイル 1 つごとに。 |
 | `StartBiasFeatures`: `<StartBiasFeature>`（`<FeatureType>`・`<iStartBias>`） | `Features`: `<StartBiasFeature>` | 地形の特徴について同じ。 |
 | `StartBiasBonuses`: `<StartBiasBonus>`（`<BonusType>`・`<iStartBias>`） | `BonusBiases`: `<StartBiasBonus>` | 資源について同じ。（志向で `BonusBiases` なのは、`Bonuses` が `NoObsolescence` の要素名とすでに重なるため。） |
@@ -324,4 +359,70 @@
 		</StartBiasTerrain>
 	</Terrains>
 </StartBias>
+```
+
+## 指導者
+
+### LeaderHeadInfo/DislikedCivics, DislikedReligions, BonusPreferences
+
+AI が操作する指導者の好き嫌いです（v3）。嫌いな社会制度、嫌いな宗教、好きな資源と嫌いな資源を書けます。`FavoriteReligion` の次に、この順で書きます。人間が操作する指導者には効きません。
+
+3 つの一覧の項目は `<DislikedCivic>`・`<DislikedReligion>`・`<BonusPreference>` で、同じ形です。
+
+| タグ | 型 | 初期値 | 内容 |
+|---|---|---|---|
+| `CivicType`・`ReligionType`・`BonusType` | 名前 | （必須） | 社会制度・宗教・資源。 |
+| `iAttitude` | int | 0 | それを採用している（国教にしている、持っている）相手への、この指導者の態度に足す値。嫌いなら負の値。 |
+| `iValuePercent` | int（%） | 100 | この指導者にとっての価値。50 なら半分、200 なら 2 倍、0 なら価値なし（負の値は 0 とみなします）。 |
+
+態度に足すとき:
+
+- 社会制度: 相手が採用していて、この指導者自身は採用していない間。固有の社会制度（`ReplacedCivic`）は、置き換えた元の社会制度と同じに数えます。
+- 宗教: 相手の国教で、この指導者の国教ではない間。
+- 資源: 相手の都市が使える間（取引で得た資源も含みます）。この指導者が持っているかどうかは関係ありません。
+- 態度の内訳に「-2: 嫌いな社会制度（奴隷制）を採用している」のように、1 項目ずつ出ます。
+- 態度の合計が 3 以上で「不満はない」、10 以上で「親しみを感じている」、-3 以下で「いらだっている」、-10 以下で「怒っている」です。1 項目は -1〜-4 くらいが目安です。
+
+価値が変わるもの:
+
+- 社会制度: AI が社会制度を選ぶときの評価値。
+- 宗教: 国教を選ぶときの評価値。創始する宗教を選ぶときも避けます（ほかに残っていなければ創始します）。
+- 資源: 取引の値段、都市の場所選び、労働者がつなぐ順番など。嫌いな資源でも、避けるのではなく、価値が下がるだけです。
+
+ペディアの指導者のページの、志向の下に一覧が出ます。ゲームオプション「ランダムなキャラクター」では、性格のもとになった指導者の好き嫌いになります。
+
+Python: `CvLeaderHeadInfo.getNumPreferences(iList)`・`getPreferenceType(iList, i)`・`getPreferenceAttitude(iList, i)`・`getPreferenceValuePercent(iList, iType)`。`iList` は 0 が嫌いな社会制度、1 が嫌いな宗教、2 が資源です。
+
+```xml
+<FavoriteCivic>CIVIC_THEOCRACY</FavoriteCivic>
+<FavoriteReligion>RELIGION_ISLAM</FavoriteReligion>
+<DislikedCivics>
+	<DislikedCivic>
+		<CivicType>CIVIC_FREE_RELIGION</CivicType>
+		<iAttitude>-2</iAttitude>
+		<iValuePercent>50</iValuePercent>
+	</DislikedCivic>
+</DislikedCivics>
+<BonusPreferences>
+	<BonusPreference>
+		<BonusType>BONUS_PIG</BonusType>
+		<iAttitude>-1</iAttitude>
+		<iValuePercent>50</iValuePercent>
+	</BonusPreference>
+</BonusPreferences>
+```
+
+### LeaderHeadInfo/StartLeader（v3）
+
+- 値: 指導者の名前（`LEADER_...`）。`FavoriteReligion` の次、`DislikedCivics` の前に書きます。
+- ゲームの途中で [Actions の LeaderType](actions.md#プレイヤーの効果) によって就く指導者のためのタグです。最初の指導者を書きます。
+- 途中で就く指導者は、文明の `Leaders` に書かなければ、ゲームの始まりには選べません。ただし、ゲームオプション「指導者と文明の自由な組み合わせ」ではすべての指導者を選べます。そのとき選ばれると、`StartLeader` の指導者で始まります。
+- ペディアでは、`StartLeader` の指導者がいる文明の指導者として、一覧と文明のページに出ます。
+- Python: `CvLeaderHeadInfo.getStartLeader()`（なければ空の文字列）。
+
+```xml
+<Type>LEADER_MY_SECOND_KING</Type>
+...
+<FavoriteReligion>NONE</FavoriteReligion>
+<StartLeader>LEADER_MY_FIRST_KING</StartLeader>
 ```
