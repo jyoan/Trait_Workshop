@@ -178,6 +178,7 @@ When the unit wins, each promotion with this node is tried in turn, and the kill
 - Value: boolean. Default false.
 - A land unit that boards a ship on the sea does not use movement points (the least, 1/60 of a move), and does not lose the rest of its movement points when it is loaded. When it gets off the ship at sea to land, it pays the cost of the terrain like a normal move.
 - In the base game, boarding costs 1 move, a loaded unit loses all its remaining moves, and getting off uses all the remaining moves.
+- A unit of the AI that is unloaded on the tile where it boarded in the same turn loses its remaining moves. Otherwise the AI could board and unload it forever, and its turn would never end.
 - The penalty of the landing attack does not change.
 - Boarding a ship that is in a city or on a river tile (a land tile) was already a normal move.
 - Python: `CvPromotionInfo.isFreeEmbark()`, `CyUnit.isFreeEmbark()`.

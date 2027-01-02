@@ -959,6 +959,8 @@ void CvUnit::resetTraitWorkshop()
 	m_iConstructionCount = 0;
 	m_iConstructionWorkRate = 0;
 	m_iFreeEmbarkCount = 0;
+	m_iEmbarkTurn = -1;
+	m_iEmbarkPlot = -1;
 	m_iBuildingCombatCount = 0;
 	m_iEncirclementCount = 0;
 	m_iFacingCount = 0;

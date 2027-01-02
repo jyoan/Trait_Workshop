@@ -369,6 +369,8 @@ public:
 	bool canEnterForeignCanalFort(const CvPlot* pPlot) const;	// added by Trait Workshop: bInlandCanals, forts outside our territory
 	bool canSailOnRiver(const CvPlot* pPlot) const;	// added by Trait Workshop
 	bool isFreeEmbark() const;			// Exposed to Python (added by Trait Workshop)
+	void noteEmbark();				// added by Trait Workshop
+	void endFreeEmbark();			// added by Trait Workshop
 	bool isMilitaryHappiness() const;																			// Exposed to Python
 	bool isInvestigate() const;																						// Exposed to Python
 	bool isCounterSpy() const;																						// Exposed to Python
@@ -980,6 +982,8 @@ protected:
 	int m_iConstructionCount;	// added by Trait Workshop: promotions with Construction (not saved)
 	int m_iConstructionWorkRate;	// added by Trait Workshop: of the promotions (not saved)
 	int m_iFreeEmbarkCount;	// added by Trait Workshop: promotions with bFreeEmbark (not saved)
+	int m_iEmbarkTurn;		// added by Trait Workshop: when and where the unit went aboard, for the turn of the AI (not saved)
+	int m_iEmbarkPlot;		// added by Trait Workshop
 	int m_iBuildingCombatCount;	// added by Trait Workshop: promotions with BuildingCombatPercents (not saved)
 	int m_iEncirclementCount;	// added by Trait Workshop: promotions with Encirclement (not saved)
 	int m_iFacingCount;	// added by Trait Workshop: promotions with ConditionalCombat/Facing (not saved)

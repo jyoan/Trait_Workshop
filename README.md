@@ -28,7 +28,7 @@ Each of the 48 civilizations has a trait of its own, and so has each of the 90 l
 
 ## Download
 
-**Just want to play?** Take `Trait_Workshop_Civs_3.0_en.zip` (it includes the framework). **Mod author?** Take `Trait_Workshop_3.0_en.zip`. Both need Beyond the Sword 3.19.
+**Just want to play?** Take `Trait_Workshop_Civs_3.0.1_en.zip` (it includes the framework). **Mod author?** Take `Trait_Workshop_3.0.1_en.zip`. Both need Beyond the Sword 3.19.
 
 Get the zip files from [Releases](../../releases). Each mod comes in two editions:
 
@@ -37,7 +37,9 @@ Get the zip files from [Releases](../../releases). Each mod comes in two edition
 
 Trait Workshop: Civilizations also comes as `_ja-steam.zip`: Japanese text for the English Steam edition with the unofficial Japanese patch from civ4multi.info (start the game with `Civ4BeyondSword_japan.exe`).
 
-Updating from 2.0: delete the folder of 2.0 before you extract 3.0, and start a new game. Saved games of 2.0 and older cannot be used.
+Updating from 3.0: delete the folder of 3.0 before you extract 3.0.1. Your saved games of 3.0 still work. 3.0.1 fixes turns that never end and a crash, so please update.
+
+Updating from 2.0: delete the folder of 2.0 before you extract 3.0.1, and start a new game. Saved games of 2.0 and older cannot be used.
 
 Extract the zip into the `Mods` folder of Beyond the Sword and load the mod from Advanced > Load a Mod. The `README.txt` and the `Manual` folder in the zip tell the rest.
 
@@ -98,8 +100,10 @@ Civilization IV: Beyond the Sword（3.19）用の Mod です。
 
 [全文明・全指導者の一覧](docs/manual/ja/civilizations.md)（英語版は [docs/manual/en/civilizations.md](docs/manual/en/civilizations.md)）
 
-**遊ぶだけなら** `Trait_Workshop_Civs_3.0_ja.zip` をダウンロードしてください（枠組みを含みます）。Mod を作る方は `Trait_Workshop_3.0_ja.zip` です。
+**遊ぶだけなら** `Trait_Workshop_Civs_3.0.1_ja.zip` をダウンロードしてください（枠組みを含みます）。Mod を作る方は `Trait_Workshop_3.0.1_ja.zip` です。
 
 [Releases](../../releases) から zip をダウンロードしてください。日本語版（サイバーフロント版）は `_ja.zip`、英語版は `_en.zip` です。Steam 英語版に非公式日本語化パッチ（civ4multi.info）を入れた環境では、Trait Workshop: Civilizations の `_ja-steam.zip` を使い、`Civ4BeyondSword_japan.exe` で起動します。Beyond the Sword(J) の Mods フォルダに展開し、「アドバンス」→「MODをロード」で選びます。詳しいことは zip 内の README.txt と Manual フォルダにあります。
 
-2.0 から更新するときは、2.0 のフォルダを削除してから 3.0 を展開し、新しいゲームを始めてください（2.0 以前のセーブデータは使えません）。
+3.0 から更新するときは、3.0 のフォルダを削除してから 3.0.1 を展開してください。3.0 のセーブデータはそのまま使えます。3.0.1 は、ターンが終わらなくなる不具合や強制終了を修正した版なので、更新をおすすめします。
+
+2.0 から更新するときは、2.0 のフォルダを削除してから 3.0.1 を展開し、新しいゲームを始めてください（2.0 以前のセーブデータは使えません）。

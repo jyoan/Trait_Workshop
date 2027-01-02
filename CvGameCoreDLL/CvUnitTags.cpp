@@ -898,6 +898,26 @@ bool CvUnit::isFreeEmbark() const
 	return (m_iFreeEmbarkCount > 0);
 }
 
+// The unit has gone aboard a ship on this plot (added by Trait Workshop)
+void CvUnit::noteEmbark()
+{
+	m_iEmbarkTurn = GC.getGameINLINE().getGameTurn();
+	m_iEmbarkPlot = GC.getMapINLINE().plotNumINLINE(getX_INLINE(), getY_INLINE());
+}
+
+// A ship has unloaded the unit (added by Trait Workshop). The AI relies on the rule of BtS that boarding ends the moves: a ship
+// unloads a worker in a city that needs one (AI_settlerSeaFerry), the worker finds nothing to do and boards again (AI_workerMove),
+// and with bFreeEmbark the turn would never end. So a unit of the AI that leaves the ship where it went aboard in the same turn
+// has no moves left. One that the ship has taken somewhere else keeps them
+void CvUnit::endFreeEmbark()
+{
+	if (!isHuman() && isFreeEmbark() && m_iEmbarkTurn == GC.getGameINLINE().getGameTurn()
+		&& m_iEmbarkPlot == GC.getMapINLINE().plotNumINLINE(getX_INLINE(), getY_INLINE()))
+	{
+		finishMoves();
+	}
+}
+
 // The passage iPassage of the promotion is for the impassable pPlot. Checked in the order of CvPlot::isImpassable: the peak,
 // the feature, the terrain.
 static bool isImpassablePlotPassageMatch(const CvPromotionInfo& kPromotion, int iPassage, const CvPlot* pPlot, TerrainTypes ePeakTerrain)
